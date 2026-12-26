@@ -1,29 +1,45 @@
 {
-  "version": 1,
   "skills": {
     "bruno-endpoints": {
-      "source": "etejedaw/workflow-skills",
-      "sourceType": "github",
+      "commit": "0d4b95d1a5048f4ea971b9723f4070b8fd07ea0b",
+      "computedHash": "5114fb82ae88caebae3ad4676a0143ee5a5b336eb6da94570a0388479c54511f",
+      "installMode": "copy",
       "skillPath": "skills/bruno-endpoints/SKILL.md",
-      "computedHash": "5aa5498af353c408272f2dc8cafb45c179e90f796f4f8479590dfcb60e7f2e5b"
+      "source": "etejedaw/workflow-skills",
+      "sourceType": "github"
     },
     "git-commit": {
-      "source": "etejedaw/workflow-skills",
-      "sourceType": "github",
+      "commit": "0d4b95d1a5048f4ea971b9723f4070b8fd07ea0b",
+      "computedHash": "2a6af980e189a92e7228df3cd3953e20a79c64e8c48ca84c9d65213bc7b7f2f4",
+      "installMode": "copy",
       "skillPath": "skills/git-commit/SKILL.md",
-      "computedHash": "6e51b10c20abaf53fce0fbdb7802554396e0f0105825143b08fd171632d5d9a4"
+      "source": "etejedaw/workflow-skills",
+      "sourceType": "github"
     },
     "release-changelog": {
-      "source": "etejedaw/workflow-skills",
-      "sourceType": "github",
+      "commit": "0d4b95d1a5048f4ea971b9723f4070b8fd07ea0b",
+      "computedHash": "a73e8977949096823ac923cba966612769981c24e2695f28937974c78a72a14f",
+      "installMode": "copy",
       "skillPath": "skills/release-changelog/SKILL.md",
-      "computedHash": "b00d8e01a80a538a9e67c40c9465534ef8d9047930bda67fa78be7f7a5caa54b"
+      "source": "etejedaw/workflow-skills",
+      "sourceType": "github"
     },
     "typeorm-migration": {
-      "source": "etejedaw/workflow-skills",
-      "sourceType": "github",
+      "commit": "0d4b95d1a5048f4ea971b9723f4070b8fd07ea0b",
+      "computedHash": "6d0b2b8c75bf295ca26eca6924795fc157020c853501d2e03f5c92fe6ccbf64e",
+      "installMode": "copy",
       "skillPath": "skills/typeorm-migration/SKILL.md",
-      "computedHash": "bbca1d94e8a93d431800b6f8e88cddf5509248e15b019dcd51d68a04eb97e58d"
+      "source": "etejedaw/workflow-skills",
+      "sourceType": "github"
+    },
+    "ui-ux-pro-max": {
+      "commit": "6ee57c6a2942d0ab868b022229f5a20c306e9f9a",
+      "computedHash": "a9c6dc802575b1c8e4e270b26a9fa4f73e4040736210bb171c38c764e86278ef",
+      "installMode": "copy",
+      "skillPath": ".claude/skills/ui-ux-pro-max/SKILL.md",
+      "source": "nextlevelbuilder/ui-ux-pro-max-skill",
+      "sourceType": "github"
     }
-  }
+  },
+  "version": 2
 }
