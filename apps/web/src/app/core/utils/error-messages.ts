@@ -32,22 +32,22 @@ export const ERROR_MESSAGES: Readonly<Record<string, string>> = {
 	SECTION_CODE_ALREADY_IN_USE:
 		"Este mes ya tiene una sección conectada con esa.",
 	SECTION_NOT_EMPTY:
-		"La sección tiene filas. Vacíala primero: mueve o elimina sus filas.",
+		"La sección tiene asientos. Vacíala primero: mueve o elimina sus asientos.",
 	INVALID_SHARE: "La parte no es válida para ese tipo de reparto.",
 	SUMMARY_OUT_OF_RANGE:
 		"Un total del resumen del mes está fuera del rango permitido.",
-	TRANSACTION_NOT_FOUND: "La fila ya no existe.",
+	TRANSACTION_NOT_FOUND: "El asiento ya no existe.",
 	TRANSACTION_ITEM_NOT_FOUND: "El ítem ya no existe.",
 	TRANSACTION_AMOUNT_FROM_ITEMS:
-		"El monto de una fila con ítems es la suma de sus ítems.",
+		"El monto de un asiento con ítems es la suma de sus ítems.",
 	TRANSACTION_AMOUNT_OUT_OF_RANGE:
 		"La suma de los ítems está fuera del rango permitido.",
 	TRANSACTION_SHARE_OUT_OF_RANGE:
 		"La suma de las partes de los ítems está fuera del rango permitido.",
 	INSTALLMENT_ALREADY_SET:
-		"La fila ya está en cuotas, y las cuotas no se cambian una vez puestas.",
+		"El asiento ya está en cuotas, y las cuotas no se cambian una vez puestas.",
 	TRANSACTION_ALREADY_IN_SERIES:
-		"La fila se repite cada mes y no se puede pasar a cuotas."
+		"El asiento se repite cada mes y no se puede pasar a cuotas."
 };
 
 export function errorMessage(error: unknown, fallback: string): string {
