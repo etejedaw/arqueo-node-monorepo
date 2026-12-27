@@ -1,7 +1,7 @@
 import { HttpErrorResponse } from "@angular/common/http";
 import { computed, inject, type Signal } from "@angular/core";
 import { rxResource } from "@angular/core/rxjs-interop";
-import { forkJoin } from "rxjs";
+import { forkJoin, startWith, Subject, switchMap, take } from "rxjs";
 
 import { type MonthRef } from "../../core/models";
 import { apiErrorCode } from "../../core/utils/api-error";
@@ -28,15 +28,29 @@ export function injectMonthData(month: Signal<MonthRef>) {
 	const sections = inject(SectionsService);
 	const transactions = inject(TransactionsService);
 
+	const restarted = new Subject<void>();
+
 	const resource = rxResource({
 		params: () => month(),
 		stream: ({ params }) =>
-			forkJoin({
-				summary: summaries.get(params),
-				sections: sections.list(params),
-				rows: transactions.list(params)
-			})
+			restarted.pipe(
+				startWith(undefined),
+				switchMap(() =>
+					forkJoin({
+						summary: summaries.get(params),
+						sections: sections.list(params),
+						rows: transactions.list(params)
+					})
+				),
+				take(1)
+			)
 	});
+
+	function reload() {
+		if (!resource.reload()) {
+			restarted.next();
+		}
+	}
 
 	const loaded = computed(() =>
 		resource.hasValue() ? resource.value() : undefined
@@ -45,7 +59,7 @@ export function injectMonthData(month: Signal<MonthRef>) {
 	const sectionOrder = injectSectionOrder({
 		month,
 		sections: computed(() => loaded()?.sections),
-		saved: () => resource.reload()
+		saved: reload
 	});
 	const view = computed(() => {
 		const data = loaded();
@@ -68,6 +82,6 @@ export function injectMonthData(month: Signal<MonthRef>) {
 		hasFailed,
 		isLoading,
 		moveSection: sectionOrder.move,
-		reload: () => resource.reload()
+		reload
 	};
 }

@@ -1103,6 +1103,36 @@ describe("Months interaction", () => {
 			expect(expenseSections()).toEqual(["Hogar", "Personales"]);
 		});
 
+		it("keeps the last order when it is saved while the month is still reloading", async () => {
+			await renderDecember();
+			const sectionsUrl = `${BASE}/periods/2026/12/sections`;
+
+			await chooseAction("Personales", "Subir");
+			await waitFor(() =>
+				expect(expenseSections()).toEqual(["Personales", "Hogar"])
+			);
+			answer(httpTesting.expectOne(ORDER_URL));
+			const stale = await waitFor(() =>
+				httpTesting.expectOne(sectionsUrl)
+			);
+
+			await chooseAction("Personales", "Bajar");
+			await waitFor(() =>
+				expect(expenseSections()).toEqual(["Hogar", "Personales"])
+			);
+			answer(httpTesting.expectOne(ORDER_URL));
+
+			await waitFor(() => expect(stale.cancelled).toBe(true));
+			await untilVisible(() =>
+				expect(expenseSections()).toEqual(["Hogar", "Personales"])
+			);
+			expect(savedOrders.at(-1)).toEqual([
+				"s-work",
+				"s-home",
+				"s-personal"
+			]);
+		});
+
 		it("puts the section back and says so when the order cannot be saved", async () => {
 			await renderDecember();
 
