@@ -1,0 +1,49 @@
+:root[data-theme="arqueo-dia"] {
+	color-scheme: light;
+
+	--color-canvas: #f6f4ef;
+	--color-surface: #ffffff;
+	--color-surface-hover: #faf9f6;
+	--color-tint: #f1eee7;
+	--color-input-bg: #ffffff;
+
+	--color-line: #ece9e2;
+	--color-line-hover: #ddd9cf;
+
+	--color-fg: #18181b;
+	--color-fg-secondary: #52525b;
+	--color-fg-muted: #63636b;
+
+	--color-primary: #18181b;
+	--color-primary-hover: #2a2a2f;
+	--color-on-primary: #ffffff;
+
+	--color-brand: #2f49d1;
+	--color-brand-hover: #2439a8;
+	--color-brand-solid: #2f49d1;
+	--color-brand-solid-hover: #2439a8;
+	--color-on-brand: #ffffff;
+	--color-brand-subtle: #e8ebfb;
+	--color-brand-glow: rgba(47, 73, 209, 0.18);
+
+	--color-income: #0e6e3f;
+	--color-income-subtle: #e6f1ea;
+	--color-expense: #b13426;
+	--color-expense-subtle: #f8e7e4;
+	--color-warning: #8a5a00;
+	--color-warning-subtle: #f7edd9;
+
+	--color-success: #0e6e3f;
+	--color-danger: #b3261e;
+	--color-info: #2f49d1;
+
+	--color-scrim: rgba(24, 24, 27, 0.4);
+
+	--shadow-raised: 0 1px 2px rgba(40, 30, 10, 0.1);
+	--shadow-card: 0 30px 60px -40px rgba(40, 30, 10, 0.35);
+	--shadow-popover: 0 18px 40px -18px rgba(40, 30, 10, 0.28);
+	--shadow-dialog: 0 32px 80px -32px rgba(40, 30, 10, 0.4);
+	--shadow-sheet: 0 -18px 48px -24px rgba(40, 30, 10, 0.3);
+	--shadow-fab: 0 14px 28px -12px rgba(40, 30, 10, 0.45);
+	--shadow-toast: 0 14px 36px -16px rgba(40, 30, 10, 0.32);
+}

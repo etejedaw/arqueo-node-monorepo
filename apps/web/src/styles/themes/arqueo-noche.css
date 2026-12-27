@@ -1,0 +1,49 @@
+:root[data-theme="arqueo-noche"] {
+	color-scheme: dark;
+
+	--color-canvas: #141413;
+	--color-surface: #1c1b19;
+	--color-surface-hover: #22211e;
+	--color-tint: #25241f;
+	--color-input-bg: #181715;
+
+	--color-line: #2e2c28;
+	--color-line-hover: #3d3a35;
+
+	--color-fg: #edebe6;
+	--color-fg-secondary: #b4b1aa;
+	--color-fg-muted: #9d9a92;
+
+	--color-primary: #edebe6;
+	--color-primary-hover: #ffffff;
+	--color-on-primary: #141413;
+
+	--color-brand: #9db0ff;
+	--color-brand-hover: #b7c5ff;
+	--color-brand-solid: #9db0ff;
+	--color-brand-solid-hover: #b7c5ff;
+	--color-on-brand: #141413;
+	--color-brand-subtle: rgba(157, 176, 255, 0.14);
+	--color-brand-glow: rgba(157, 176, 255, 0.16);
+
+	--color-income: #7ccba2;
+	--color-income-subtle: #1e2b24;
+	--color-expense: #f0907f;
+	--color-expense-subtle: #33221f;
+	--color-warning: #e6c36a;
+	--color-warning-subtle: #2f2a1c;
+
+	--color-success: #7ccba2;
+	--color-danger: #f28b82;
+	--color-info: #9db0ff;
+
+	--color-scrim: rgba(0, 0, 0, 0.6);
+
+	--shadow-raised: 0 1px 2px rgba(0, 0, 0, 0.4);
+	--shadow-card: 0 30px 60px -40px rgba(0, 0, 0, 0.8);
+	--shadow-popover: 0 18px 40px -16px rgba(0, 0, 0, 0.7);
+	--shadow-dialog: 0 32px 80px -24px rgba(0, 0, 0, 0.75);
+	--shadow-sheet: 0 -18px 48px -20px rgba(0, 0, 0, 0.7);
+	--shadow-fab: 0 14px 28px -10px rgba(0, 0, 0, 0.7);
+	--shadow-toast: 0 14px 36px -14px rgba(0, 0, 0, 0.65);
+}
