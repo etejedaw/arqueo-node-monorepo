@@ -6,6 +6,11 @@ info:
 http:
   method: DELETE
   url: "{{BASE_URL}}/periods/{{YEAR}}/{{MONTH}}/sections/{{SECTION_ID}}"
+  params:
+    - name: withTransactions
+      value: "true"
+      type: query
+      disabled: true
   auth: inherit
 
 settings:
@@ -18,7 +23,7 @@ settings:
 docs: |-
   # Delete Section
 
-  Borra una sección vacía. Si tiene filas hay que vaciarla primero.
+  Borra una sección de un mes. Si tiene filas se rechaza, salvo que se pida borrarla con ellas.
 
   **Auth:** Bearer token
 
@@ -31,6 +36,9 @@ docs: |-
   - `month` (int) — mes, de 1 a 12. En la colección es `{{MONTH}}`, que setea `Create Period`.
   - `id` (uuid) — id de la sección. En la colección es `{{SECTION_ID}}`, que setea `Create Section`.
 
+  ## Query
+  - `withTransactions` (`true` | `false`, opcional, por defecto `false`) — con `true` borra también las filas de la sección en ese mes, con sus ítems y su reparto. Las series de esas filas siguen abiertas y los otros meses conservan las suyas, igual que al borrar una fila solo de este mes.
+
   ## Response 204
   Sin body.
 
@@ -41,5 +49,6 @@ docs: |-
   - `400 INVALID_PERIOD` — `year` o `month` están fuera de rango (`year` de 2000 a 2100, `month` de 1 a 12).
   - `404 PERIOD_NOT_FOUND` — no existe el mes, o es de otro usuario.
   - `404 SECTION_NOT_FOUND` — no existe la sección en ese mes.
-  - `409 SECTION_NOT_EMPTY` — la sección tiene filas.
+  - `409 SECTION_NOT_EMPTY` — la sección tiene filas y no llegó `withTransactions=true`.
+  - `422 VALIDATION_FAILED` — `withTransactions` no es `true` ni `false`, o hay query params no permitidos. Responde `details: [{ field, messages }]` con un solo mensaje en inglés por campo.
   - `429 TOO_MANY_REQUESTS` — más de 300 requests por minuto desde la misma IP, sumando todas las rutas. Trae el header `Retry-After` con los segundos que faltan.

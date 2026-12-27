@@ -1,0 +1,78 @@
+info:
+  name: Reorder Sections
+  type: http
+  seq: 6
+
+http:
+  method: PUT
+  url: "{{BASE_URL}}/periods/{{YEAR}}/{{MONTH}}/sections/order"
+  body:
+    type: json
+    data: |-
+      {
+        "sectionIds": ["{{SECTION_ID}}"]
+      }
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+docs: |-
+  # Reorder Sections
+
+  Guarda de una vez el orden completo de las secciones de un mes, de entrada y de salida. Afecta solo a ese mes.
+
+  **Auth:** Bearer token
+
+  El token lo hereda de la carpeta, que usa la variable `{{TOKEN}}` que guarda `Login` en su script `after-response`: hay que loguearse antes.
+
+  Lleva `@Auth("sections:update")`: `JwtAuthGuard` exige sesión y después `PermissionsGuard` exige el permiso `sections:update`. El rol `user` y el rol `admin` lo tienen, a través de `sections:manage`.
+
+  ## Path params
+  - `year` (int) — año del mes, de 2000 a 2100. En la colección es `{{YEAR}}`, que setea `Create Period`.
+  - `month` (int) — mes, de 1 a 12. En la colección es `{{MONTH}}`, que setea `Create Period`.
+
+  ## Request body
+  ```json
+  {
+    "sectionIds": ["<uuid>", "<uuid>"]
+  }
+  ```
+
+  - `sectionIds` (uuid[], obligatorio) — los ids de todas las secciones del mes en el orden nuevo, sin repetidos, faltantes ni secciones de otro mes. La primera queda con `sortOrder` 0, la siguiente con 1 y así. Un mes sin secciones acepta `[]`.
+
+  ## Response 200
+  Las secciones del mes en el orden nuevo.
+  ```json
+  [
+    {
+      "id": "<uuid>",
+      "code": "egresos-hogar",
+      "name": "Egresos Hogar",
+      "description": "Gastos fijos de la casa",
+      "type": "expense",
+      "sortOrder": 0,
+      "countsInTotal": true,
+      "recurringByDefault": false,
+      "shareType": "percent",
+      "shareValue": 100,
+      "defaultContactId": null
+    }
+  ]
+  ```
+
+  ## Errors
+  - `401 UNAUTHORIZED` — falta el header `Authorization`, el esquema no es `Bearer`, el token está mal formado, expiró o se firmó con otro secreto, el usuario del token fue desactivado o borrado, o el token se emitió antes del último cambio de contraseña del usuario. Todos los casos responden igual.
+  - `403 FORBIDDEN` — el usuario del token no tiene el permiso requerido.
+  - `400 BAD_REQUEST` — `year` o `month` no son enteros escritos en decimal (`abc`, `9.5`, `0x9` o `9e0`).
+  - `400 INVALID_PERIOD` — `year` o `month` están fuera de rango (`year` de 2000 a 2100, `month` de 1 a 12).
+  - `404 PERIOD_NOT_FOUND` — no existe el mes, o es de otro usuario.
+  - `400 BAD_REQUEST` — el body no es JSON válido; lo rechaza el body parser de Express antes de validar el DTO.
+  - `409 SECTION_ORDER_OUTDATED` — `sectionIds` no trae exactamente las secciones que el mes tiene ahora: falta una, sobra una, se repite o es de otro mes o de otro usuario. No cambia nada; hay que volver a cargar el mes.
+  - `422 VALIDATION_FAILED` — body inválido según el DTO: `sectionIds` ausente, que no es un arreglo o con un valor que no es un uuid, o campos extra no permitidos. Responde `details: [{ field, messages }]` con un solo mensaje en inglés por campo.
+  - `415 UNSUPPORTED_MEDIA_TYPE` — el request trae body y su `Content-Type` no es `application/json` (con o sin `charset`).
+  - `429 TOO_MANY_REQUESTS` — más de 300 requests por minuto desde la misma IP, sumando todas las rutas. Trae el header `Retry-After` con los segundos que faltan.
