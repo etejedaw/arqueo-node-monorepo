@@ -1,4 +1,5 @@
 import { INestApplication } from "@nestjs/common";
+import { NestExpressApplication } from "@nestjs/platform-express";
 import { AbstractLoader, ExpressLoader } from "@nestjs/serve-static";
 import { Test } from "@nestjs/testing";
 import { getStorageToken, ThrottlerStorage } from "@nestjs/throttler";
@@ -24,15 +25,21 @@ const unlimitedThrottlerStorage: ThrottlerStorage = {
 		})
 };
 
-export async function createTestApp(): Promise<INestApplication<App>> {
+interface TestAppOptions {
+	throttlerStorage?: ThrottlerStorage;
+}
+
+export async function createTestApp({
+	throttlerStorage = unlimitedThrottlerStorage
+}: TestAppOptions = {}): Promise<INestApplication<App>> {
 	const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
 		.overrideProvider(getStorageToken())
-		.useValue(unlimitedThrottlerStorage)
+		.useValue(throttlerStorage)
 		.overrideProvider(AbstractLoader)
 		.useClass(ExpressLoader)
 		.compile();
 
-	const app = moduleRef.createNestApplication<INestApplication<App>>({
+	const app = moduleRef.createNestApplication<NestExpressApplication>({
 		logger: false
 	});
 	configureApp(app);
@@ -41,9 +48,9 @@ export async function createTestApp(): Promise<INestApplication<App>> {
 	return app;
 }
 
-export function useTestApp(): void {
+export function useTestApp(options: TestAppOptions = {}): void {
 	beforeAll(async () => {
-		currentApp = await createTestApp();
+		currentApp = await createTestApp(options);
 	});
 
 	beforeEach(async () => {

@@ -1,13 +1,10 @@
 import { INestApplication } from "@nestjs/common";
-import { Test } from "@nestjs/testing";
-import { getStorageToken, ThrottlerStorage } from "@nestjs/throttler";
+import { ThrottlerStorage } from "@nestjs/throttler";
 import request from "supertest";
 import { App } from "supertest/types";
 
-import { AppModule } from "../../../src/app.module";
-import { configureApp } from "../../../src/app.setup";
 import { PeriodsService } from "../../../src/periods/periods.service";
-import { api, useTestApp } from "../../helpers/app.helper";
+import { api, createTestApp, useTestApp } from "../../helpers/app.helper";
 import { createUserWithSession } from "../../helpers/auth.helper";
 import { expectError } from "../../helpers/http.helper";
 
@@ -166,17 +163,9 @@ describe("error response of the request limit", () => {
 	let app: INestApplication<App>;
 
 	beforeAll(async () => {
-		const moduleRef = await Test.createTestingModule({
-			imports: [AppModule]
-		})
-			.overrideProvider(getStorageToken())
-			.useValue(blockingThrottlerStorage)
-			.compile();
-		app = moduleRef.createNestApplication<INestApplication<App>>({
-			logger: false
+		app = await createTestApp({
+			throttlerStorage: blockingThrottlerStorage
 		});
-		configureApp(app);
-		await app.init();
 	});
 
 	afterAll(async () => {

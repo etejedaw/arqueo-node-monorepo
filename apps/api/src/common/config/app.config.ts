@@ -1,7 +1,7 @@
 import { LogLevel } from "@nestjs/common";
 import { registerAs } from "@nestjs/config";
 import { Expose, plainToInstance, Type } from "class-transformer";
-import { IsIn, IsInt, validateSync } from "class-validator";
+import { IsIn, IsInt, Min, validateSync } from "class-validator";
 
 const NODE_ENVIRONMENTS = ["dev", "prod", "test"] as const;
 type NodeEnvironments = (typeof NODE_ENVIRONMENTS)[number];
@@ -21,6 +21,12 @@ class AppConfig {
 	@IsInt()
 	@Type(() => Number)
 	PORT = 3000;
+
+	@Expose()
+	@IsInt()
+	@Min(0)
+	@Type(() => Number)
+	TRUST_PROXY = 0;
 }
 
 export default registerAs("app", () => {
@@ -36,6 +42,7 @@ export default registerAs("app", () => {
 	return {
 		nodeEnv: appConfig.NODE_ENV,
 		port: appConfig.PORT,
+		trustProxy: appConfig.TRUST_PROXY,
 		logLevels: LOG_LEVELS[appConfig.NODE_ENV]
 	};
 });
