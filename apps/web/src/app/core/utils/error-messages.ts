@@ -42,6 +42,8 @@ export const ERROR_MESSAGES: Readonly<Record<string, string>> = {
 	TRANSACTION_ITEM_NOT_FOUND: "El ítem ya no existe.",
 	TRANSACTION_AMOUNT_FROM_ITEMS:
 		"El monto de un asiento con ítems es la suma de sus ítems.",
+	TRANSACTION_HAS_OWN_AMOUNT:
+		"Un asiento con monto propio no puede tener ítems. Déjalo en $0 para agregarlos.",
 	TRANSACTION_AMOUNT_OUT_OF_RANGE:
 		"La suma de los ítems está fuera del rango permitido.",
 	TRANSACTION_SHARE_OUT_OF_RANGE:
