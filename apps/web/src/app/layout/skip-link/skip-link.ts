@@ -22,7 +22,7 @@ function isPlainClick(event: MouseEvent): boolean {
 	template: `
 		<a
 			[href]="href"
-			class="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[300] focus:inline-flex focus:items-center focus:min-h-[44px] focus:px-4 focus:rounded-card focus:bg-brand-solid focus:text-white focus:font-semibold focus:no-underline focus:outline-2 focus:outline-offset-2 focus:outline-brand"
+			class="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[300] focus:inline-flex focus:items-center focus:min-h-[44px] focus:px-4 focus:rounded-full focus:bg-primary focus:text-on-primary focus:font-semibold focus:no-underline focus:outline-2 focus:outline-offset-2 focus:outline-brand"
 			(click)="focusMainContent($event)"
 			>Saltar al contenido</a
 		>

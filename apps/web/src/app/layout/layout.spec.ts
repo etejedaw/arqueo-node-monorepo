@@ -1,31 +1,55 @@
 import "@testing-library/jest-dom/vitest";
 
-import { signal } from "@angular/core";
+import { Component, signal } from "@angular/core";
 import { TestBed } from "@angular/core/testing";
-import { provideRouter } from "@angular/router";
+import { type Routes } from "@angular/router";
 import { render, screen, within } from "@testing-library/angular";
 import userEvent from "@testing-library/user-event";
 import { Subject } from "rxjs";
 
 import { type User } from "../core/models";
 import { AuthService } from "../core/services/auth";
+import { type Theme, ThemeService } from "../core/services/theme";
 import { ToastService } from "../core/services/toast";
 import { Layout } from "./layout";
+
+@Component({ template: "" })
+class EmptyPage {}
+
+const routes: Routes = [
+	{ path: "months/:year/:month", component: EmptyPage },
+	{ path: "contacts", component: EmptyPage }
+];
 
 describe("Layout", () => {
 	const user = signal<User | null>(null);
 	let logout$: Subject<void>;
 	const auth = { user, logout: vi.fn() };
 	const toasts = { registerTemplate: vi.fn(), unregisterTemplate: vi.fn() };
+	const theme = signal<Theme>("arqueo-dia");
+	const themes = {
+		theme,
+		toggle: vi.fn(() =>
+			theme.update(current =>
+				current === "arqueo-dia" ? "arqueo-noche" : "arqueo-dia"
+			)
+		)
+	};
 
-	async function renderLayout() {
-		await render(Layout, {
+	async function renderLayout(initialRoute = "/months/2026/12") {
+		return render(Layout, {
+			routes,
+			initialRoute,
 			providers: [
-				provideRouter([]),
 				{ provide: AuthService, useValue: auth },
+				{ provide: ThemeService, useValue: themes },
 				{ provide: ToastService, useValue: toasts }
 			]
 		});
+	}
+
+	function mainNavigation() {
+		return within(screen.getByRole("navigation", { name: "Principal" }));
 	}
 
 	beforeEach(() => {
@@ -38,19 +62,22 @@ describe("Layout", () => {
 		logout$ = new Subject();
 		auth.logout.mockReset().mockReturnValue(logout$);
 		toasts.registerTemplate.mockReset();
+		theme.set("arqueo-dia");
+		themes.toggle.mockClear();
 	});
 
 	afterEach(() => {
 		logout$.complete();
 	});
 
-	it("shows the brand linking home, the user's name and the logout button", async () => {
+	it("shows the brand linking home, the user's name with its initial and the logout button", async () => {
 		await renderLayout();
 
 		expect(
 			screen.getByRole("link", { name: "Arqueo, inicio" })
 		).toHaveAttribute("href", "/");
 		expect(screen.getByText("Ada Lovelace")).toBeInTheDocument();
+		expect(screen.getByText("A")).toHaveAttribute("aria-hidden", "true");
 		expect(
 			screen.getByRole("button", { name: "Cerrar sesión" })
 		).toBeInTheDocument();
@@ -65,14 +92,52 @@ describe("Layout", () => {
 		).toHaveAttribute("href", "#main-content");
 	});
 
-	it("links to the contacts from the main navigation", async () => {
+	it("links to the book and the contacts from the main navigation", async () => {
 		await renderLayout();
 
 		expect(
-			within(
-				screen.getByRole("navigation", { name: "Principal" })
-			).getByRole("link", { name: "Contactos" })
+			mainNavigation().getByRole("link", { name: "Libro" })
+		).toHaveAttribute("href", "/");
+		expect(
+			mainNavigation().getByRole("link", { name: "Contactos" })
 		).toHaveAttribute("href", "/contacts");
+	});
+
+	it("marks the book as the current page while a month is open", async () => {
+		await renderLayout("/months/2026/12");
+
+		expect(
+			mainNavigation().getByRole("link", { name: "Libro" })
+		).toHaveAttribute("aria-current", "page");
+		expect(
+			mainNavigation().getByRole("link", { name: "Contactos" })
+		).not.toHaveAttribute("aria-current");
+	});
+
+	it("marks the contacts as the current page on the contacts screen", async () => {
+		await renderLayout("/contacts");
+
+		expect(
+			mainNavigation().getByRole("link", { name: "Contactos" })
+		).toHaveAttribute("aria-current", "page");
+		expect(
+			mainNavigation().getByRole("link", { name: "Libro" })
+		).not.toHaveAttribute("aria-current");
+	});
+
+	it("names the theme button after the mode it switches to", async () => {
+		const clicker = userEvent.setup();
+		const { fixture } = await renderLayout();
+
+		await clicker.click(
+			screen.getByRole("button", { name: "Cambiar a modo noche" })
+		);
+		fixture.detectChanges();
+
+		expect(themes.toggle).toHaveBeenCalledTimes(1);
+		expect(
+			screen.getByRole("button", { name: "Cambiar a modo día" })
+		).toBeInTheDocument();
 	});
 
 	it("mounts the single toast container", async () => {

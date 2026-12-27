@@ -1,52 +1,81 @@
 <app-skip-link />
 
 <div class="flex h-dvh flex-col">
-	<header
-		class="z-40 h-[var(--topbar-height)] shrink-0 border-b border-line bg-canvas/80 backdrop-blur-xl"
-	>
+	<header class="z-40 h-[var(--topbar-height)] shrink-0 bg-canvas">
 		<div
-			class="mx-auto flex h-full max-w-[var(--page-max-width)] items-center gap-3 px-[var(--page-pad-x)]"
+			class="mx-auto flex h-full max-w-[var(--page-max-width)] items-center gap-[8px] px-[var(--page-pad-x)] sm:gap-[16px] lg:gap-[28px]"
 		>
 			<a
 				routerLink="/"
-				class="flex min-h-[44px] shrink-0 items-center gap-2 text-fg no-underline hover:text-fg"
 				aria-label="Arqueo, inicio"
+				class="flex min-h-[44px] shrink-0 items-center gap-[8px] rounded-full font-display text-[19px] font-bold tracking-[-0.03em] text-fg no-underline hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
 			>
 				<span
 					aria-hidden="true"
-					class="flex h-8 w-8 items-center justify-center rounded-lg bg-brand-solid text-white"
-				>
-					<span class="material-icons text-lg">savings</span>
-				</span>
-				<span
-					aria-hidden="true"
-					class="font-display text-lg font-bold tracking-tight"
-					>Arqueo</span
-				>
+					class="size-[22px] shrink-0 rounded-[6px] bg-primary"
+				></span>
+				<span aria-hidden="true">arqueo</span>
 			</a>
 
-			<nav aria-label="Principal" class="shrink-0">
+			<nav aria-label="Principal" class="flex shrink-0 gap-[4px]">
+				<a
+					routerLink="/"
+					[class]="bookLinkClass()"
+					[attr.aria-current]="isBookActive() ? 'page' : null"
+				>
+					<span
+						aria-hidden="true"
+						class="material-icons text-lg sm:hidden"
+						>menu_book</span
+					>
+					<span class="max-sm:sr-only">Libro</span>
+				</a>
 				<a
 					routerLink="/contacts"
-					routerLinkActive="bg-surface !text-fg"
-					ariaCurrentWhenActive="page"
-					class="inline-flex min-h-[36px] items-center justify-center gap-1.5 rounded-md px-2.5 text-sm font-medium text-fg-secondary transition hover:bg-surface hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand tap:min-h-[44px] tap:min-w-[44px]"
+					[class]="contactsLinkClass()"
+					[attr.aria-current]="isContactsActive() ? 'page' : null"
 				>
-					<span aria-hidden="true" class="material-icons text-lg"
+					<span
+						aria-hidden="true"
+						class="material-icons text-lg sm:hidden"
 						>people</span
 					>
 					<span class="max-sm:sr-only">Contactos</span>
 				</a>
 			</nav>
 
-			<div class="ml-auto flex min-w-0 items-center gap-2">
-				@if (user(); as currentUser) {
-				<span
-					class="min-w-0 truncate text-sm font-medium text-fg-secondary"
-					[title]="currentUser.email"
-					>{{ currentUser.name }}</span
+			<div class="ml-auto flex min-w-0 items-center gap-[8px]">
+				<button
+					uiIconButton
+					type="button"
+					size="lg"
+					shape="circle"
+					class="shrink-0"
+					[attr.aria-label]="themeToggleLabel()"
+					(click)="toggleTheme()"
 				>
+					<span aria-hidden="true" class="material-icons text-lg"
+						>{{ isNight() ? "light_mode" : "dark_mode" }}</span
+					>
+				</button>
+
+				@if (user(); as currentUser) {
+				<div
+					class="flex min-w-0 items-center gap-[10px] rounded-full border border-line-hover bg-surface py-[3px] pr-[3px] pl-[14px] max-sm:border-0 max-sm:bg-transparent max-sm:p-0"
+					[title]="currentUser.email"
+				>
+					<span
+						class="min-w-0 truncate text-sm font-medium text-fg max-sm:sr-only"
+						>{{ currentUser.name }}</span
+					>
+					<span
+						aria-hidden="true"
+						class="grid size-[28px] shrink-0 place-items-center rounded-full bg-primary text-xs font-semibold text-on-primary"
+						>{{ userInitial() }}</span
+					>
+				</div>
 				}
+
 				<button
 					uiButton
 					variant="ghost"
