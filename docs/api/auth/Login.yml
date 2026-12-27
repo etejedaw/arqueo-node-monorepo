@@ -1,92 +1,88 @@
 info:
-  name: Login
-  type: http
-  seq: 1
+    name: Login
+    type: http
+    seq: 1
 
 http:
-  method: POST
-  url: "{{BASE_URL}}/auth/login"
-  body:
-    type: json
-    data: |-
-      {
-        "email": "{{process.env.ADMIN_EMAIL}}",
-        "password": "{{process.env.ADMIN_PASSWORD}}"
-      }
+    method: POST
+    url: "{{BASE_URL}}/auth/login"
+    body:
+        type: json
+        data: |-
+            {
+              "email": "{{process.env.ADMIN_EMAIL}}",
+              "password": "{{process.env.ADMIN_PASSWORD}}"
+            }
 
 runtime:
-  scripts:
-    - type: after-response
-      code: bru.setVar("TOKEN", res.body.accessToken)
+    scripts:
+        - type: after-response
+          code: bru.setVar("TOKEN", res.body.accessToken)
 
 settings:
-  encodeUrl: true
-  timeout: 0
-  followRedirects: true
-  maxRedirects: 5
-  forwardAuthorizationHeader: true
+    encodeUrl: true
+    timeout: 0
+    followRedirects: true
+    maxRedirects: 5
+    forwardAuthorizationHeader: true
 
 docs: |-
-  # Login
+    # Login
 
-  Valida email y contraseña, abre una sesión y devuelve un access token JWT en el body y un refresh token en la cookie `refresh_token`. El perfil del usuario se pide aparte a `GET /users/me`. Cuando el access token vence, `Refresh` entrega otro sin volver a pedir la contraseña.
+    Valida email y contraseña, abre una sesión y devuelve un access token JWT en el body y un refresh token en la cookie `refresh_token`. El perfil del usuario se pide aparte a `GET /users/me`. Cuando el access token vence, `Refresh` entrega otro sin volver a pedir la contraseña.
 
-  **Auth:** public
+    **Auth:** public
 
-  El body de la colección toma las credenciales de `{{process.env.ADMIN_EMAIL}}`
-  y `{{process.env.ADMIN_PASSWORD}}`, del archivo `docs/api/.env` (ignorado por
-  git), para no dejar contraseñas en el repo. En una instancia nueva, el admin
-  inicial es `admin@arqueo.local` y su contraseña sale una sola vez en el log
-  de arranque de la API.
+    El body de la colección toma las credenciales de `{{process.env.ADMIN_EMAIL}}`
+    y `{{process.env.ADMIN_PASSWORD}}`, del archivo `docs/api/.env` (ignorado por
+    git), para no dejar contraseñas en el repo. En una instancia nueva, el admin
+    inicial es `admin@arqueo.local` y su contraseña sale una sola vez en el log
+    de arranque de la API.
 
-  ## Request body
-  ```json
-  {
-    "email": "ada@arqueo.local",
-    "password": "Qx7mRt2kPw9nLz4v"
-  }
-  ```
+    ## Request body
+    ```json
+    {
+      "email": "ada@arqueo.local",
+      "password": "Qx7mRt2kPw9nLz4v"
+    }
+    ```
 
-  El email se recorta y se pasa a minúsculas en el DTO antes de validarse. El pipe
-  de validación global corre con `whitelist` y `forbidNonWhitelisted`, así
-  que cualquier campo extra en el body hace fallar la request.
+    El email se recorta y se pasa a minúsculas en el DTO antes de validarse. El pipe
+    de validación global corre con `whitelist` y `forbidNonWhitelisted`, así
+    que cualquier campo extra en el body hace fallar la request.
 
-  ## Response 200
-  ```json
-  {
-    "accessToken": "<jwt>"
-  }
-  ```
+    ## Response 200
+    ```json
+    {
+      "accessToken": "<jwt>"
+    }
+    ```
 
-  ```
-  Set-Cookie: refresh_token=<token>; Path=/v1/auth; Expires=<fecha>; HttpOnly; Secure; SameSite=Strict
-  ```
+    ```
+    Set-Cookie: refresh_token=<token>; Path=/v1/auth; Expires=<fecha>; HttpOnly; Secure; SameSite=Strict
+    ```
 
-  El refresh token viaja solo en la cookie, nunca en el body: `HttpOnly` impide que el JavaScript del frontend lo lea y `Path=/v1/auth` hace que el navegador solo lo mande a los endpoints de auth. El frontend llama con `credentials: "include"` y comparte sitio con la API para que `SameSite=Strict` deje pasar la cookie.
+    El refresh token viaja solo en la cookie, nunca en el body: `HttpOnly` impide que el JavaScript del frontend lo lea y `Path=/v1/auth` hace que el navegador solo lo mande a los endpoints de auth. El frontend llama con `credentials: "include"` y comparte sitio con la API para que `SameSite=Strict` deje pasar la cookie.
 
-  Cada login abre una sesión nueva: una fila en `refresh_tokens` con el hash SHA-256 del token (nunca el token), el usuario y el vencimiento. La cookie dura lo mismo que la sesión, `REFRESH_TOKEN_EXPIRES_IN_DAYS` (por defecto 7 días).
+    Cada login abre una sesión nueva: una fila en `refresh_tokens` con el hash SHA-256 del token (nunca el token), el usuario y el vencimiento. La cookie dura lo mismo que la sesión, `REFRESH_TOKEN_EXPIRES_IN_DAYS` (por defecto 7 días).
 
-  La respuesta pasa por `@Serialize(LoginResponse)` (el de `auth/responses`):
-  solo sale `accessToken`, sin envolver en `data`. Ningún dato del usuario, y
-  el hash bcrypt menos.
+    La respuesta pasa por `@Serialize(LoginResponse)` (el de `auth/responses`):
+    solo sale `accessToken`, sin envolver en `data`. Ningún dato del usuario, y
+    el hash bcrypt menos.
 
-  El access token se firma con HS256 y su payload es `{ sub, iat, exp }`, donde `sub` es el id del usuario. El secreto y la expiración salen de `JWT_ACCESS_SECRET` y `JWT_ACCESS_EXPIRES_IN` (por defecto 15 minutos). Un script `after-response` lo guarda en la variable `{{TOKEN}}` de Bruno, que usan los endpoints protegidos como `Get Me`.
+    El access token se firma con HS256 y su payload es `{ sub, iat, exp }`, donde `sub` es el id del usuario. El secreto y la expiración salen de `JWT_ACCESS_SECRET` y `JWT_ACCESS_EXPIRES_IN` (por defecto 15 minutos). Un script `after-response` lo guarda en la variable `{{TOKEN}}` de Bruno, que usan los endpoints protegidos como `Get Me`.
 
-  Los usuarios desactivados (soft delete con `deletedAt`) no los encuentra
-  `findByEmail`, así que no pueden loguearse. Un token ya emitido también deja
-  de servir apenas desactivan o borran al usuario, porque `JwtAuthGuard` lo
-  busca en la base en cada request. Lo que todavía no invalida los tokens
-  abiertos es cambiar la contraseña.
+    Los usuarios desactivados (soft delete con `deletedAt`) no los encuentra `findByEmail`, así que no pueden loguearse. Un token ya emitido también deja de servir apenas desactivan o borran al usuario, porque `JwtAuthGuard` lo busca en la base en cada request, y cambiar la contraseña invalida los tokens emitidos antes del cambio.
 
-  Si el email no existe, la request corta de inmediato; si existe, la
-  contraseña se compara contra el hash bcrypt almacenado. Los dos casos
-  devuelven el mismo error, pero no tardan lo mismo: un email registrado
-  cuesta un `bcrypt.compare` (~300 ms) y uno inexistente no. Esa diferencia
-  es observable desde afuera y permite enumerar qué correos tienen cuenta.
+    Si el email no existe, la contraseña se compara igual contra un hash bcrypt de relleno, así un email inexistente tarda lo mismo que uno registrado y el tiempo de respuesta no delata qué correos tienen cuenta.
 
-  ## Errors
-  - `401 INVALID_CREDENTIALS` — el email no corresponde a ningún usuario activo, o la contraseña no coincide. La respuesta es la misma en ambos casos, a propósito. No abre sesión ni manda cookie.
-  - `400 BAD_REQUEST` — el body no es JSON válido; lo rechaza el body parser de Express antes de validar el DTO.
-  - `422 VALIDATION_FAILED` — body inválido según el DTO: email con formato incorrecto, `password` vacío o ausente, o campos extra no permitidos. Responde `details: [{ field, messages }]` con un solo mensaje en inglés por campo.
-  - `415 UNSUPPORTED_MEDIA_TYPE` — el request trae body y su `Content-Type` no es `application/json` (con o sin `charset`), por ejemplo un formulario.
-  - `429 TOO_MANY_REQUESTS` — más de 5 intentos por minuto desde la misma IP, que la bloquean 15 minutos aunque después mande la contraseña correcta; o más de 300 requests por minuto desde la misma IP, sumando todas las rutas. Trae el header `Retry-After` con los segundos que faltan (`900` al bloquearse el login).
+    El login se bloquea por intentos fallidos: 3 fallos con el mismo email desde la misma IP bloquean ese email desde esa IP durante una hora, y 20 fallos con el mismo email sumando todas las IP lo bloquean desde cualquier IP. Cuenta exista o no la cuenta, un login correcto reinicia solo el contador de esa IP y, mientras dure el bloqueo, ni la contraseña correcta entra. La IP es la del cliente real detrás de Cloudflare y del proxy de CapRover.
+
+    La sesión que abre el login dura como máximo `REFRESH_TOKEN_SESSION_MAX_DAYS` (30 días por defecto) desde este login, aunque se renueve con `Refresh`.
+
+    ## Errors
+    - `401 INVALID_CREDENTIALS` — el email no corresponde a ningún usuario activo, o la contraseña no coincide. La respuesta es la misma en ambos casos, a propósito. No abre sesión ni manda cookie.
+    - `400 BAD_REQUEST` — el body no es JSON válido; lo rechaza el body parser de Express antes de validar el DTO.
+    - `422 VALIDATION_FAILED` — body inválido según el DTO: email con formato incorrecto, `password` vacío o ausente, o campos extra no permitidos. Responde `details: [{ field, messages }]` con un solo mensaje en inglés por campo.
+    - `415 UNSUPPORTED_MEDIA_TYPE` — el request trae body y su `Content-Type` no es `application/json` (con o sin `charset`), por ejemplo un formulario.
+    - `429 TOO_MANY_REQUESTS` — el email está bloqueado por intentos fallidos (desde esa IP o desde todas), con `Retry-After` en los segundos que faltan para que venza el bloqueo (hasta `3600`); o más de 5 intentos por minuto desde la misma IP, que la bloquean 15 minutos aunque después mande la contraseña correcta (`Retry-After: 900`); o más de 300 requests por minuto desde la misma IP, sumando todas las rutas.
