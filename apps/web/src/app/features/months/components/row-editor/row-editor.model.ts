@@ -18,6 +18,8 @@ export interface RowEditorResult {
 
 export type RowShareMode = "section" | "percent" | "fixed";
 
+export type RowAmountSource = "single" | "items";
+
 export type RowRepeat = "once" | "monthly" | "installments";
 
 export type EditedItem = TransactionItem | "new" | null;

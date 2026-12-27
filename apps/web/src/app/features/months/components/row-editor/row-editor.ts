@@ -18,7 +18,7 @@ import {
 	validate
 } from "@angular/forms/signals";
 import { injectDialogRef } from "ng-primitives/dialog";
-import { type Observable } from "rxjs";
+import { concatMap, from, type Observable, tap } from "rxjs";
 
 import {
 	type CreateTransactionItemBody,
@@ -73,6 +73,7 @@ import { IncomeShare } from "../income-share/income-share";
 import { ItemForm } from "../item-form/item-form";
 import {
 	type EditedItem,
+	type RowAmountSource,
 	type RowEditorData,
 	type RowEditorResult,
 	type RowFormModel,
@@ -82,8 +83,10 @@ import {
 import {
 	changesDebtor,
 	createBody,
+	draftItem,
 	incomeModel,
 	initialRowModel,
+	itemBody,
 	shareTypeOf,
 	updateBody
 } from "./row-form";
@@ -93,7 +96,14 @@ const NOT_FOUND_STATUS = 404;
 const CONTACT_NOT_FOUND_CODE = "CONTACT_NOT_FOUND";
 const SAVE_FAILED_MESSAGE =
 	"No se pudo guardar el asiento. Inténtalo de nuevo.";
+const ITEMS_FAILED_MESSAGE =
+	"El asiento se creó, pero faltan ítems por guardar. Inténtalo de nuevo.";
 const ITEM_FAILED_MESSAGE = "No se pudo guardar el ítem. Inténtalo de nuevo.";
+
+const AMOUNT_SOURCE_OPTIONS: readonly UiSegmentedOption<RowAmountSource>[] = [
+	{ value: "single", label: "Un solo monto" },
+	{ value: "items", label: "Suma de ítems" }
+];
 
 const REPEAT_OPTIONS: readonly UiSegmentedOption<RowRepeat>[] = [
 	{ value: "once", label: "Una vez" },
@@ -152,6 +162,7 @@ export class RowEditor {
 	private readonly data = this.dialogRef.data;
 	private changed = false;
 	private repeatTouched = false;
+	private nextDraftId = 0;
 
 	private readonly amountInput =
 		viewChild<ElementRef<HTMLInputElement>>("amountInput");
@@ -160,6 +171,7 @@ export class RowEditor {
 	private readonly shareValueInput =
 		viewChild<ElementRef<HTMLInputElement>>("shareValueInput");
 	private readonly incomeShare = viewChild(IncomeShare);
+	private readonly itemForm = viewChild(ItemForm);
 	private readonly deleteButton = viewChild("deleteButton", {
 		read: ElementRef<HTMLButtonElement>
 	});
@@ -176,11 +188,20 @@ export class RowEditor {
 		viewChild<ElementRef<HTMLFieldSetElement>>("debtorFields");
 
 	protected readonly shownError = shownError;
+	protected readonly amountSourceOptions = AMOUNT_SOURCE_OPTIONS;
 	protected readonly repeatOptions = REPEAT_OPTIONS;
 	protected readonly scopeOptions = SCOPE_OPTIONS;
-	protected readonly isEditing = this.data.row !== null;
+	protected readonly fixedSection = this.data.row
+		? undefined
+		: this.data.sections.find(({ id }) => id === this.data.sectionId);
 	protected readonly monthLabel = monthLabel(this.data.month);
 	protected readonly row = signal<Transaction | null>(this.data.row);
+	protected readonly isEditing = computed(() => this.row() !== null);
+	protected readonly amountSource = signal<RowAmountSource>("single");
+	protected readonly startsWithItems = computed(
+		() => this.amountSource() === "items"
+	);
+	private readonly drafts = signal<readonly TransactionItem[]>([]);
 	protected readonly contacts = injectContactChoices();
 	protected readonly isSaving = signal(false);
 	protected readonly confirmingDelete = signal(false);
@@ -190,17 +211,37 @@ export class RowEditor {
 	protected readonly model = signal<RowFormModel>(initialRowModel(this.data));
 	protected readonly defaultItemDate = defaultDayIn(this.data.month);
 
-	protected readonly hasItems = computed(
-		() => (this.row()?.items.length ?? 0) > 0
+	private readonly pendingItems = computed(() =>
+		this.startsWithItems() ? this.drafts() : []
+	);
+
+	protected readonly shownItems = computed(() => [
+		...(this.row()?.items ?? []),
+		...this.pendingItems()
+	]);
+
+	protected readonly hasItems = computed(() => this.shownItems().length > 0);
+
+	protected readonly amountFromItems = computed(
+		() => this.hasItems() || (this.startsWithItems() && !this.isEditing())
+	);
+
+	protected readonly itemsAmount = computed(() =>
+		this.pendingItems().reduce(
+			(total, item) => total + item.amount,
+			this.row()?.amount ?? 0
+		)
 	);
 
 	protected readonly rowForm = form(this.model, path => {
 		required(path.amount, {
 			message: "Escribe el monto.",
-			when: () => !this.hasItems()
+			when: () => !this.amountFromItems()
 		});
 		validate(path.amount, ({ value }) =>
-			!this.hasItems() && value() && parseAmountText(value()) === null
+			!this.amountFromItems() &&
+			value() &&
+			parseAmountText(value()) === null
 				? {
 						kind: "amount",
 						message:
@@ -222,7 +263,7 @@ export class RowEditor {
 		);
 		required(path.sectionId, { message: "Elige una sección." });
 		validate(path.shareValue, ({ value, valueOf }) => {
-			if (this.incomeShareFromItems()) {
+			if (this.amountFromItems()) {
 				return null;
 			}
 			const message = shareValueError(
@@ -232,7 +273,7 @@ export class RowEditor {
 			return message ? { kind: "share", message } : null;
 		});
 		validate(path.installmentNumber, ({ value, valueOf }) => {
-			if (this.isEditing || valueOf(path.repeat) !== "installments") {
+			if (this.isEditing() || valueOf(path.repeat) !== "installments") {
 				return null;
 			}
 			const number = parseCountText(value());
@@ -252,7 +293,7 @@ export class RowEditor {
 			return null;
 		});
 		validate(path.installmentTotal, ({ value, valueOf }) => {
-			if (this.isEditing || valueOf(path.repeat) !== "installments") {
+			if (this.isEditing() || valueOf(path.repeat) !== "installments") {
 				return null;
 			}
 			const total = parseCountText(value());
@@ -312,7 +353,7 @@ export class RowEditor {
 	);
 
 	protected readonly incomeShareFromItems = computed(
-		() => this.isIncome() && this.hasItems()
+		() => this.isIncome() && this.amountFromItems()
 	);
 
 	protected readonly shareType = computed(() =>
@@ -320,9 +361,11 @@ export class RowEditor {
 	);
 
 	private readonly hasRest = computed(() => {
-		const row = this.row();
-		if (row && this.hasItems()) {
-			return row.items.some(item => item.myShare !== item.amount);
+		if (this.hasItems()) {
+			return this.shownItems().some(item => item.myShare !== item.amount);
+		}
+		if (this.amountFromItems()) {
+			return false;
 		}
 		const { shareMode, shareValue } = this.model();
 		if (shareMode !== "section") {
@@ -338,7 +381,8 @@ export class RowEditor {
 	protected readonly offersSplit = computed(
 		() =>
 			this.isExpense() &&
-			(this.hasRest() ||
+			(this.startsWithItems() ||
+				this.hasRest() ||
 				this.model().splitContactId !== "" ||
 				!!this.row()?.splitContactId)
 	);
@@ -347,7 +391,7 @@ export class RowEditor {
 		if (!this.isIncome()) {
 			return false;
 		}
-		return this.hasItems()
+		return this.amountFromItems()
 			? this.hasRest() ||
 					this.model().splitContactId !== "" ||
 					!!this.row()?.splitContactId
@@ -376,10 +420,17 @@ export class RowEditor {
 	});
 
 	protected readonly incomePreview = computed(() => {
-		const row = this.row();
-		if (row && this.hasItems()) {
+		if (this.hasItems()) {
+			const myShare = this.shownItems().reduce(
+				(total, item) => total + item.myShare,
+				0
+			);
 			return this.hasRest()
-				? incomeSplitText(row.amount, row.myShare, this.restOwnerName())
+				? incomeSplitText(
+						this.itemsAmount(),
+						myShare,
+						this.restOwnerName()
+					)
 				: null;
 		}
 		const amount = parseAmountText(this.model().amount);
@@ -417,9 +468,12 @@ export class RowEditor {
 	});
 
 	private readonly submittedModel = computed((): RowFormModel => {
-		const model = this.isIncome()
-			? incomeModel(this.model(), this.row(), this.wasIncome)
-			: this.model();
+		const splitsPendingItems =
+			this.pendingItems().length > 0 && this.hasRest();
+		const model =
+			this.isIncome() && !splitsPendingItems
+				? incomeModel(this.model(), this.row(), this.wasIncome)
+				: this.model();
 		return {
 			...model,
 			hasDebtor: model.hasDebtor && this.offersDebtor()
@@ -452,12 +506,14 @@ export class RowEditor {
 	protected readonly incomeOptions = this.sectionOptions("income");
 
 	protected readonly amountHint = computed(() => {
-		const row = this.row();
-		if (row && this.hasItems()) {
-			const count = row.items.length;
+		if (this.hasItems()) {
+			const count = this.shownItems().length;
 			return count === 1
 				? "Es la suma de su ítem."
 				: `Es la suma de sus ${count} ítems.`;
+		}
+		if (this.amountFromItems()) {
+			return "Se suma solo con los ítems que agregues.";
 		}
 		const amount = parseAmountText(this.model().amount);
 		return amount === null
@@ -501,7 +557,7 @@ export class RowEditor {
 	constructor() {
 		afterNextRender({
 			write: () => {
-				const target = this.isEditing
+				const target = this.isEditing()
 					? this.descriptionInput()
 					: this.amountInput();
 				target?.nativeElement.focus();
@@ -521,11 +577,21 @@ export class RowEditor {
 		}
 		this.rowForm.sectionId().value.set(sectionId);
 		this.rowForm.sectionId().markAsTouched();
-		if (!this.isEditing && !this.repeatTouched) {
+		if (!this.isEditing() && !this.repeatTouched) {
 			const section = this.selectedSection();
 			this.rowForm
 				.repeat()
 				.value.set(section?.recurringByDefault ? "monthly" : "once");
+		}
+	}
+
+	protected chooseAmountSource(source: RowAmountSource) {
+		this.amountSource.set(source);
+		this.editedItem.set(null);
+		if (source === "items") {
+			this.rowForm.amount().value.set("");
+			this.rowForm.shareMode().value.set("section");
+			this.rowForm.shareValue().value.set("");
 		}
 	}
 
@@ -564,7 +630,14 @@ export class RowEditor {
 
 	protected onSubmit(event: Event) {
 		event.preventDefault();
-		if (this.isSaving() || this.editedItem() !== null) {
+		const savesItems =
+			this.pendingItems().length > 0 ||
+			(this.startsWithItems() && !this.isEditing());
+		if (
+			this.isSaving() ||
+			this.itemBusy() ||
+			(this.editedItem() !== null && !savesItems)
+		) {
 			return;
 		}
 		if (this.rowForm().invalid()) {
@@ -572,8 +645,13 @@ export class RowEditor {
 			this.focusFirstInvalid();
 			return;
 		}
+		if (savesItems && !this.keepOpenItem()) {
+			return;
+		}
 		const row = this.row();
-		if (row) {
+		if (row && savesItems) {
+			this.savePendingItems(row);
+		} else if (row) {
 			this.update(row);
 		} else {
 			this.create();
@@ -622,7 +700,11 @@ export class RowEditor {
 	protected saveItem(body: CreateTransactionItemBody) {
 		const row = this.row();
 		const edited = this.editedItem();
-		if (!row || edited === null || this.itemBusy()) {
+		if (edited === null || this.itemBusy()) {
+			return;
+		}
+		if (!row || (edited !== "new" && this.isDraft(edited))) {
+			this.keepDraft(edited, body);
 			return;
 		}
 		this.itemBusy.set(true);
@@ -639,7 +721,12 @@ export class RowEditor {
 	protected removeItem() {
 		const row = this.row();
 		const edited = this.editedItem();
-		if (!row || edited === null || edited === "new" || this.itemBusy()) {
+		if (edited === null || edited === "new" || this.itemBusy()) {
+			return;
+		}
+		if (!row || this.isDraft(edited)) {
+			this.dropDraft(edited);
+			this.editedItem.set(null);
 			return;
 		}
 		this.itemBusy.set(true);
@@ -654,6 +741,10 @@ export class RowEditor {
 			return;
 		}
 		this.close();
+	}
+
+	private isDraft(item: TransactionItem): boolean {
+		return this.drafts().includes(item);
 	}
 
 	private sectionOptions(type: SectionType): readonly UiChipOption[] {
@@ -696,15 +787,82 @@ export class RowEditor {
 					this.toast.warning(notice);
 				}
 				this.changed = true;
+				if (!this.isEditing() && this.pendingItems().length > 0) {
+					this.row.set(saved);
+					this.model.set(
+						initialRowModel({ ...this.data, row: saved })
+					);
+					this.savePendingItems(saved);
+					return;
+				}
 				this.close();
 			},
 			error: (error: unknown) => this.failSaving(error)
 		});
 	}
 
-	private failSaving(error: unknown) {
+	private savePendingItems(row: Transaction) {
+		this.isSaving.set(true);
+		this.itemBusy.set(true);
+		from(this.pendingItems())
+			.pipe(
+				concatMap(item =>
+					this.items
+						.create(this.data.month, row.id, itemBody(item))
+						.pipe(
+							tap(updated => {
+								this.row.set(updated);
+								this.dropDraft(item);
+							})
+						)
+				)
+			)
+			.subscribe({
+				complete: () => {
+					this.isSaving.set(false);
+					this.itemBusy.set(false);
+					this.update(this.row() ?? row);
+				},
+				error: (error: unknown) => {
+					this.itemBusy.set(false);
+					this.failSaving(error, ITEMS_FAILED_MESSAGE);
+				}
+			});
+	}
+
+	private keepDraft(
+		edited: TransactionItem | "new",
+		body: CreateTransactionItemBody
+	) {
+		const draft = draftItem(
+			edited === "new" ? `draft-${this.nextDraftId++}` : edited.id,
+			body
+		);
+		this.drafts.update(drafts =>
+			edited === "new"
+				? [...drafts, draft]
+				: drafts.map(item => (item === edited ? draft : item))
+		);
+		this.editedItem.set(null);
+	}
+
+	private dropDraft(dropped: TransactionItem) {
+		this.drafts.update(drafts => drafts.filter(item => item !== dropped));
+	}
+
+	private keepOpenItem(): boolean {
+		const itemForm = this.itemForm();
+		if (this.editedItem() === "new" && itemForm?.isBlank()) {
+			this.editedItem.set(null);
+		} else {
+			itemForm?.save();
+		}
+		return this.editedItem() === null;
+	}
+
+	private failSaving(error: unknown, message = SAVE_FAILED_MESSAGE) {
 		this.isSaving.set(false);
-		reportHttpFailure(this.toast, error, SAVE_FAILED_MESSAGE);
+		reportHttpFailure(this.toast, error, message);
 		if (apiErrorCode(error) === CONTACT_NOT_FOUND_CODE) {
 			this.contacts.reload();
 			return;

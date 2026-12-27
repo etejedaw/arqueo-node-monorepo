@@ -1,6 +1,7 @@
 <ui-dialog
-	[heading]="isEditing ? 'Editar asiento' : 'Nuevo asiento'"
+	[heading]="isEditing() ? 'Editar asiento' : 'Nuevo asiento'"
 	[eyebrow]="monthLabel"
+	[subheading]="fixedSection ? 'En la sección “' + fixedSection.name + '”' : null"
 	[dismissible]="!isSaving()"
 	(closed)="dismiss()"
 >
@@ -10,19 +11,31 @@
 		class="grid gap-[18px]"
 		(submit)="onSubmit($event)"
 	>
+		@if (!isEditing()) {
+		<ui-segmented-control
+			block
+			label="Cómo se anota el monto"
+			[options]="amountSourceOptions"
+			[value]="amountSource()"
+			(valueChange)="chooseAmountSource($event)"
+		/>
+		} @if (amountFromItems()) {
+		<div class="grid gap-1 rounded-card bg-tint px-4 py-3.5">
+			<label uiFieldLabel for="row-total" class="!mb-0">Total</label>
+			<output
+				id="row-total"
+				class="font-display text-[2.5rem] font-semibold tracking-[-0.03em] text-fg tabular-nums max-sm:text-4xl"
+				>{{ itemsAmount() | money }}</output
+			>
+			<span class="text-caption text-fg-secondary"
+				>{{ amountHint() }}</span
+			>
+		</div>
+		} @else {
 		<div
 			class="grid gap-1 rounded-card border border-line-hover bg-input-bg px-4 py-3.5 focus-within:border-brand focus-within:shadow-ring-brand"
 		>
 			<label uiFieldLabel for="row-amount" class="!mb-0">Monto</label>
-			@if (hasItems()) {
-			<input
-				id="row-amount"
-				readonly
-				class="w-full border-0 bg-transparent font-display text-[2.5rem] font-semibold tracking-[-0.03em] text-fg tabular-nums outline-none max-sm:text-4xl"
-				aria-describedby="row-amount-hint"
-				[value]="row()!.amount | money"
-			/>
-			} @else {
 			<input
 				#amountInput
 				id="row-amount"
@@ -34,7 +47,7 @@
 				[attr.aria-invalid]="shownError(rowForm.amount()) ? true : null"
 				[attr.aria-describedby]="shownError(rowForm.amount()) ? 'row-amount-error' : 'row-amount-hint'"
 			/>
-			} @if (shownError(rowForm.amount()); as message) {
+			@if (shownError(rowForm.amount()); as message) {
 			<ui-field-error id="row-amount-error" class="!mt-0"
 				>{{ message }}</ui-field-error
 			>
@@ -44,6 +57,7 @@
 			>
 			}
 		</div>
+		}
 
 		<div>
 			<label uiFieldLabel for="row-description">Descripción</label>
@@ -64,6 +78,73 @@
 			}
 		</div>
 
+		@if (isEditing() || startsWithItems()) {
+		<section aria-labelledby="row-items-heading" class="grid gap-2">
+			<div class="flex items-baseline justify-between gap-2">
+				<h3
+					id="row-items-heading"
+					class="m-0 font-sans text-compact font-medium tracking-normal text-fg-secondary"
+				>
+					Ítems
+				</h3>
+			</div>
+			@if (hasItems()) {
+			<ul class="m-0 grid list-none gap-0.5 p-0 text-compact">
+				@for (item of shownItems(); track item.id) {
+				<li>
+					<button
+						type="button"
+						class="grid min-h-[44px] w-full grid-cols-[52px_minmax(0,1fr)_auto] items-center gap-2 rounded-card border border-line bg-surface px-3 py-1.5 text-left transition hover:bg-surface-hover focus-visible:outline-2 focus-visible:outline-brand"
+						[attr.aria-label]="'Editar ítem ' + item.description"
+						[attr.aria-pressed]="editedItem() === item"
+						(click)="editItem(item)"
+					>
+						<time
+							class="text-xs text-fg-muted"
+							[attr.datetime]="item.date"
+							>{{ item.date | itemDate }}</time
+						>
+						<span class="truncate">{{ item.description }}</span>
+						<span class="text-right tabular-nums leading-tight">
+							{{ item.amount | money }} @if (item.myShare !==
+							item.amount) {
+							<span class="block text-xs text-brand"
+								>mía {{ item.myShare | money }}</span
+							>
+							}
+						</span>
+					</button>
+				</li>
+				}
+			</ul>
+			} @if (editedItem(); as edited) {
+			<app-item-form
+				[item]="edited === 'new' ? null : edited"
+				[defaultDate]="defaultItemDate"
+				[busy]="itemBusy()"
+				[isIncome]="isIncome()"
+				[restOwnerName]="restOwnerName()"
+				(saved)="saveItem($event)"
+				(removed)="removeItem()"
+				(cancelled)="stopEditingItem()"
+			/>
+			} @else {
+			<button
+				uiButton
+				variant="ghost"
+				size="sm"
+				type="button"
+				class="tap:!min-h-[44px] justify-self-start"
+				(click)="addItem()"
+			>
+				<span aria-hidden="true" class="material-icons text-base"
+					>add</span
+				>
+				Agregar ítem
+			</button>
+			}
+		</section>
+		} @if (!fixedSection) {
 		<fieldset class="m-0 grid gap-1.5 border-0 p-0">
 			<legend class="mb-1.5 text-compact font-medium text-fg-secondary">
 				Sección
@@ -100,8 +181,7 @@
 			<ui-field-error>{{ message }}</ui-field-error>
 			}
 		</fieldset>
-
-		@if (isIncome()) {
+		} @if (isIncome()) {
 		<div class="grid gap-3">
 			@if (incomeShareFromItems()) {
 			<p class="m-0 text-xs text-fg-muted">
@@ -138,7 +218,7 @@
 			</p>
 			}
 		</div>
-		} @else {
+		} @else if (!amountFromItems()) {
 		<div>
 			<span uiFieldLabel>Mi parte</span>
 			<ui-segmented-control
@@ -220,76 +300,7 @@
 				asiento se suma a su resumen del mes.
 			</p>
 		</div>
-		} @if (row(); as current) {
-		<section aria-labelledby="row-items-heading" class="grid gap-2">
-			<div class="flex items-baseline justify-between gap-2">
-				<h3
-					id="row-items-heading"
-					class="m-0 font-sans text-compact font-medium tracking-normal text-fg-secondary"
-				>
-					Ítems
-				</h3>
-				@if (hasItems()) {
-				<span class="text-xs text-fg-muted">El monto es su suma</span>
-				}
-			</div>
-			@if (hasItems()) {
-			<ul class="m-0 grid list-none gap-0.5 p-0 text-compact">
-				@for (item of current.items; track item.id) {
-				<li>
-					<button
-						type="button"
-						class="grid min-h-[44px] w-full grid-cols-[52px_minmax(0,1fr)_auto] items-center gap-2 rounded-card border border-line bg-surface px-3 py-1.5 text-left transition hover:bg-surface-hover focus-visible:outline-2 focus-visible:outline-brand"
-						[attr.aria-label]="'Editar ítem ' + item.description"
-						[attr.aria-pressed]="editedItem() === item"
-						(click)="editItem(item)"
-					>
-						<time
-							class="text-xs text-fg-muted"
-							[attr.datetime]="item.date"
-							>{{ item.date | itemDate }}</time
-						>
-						<span class="truncate">{{ item.description }}</span>
-						<span class="text-right tabular-nums leading-tight">
-							{{ item.amount | money }} @if (item.myShare !==
-							item.amount) {
-							<span class="block text-xs text-brand"
-								>mía {{ item.myShare | money }}</span
-							>
-							}
-						</span>
-					</button>
-				</li>
-				}
-			</ul>
-			} @if (editedItem(); as edited) {
-			<app-item-form
-				[item]="edited === 'new' ? null : edited"
-				[defaultDate]="defaultItemDate"
-				[busy]="itemBusy()"
-				[isIncome]="isIncome()"
-				[restOwnerName]="restOwnerName()"
-				(saved)="saveItem($event)"
-				(removed)="removeItem()"
-				(cancelled)="stopEditingItem()"
-			/>
-			} @else {
-			<button
-				uiButton
-				variant="ghost"
-				size="sm"
-				type="button"
-				class="justify-self-start"
-				(click)="addItem()"
-			>
-				<span aria-hidden="true" class="material-icons text-base"
-					>add</span
-				>
-				Agregar ítem
-			</button>
-			}
-		</section>
-		} @else {
+		} @if (!isEditing()) {
 		<div>
 			<span uiFieldLabel>Repetición</span>
 			<ui-segmented-control
@@ -301,7 +312,8 @@
 			/>
 			@if (model().repeat === "monthly") {
 			<p class="m-0 mt-1.5 text-xs text-fg-muted">
-				Se copia al crear los meses siguientes.
+				{{ startsWithItems() ? "Cada mes nuevo parte en $0, para agregar
+				sus ítems." : "Se copia al crear los meses siguientes." }}
 			</p>
 			} @if (model().repeat === "installments") {
 			<div class="mt-2 grid grid-cols-2 gap-3">
@@ -512,7 +524,7 @@
 		>
 			{{ isSaving() ? "Eliminando…" : "Sí, eliminar asiento" }}
 		</button>
-		} @else { @if (isEditing) {
+		} @else { @if (isEditing()) {
 		<button
 			#deleteButton
 			uiButton
@@ -536,7 +548,7 @@
 			form="row-editor-form"
 			[attr.aria-busy]="isSaving() || null"
 		>
-			{{ isSaving() ? "Guardando…" : isEditing ? "Guardar cambios" :
+			{{ isSaving() ? "Guardando…" : isEditing() ? "Guardar cambios" :
 			"Agregar" }}
 		</button>
 		}

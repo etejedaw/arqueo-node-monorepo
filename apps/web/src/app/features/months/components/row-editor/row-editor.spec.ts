@@ -7,7 +7,7 @@ import {
 } from "@angular/common/http/testing";
 import { TestBed } from "@angular/core/testing";
 import { render, screen, waitFor, within } from "@testing-library/angular";
-import userEvent from "@testing-library/user-event";
+import userEvent, { type UserEvent } from "@testing-library/user-event";
 import { NgpDialogRef } from "ng-primitives/dialog";
 
 import { provideAppLocale } from "../../../../core/locale/app-locale";
@@ -58,14 +58,18 @@ describe("RowEditor", () => {
 
 	async function renderEditor(
 		row: Transaction | null,
-		{ sections = [work, home], contacts = [prici, juan] } = {}
+		{
+			sections = [work, home],
+			contacts = [prici, juan],
+			sectionId = null as string | null
+		} = {}
 	) {
 		close = vi.fn();
 		const data: RowEditorData = {
 			month: { year: 2026, month: 12 },
 			sections,
 			row,
-			sectionId: null
+			sectionId
 		};
 		await render(RowEditor, {
 			providers: [
@@ -97,6 +101,271 @@ describe("RowEditor", () => {
 			screen.getByRole("radio", { name: "La de la sección (50%)" })
 		).toHaveAttribute("aria-checked", "true");
 		expect(screen.getByLabelText("Monto")).toHaveFocus();
+	});
+
+	it("names the section it was opened from instead of offering to change it", async () => {
+		const user = userEvent.setup();
+		const httpTesting = await renderEditor(null, { sectionId: "s-work" });
+
+		expect(screen.getByText("En la sección “Trabajo”")).toBeInTheDocument();
+		expect(
+			screen.queryByRole("radiogroup", { name: "Secciones de entrada" })
+		).not.toBeInTheDocument();
+		expect(
+			screen.queryByRole("radiogroup", { name: "Secciones de salida" })
+		).not.toBeInTheDocument();
+
+		await user.type(screen.getByLabelText("Monto"), "1000");
+		await user.type(screen.getByLabelText("Descripción"), "Sueldo");
+		await user.click(screen.getByRole("button", { name: "Agregar" }));
+
+		const request = httpTesting.expectOne(
+			"/api/v1/periods/2026/12/transactions?scope=this"
+		);
+		expect(request.request.body).toMatchObject({ sectionId: "s-work" });
+	});
+
+	describe("made of items", () => {
+		const ROWS_URL = "/api/v1/periods/2026/12/transactions?scope=this";
+		const ITEMS_URL = "/api/v1/periods/2026/12/transactions/t-rent/items";
+		const created = rowFixture({
+			description: "Compras",
+			amount: 0,
+			myShare: 0,
+			splitContactId: "c-prici"
+		});
+
+		function savedItem(id: string, amount: number, myShare: number) {
+			return {
+				id,
+				description: id,
+				amount,
+				shareType: "percent" as const,
+				shareValue: 50,
+				myShare,
+				date: "2026-12-08"
+			};
+		}
+
+		async function startWithItems(user: UserEvent) {
+			const httpTesting = await renderEditor(null, {
+				sectionId: "s-home"
+			});
+			await user.type(screen.getByLabelText("Descripción"), "Compras");
+			await user.click(
+				screen.getByRole("radio", { name: "Suma de ítems" })
+			);
+			return httpTesting;
+		}
+
+		async function fillItem(
+			user: UserEvent,
+			description: string,
+			amount: string,
+			percent: string
+		) {
+			await user.click(
+				screen.getByRole("button", { name: "Agregar ítem" })
+			);
+			await user.type(
+				await screen.findByLabelText("Descripción del ítem"),
+				description
+			);
+			await user.type(screen.getByLabelText("Monto del ítem"), amount);
+			await user.click(screen.getByRole("radio", { name: "Porcentaje" }));
+			await user.type(screen.getByLabelText("Mi porcentaje"), percent);
+		}
+
+		it("adds the items before creating the entry and saves them all together", async () => {
+			const user = userEvent.setup();
+			const httpTesting = await startWithItems(user);
+
+			expect(
+				screen.queryByRole("radiogroup", { name: "Mi parte" })
+			).not.toBeInTheDocument();
+			expect(
+				screen.queryByLabelText("Descripción del ítem")
+			).not.toBeInTheDocument();
+			await fillItem(user, "Farmacia", "9000", "50");
+			await user.click(
+				screen.getByRole("button", { name: "Agregar ítem" })
+			);
+			expect(screen.getByLabelText("Total")).toHaveTextContent("$9.000");
+			expect(screen.getByText("mía $4.500")).toBeInTheDocument();
+			await user.click(
+				(await pickerOf("Contacto al que va el resto")).getByRole(
+					"radio",
+					{ name: "Prici" }
+				)
+			);
+
+			await fillItem(user, "Pan", "2000", "0");
+			await user.click(screen.getByRole("button", { name: "Agregar" }));
+
+			const creation = httpTesting.expectOne(ROWS_URL);
+			expect(creation.request.body).toMatchObject({
+				description: "Compras",
+				amount: 0,
+				splitContactId: "c-prici"
+			});
+			creation.flush({ ...created, propagation: null });
+
+			const first = httpTesting.expectOne(ITEMS_URL);
+			expect(first.request.body).toEqual({
+				description: "Farmacia",
+				amount: 9000,
+				date: expect.any(String),
+				shareType: "percent",
+				shareValue: 50
+			});
+			const farmacia = savedItem("Farmacia", 9000, 4500);
+			first.flush({ ...created, amount: 9000, items: [farmacia] });
+			const second = httpTesting.expectOne(ITEMS_URL);
+			expect(second.request.body).toMatchObject({
+				description: "Pan",
+				amount: 2000,
+				shareValue: 0
+			});
+			expect(close).not.toHaveBeenCalled();
+			second.flush({
+				...created,
+				amount: 11000,
+				items: [farmacia, savedItem("Pan", 2000, 0)]
+			});
+
+			expect(close).toHaveBeenCalledExactlyOnceWith({ changed: true });
+		});
+
+		it("edits and removes an item that is not saved yet", async () => {
+			const user = userEvent.setup();
+			await startWithItems(user);
+			await fillItem(user, "Farmacia", "9000", "50");
+			await user.click(
+				screen.getByRole("button", { name: "Agregar ítem" })
+			);
+
+			await user.click(
+				screen.getByRole("button", { name: "Editar ítem Farmacia" })
+			);
+			const amount = await screen.findByLabelText("Monto del ítem");
+			await user.clear(amount);
+			await user.type(amount, "7000");
+			await user.click(
+				screen.getByRole("button", { name: "Guardar ítem" })
+			);
+			expect(screen.getByLabelText("Total")).toHaveTextContent("$7.000");
+
+			await user.click(
+				screen.getByRole("button", { name: "Editar ítem Farmacia" })
+			);
+			await user.click(
+				await screen.findByRole("button", { name: "Eliminar ítem" })
+			);
+			await user.click(
+				await screen.findByRole("button", { name: "Sí, eliminar ítem" })
+			);
+			expect(screen.getByLabelText("Total")).toHaveTextContent("$0");
+		});
+
+		it("creates the entry without items to add them later", async () => {
+			const user = userEvent.setup();
+			const httpTesting = await startWithItems(user);
+
+			await user.click(
+				screen.getByRole("button", { name: "Agregar ítem" })
+			);
+			await user.click(screen.getByRole("button", { name: "Agregar" }));
+
+			const creation = httpTesting.expectOne(ROWS_URL);
+			expect(creation.request.body).toMatchObject({ amount: 0 });
+			creation.flush({ ...created, propagation: null });
+			expect(close).toHaveBeenCalledExactlyOnceWith({ changed: true });
+		});
+
+		it("does not create the entry while an item is incomplete", async () => {
+			const user = userEvent.setup();
+			await startWithItems(user);
+
+			await user.click(
+				screen.getByRole("button", { name: "Agregar ítem" })
+			);
+			await user.type(
+				await screen.findByLabelText("Descripción del ítem"),
+				"Farmacia"
+			);
+			await user.click(screen.getByRole("button", { name: "Agregar" }));
+
+			expect(screen.getByLabelText("Monto del ítem")).toHaveFocus();
+			expect(screen.getByText("Escribe el monto.")).toBeInTheDocument();
+		});
+
+		it("keeps the items that could not be saved and retries only those", async () => {
+			const user = userEvent.setup();
+			const httpTesting = await startWithItems(user);
+			await fillItem(user, "Farmacia", "9000", "50");
+			await user.click(
+				screen.getByRole("button", { name: "Agregar ítem" })
+			);
+			await fillItem(user, "Pan", "2000", "0");
+			await user.click(screen.getByRole("button", { name: "Agregar" }));
+
+			httpTesting
+				.expectOne(ROWS_URL)
+				.flush({ ...created, propagation: null });
+			const farmacia = savedItem("Farmacia", 9000, 4500);
+			httpTesting
+				.expectOne(ITEMS_URL)
+				.flush({ ...created, amount: 9000, items: [farmacia] });
+			httpTesting
+				.expectOne(ITEMS_URL)
+				.flush(null, { status: 500, statusText: "Server Error" });
+
+			expect(close).not.toHaveBeenCalled();
+			await waitFor(() =>
+				expect(screen.getByLabelText("Total")).toHaveTextContent(
+					"$11.000"
+				)
+			);
+			await user.click(
+				screen.getByRole("button", { name: "Guardar cambios" })
+			);
+			const retried = httpTesting.expectOne(ITEMS_URL);
+			expect(retried.request.body).toMatchObject({ description: "Pan" });
+			retried.flush({
+				...created,
+				amount: 11000,
+				items: [farmacia, savedItem("Pan", 2000, 0)]
+			});
+			expect(close).toHaveBeenCalledExactlyOnceWith({ changed: true });
+		});
+	});
+
+	it("still lets an existing row move to another section", async () => {
+		await renderEditor(rowFixture(), { sectionId: "s-home" });
+
+		expect(
+			screen.getByRole("radiogroup", { name: "Secciones de salida" })
+		).toBeInTheDocument();
+	});
+
+	it("follows the repetition the chosen section suggests", async () => {
+		const user = userEvent.setup();
+		const personal = sectionFixture({
+			id: "s-personal",
+			name: "Personales",
+			recurringByDefault: false
+		});
+		await renderEditor(null, { sections: [home, personal] });
+
+		await user.click(screen.getByRole("radio", { name: "Personales" }));
+		expect(screen.getByRole("radio", { name: "Una vez" })).toHaveAttribute(
+			"aria-checked",
+			"true"
+		);
+		await user.click(screen.getByRole("radio", { name: "Hogar" }));
+		expect(
+			screen.getByRole("radio", { name: "Repetir cada mes" })
+		).toHaveAttribute("aria-checked", "true");
 	});
 
 	it("validates in Spanish and does not send an invalid row", async () => {
@@ -206,8 +475,8 @@ describe("RowEditor", () => {
 			})
 		);
 
-		expect(screen.getByLabelText("Monto")).toHaveAttribute("readonly");
-		expect(screen.getByLabelText("Monto")).toHaveValue("$98.050");
+		expect(screen.queryByLabelText("Monto")).not.toBeInTheDocument();
+		expect(screen.getByLabelText("Total")).toHaveTextContent("$98.050");
 		expect(screen.getByText("Es la suma de su ítem.")).toBeInTheDocument();
 		expect(
 			screen.getByRole("button", { name: "Editar ítem Jumbo" })

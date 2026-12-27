@@ -1,9 +1,11 @@
 import {
 	type CreateTransactionBody,
+	type CreateTransactionItemBody,
 	type Section,
 	type ShareType,
 	type Transaction,
 	type TransactionDebtorBody,
+	type TransactionItem,
 	type UpdateTransactionBody
 } from "../../../../core/models";
 import {
@@ -11,7 +13,7 @@ import {
 	parseAmountText,
 	parseCountText
 } from "../../../../shared/utils/amount-text";
-import { shareBody } from "../../share-choice";
+import { previewShare, shareBody } from "../../share-choice";
 import {
 	type RowEditorData,
 	type RowFormModel,
@@ -125,6 +127,35 @@ export function initialRowModel(data: RowEditorData): RowFormModel {
 		debtorAmount: "",
 		debtorSectionId: onlyIncomeSectionId(data)
 	};
+}
+
+export function draftItem(
+	id: string,
+	{
+		shareType = null,
+		shareValue = null,
+		...fields
+	}: CreateTransactionItemBody
+): TransactionItem {
+	return {
+		...fields,
+		id,
+		shareType,
+		shareValue,
+		myShare:
+			previewShare(fields.amount, shareType, String(shareValue ?? "")) ??
+			fields.amount
+	};
+}
+
+export function itemBody({
+	description,
+	amount,
+	date,
+	shareType,
+	shareValue
+}: TransactionItem): CreateTransactionItemBody {
+	return { description, amount, date, shareType, shareValue };
 }
 
 export function createBody(model: RowFormModel): CreateTransactionBody {
