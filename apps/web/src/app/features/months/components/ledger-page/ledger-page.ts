@@ -35,7 +35,7 @@ import {
 const PAGE_COPY = {
 	income: {
 		heading: "Entradas",
-		side: "Deber",
+		side: "Debe",
 		total: "Total entradas",
 		empty: "Todavía no hay secciones de entrada.",
 		hint: "Una sección agrupa entradas parecidas y el dinero se anota dentro, como asiento: por ejemplo, “Trabajo” con un asiento “Sueldo”.",
@@ -92,6 +92,7 @@ const PAGE_COPY = {
 					@for (card of column().cards; track card.section.id) {
 						<app-section-card
 							cdkDrag
+							(cdkDragStarted)="startDrag()"
 							class="[&.cdk-drag-placeholder]:opacity-40 motion-safe:[.cdk-drop-list-dragging_&]:transition-transform"
 							[cdkDragDisabled]="column().cards.length === 1"
 							[card]="card"
@@ -182,6 +183,7 @@ const PAGE_COPY = {
 			</dl>
 		</section>
 	`,
+	host: { "(document:keydown.escape)": "cancelDrag()" },
 	changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class LedgerPage {
@@ -198,6 +200,7 @@ export class LedgerPage {
 	private readonly injector = inject(Injector);
 	private readonly cards = viewChildren(SectionCard);
 
+	private dragCancelled = false;
 	protected readonly announcement = signal("");
 
 	protected readonly copy = computed(() => PAGE_COPY[this.column().type]);
@@ -205,8 +208,16 @@ export class LedgerPage {
 		() => `${this.column().type}-heading`
 	);
 
+	protected startDrag() {
+		this.dragCancelled = false;
+	}
+
+	protected cancelDrag() {
+		this.dragCancelled = true;
+	}
+
 	protected onDropped({ previousIndex, currentIndex }: CdkDragDrop<unknown>) {
-		if (previousIndex !== currentIndex) {
+		if (previousIndex !== currentIndex && !this.dragCancelled) {
 			this.move(previousIndex, currentIndex);
 		}
 	}

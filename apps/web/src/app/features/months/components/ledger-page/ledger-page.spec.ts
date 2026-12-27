@@ -1,6 +1,6 @@
 import "@testing-library/jest-dom/vitest";
 
-import { CdkDropList } from "@angular/cdk/drag-drop";
+import { CdkDrag, CdkDropList } from "@angular/cdk/drag-drop";
 import { By } from "@angular/platform-browser";
 import { render, screen, waitFor, within } from "@testing-library/angular";
 import userEvent from "@testing-library/user-event";
@@ -84,7 +84,7 @@ describe("LedgerPage", () => {
 		expect(
 			page.getByRole("heading", { level: 2, name: "Entradas" })
 		).toBeInTheDocument();
-		expect(page.getByText("Deber")).toBeInTheDocument();
+		expect(page.getByText("Debe")).toBeInTheDocument();
 		expect(page.getByText("Total entradas")).toBeInTheDocument();
 		expect(page.getByText("+$2.450.000")).toHaveClass("text-income");
 		expect(page.queryByText("Saldo")).not.toBeInTheDocument();
@@ -244,6 +244,38 @@ describe("LedgerPage", () => {
 				sectionId: "s-Viajes",
 				toIndex: 0
 			});
+		});
+
+		it("cancels a drag with escape, but not the next one", async () => {
+			const user = userEvent.setup();
+			const { sectionMoved, fixture } = await renderPage({
+				column: threeSections,
+				total: 0
+			});
+			const drag = fixture.debugElement
+				.query(By.directive(CdkDrag))
+				.injector.get(CdkDrag);
+			const list = fixture.debugElement
+				.query(By.directive(CdkDropList))
+				.injector.get(CdkDropList);
+			const start = () =>
+				drag.started.emit(
+					{} as Parameters<typeof drag.started.emit>[0]
+				);
+			const drop = () =>
+				list.dropped.emit({
+					previousIndex: 0,
+					currentIndex: 2
+				} as Parameters<typeof list.dropped.emit>[0]);
+
+			start();
+			await user.keyboard("{Escape}");
+			drop();
+			expect(sectionMoved).not.toHaveBeenCalled();
+
+			start();
+			drop();
+			expect(sectionMoved).toHaveBeenCalledOnce();
 		});
 	});
 });
