@@ -20,7 +20,6 @@ describe("SummaryLine", () => {
 	it("shows the number of the installment and its section", async () => {
 		await renderLine(installment);
 
-		expect(screen.getByText("(3/8)")).toBeInTheDocument();
 		expect(screen.getByText("cuota 3 de 8")).toBeInTheDocument();
 		expect(screen.getByText("Otros")).toBeInTheDocument();
 		expect(screen.getByText("$210.000")).toBeInTheDocument();

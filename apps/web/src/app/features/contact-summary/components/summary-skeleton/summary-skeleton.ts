@@ -7,29 +7,46 @@ import { UiSkeleton } from "../../../../shared/ui";
 	imports: [UiSkeleton],
 	template: `
 		<div aria-hidden="true">
-			<div class="pt-3 pb-7">
-				<ui-skeleton variant="text" class="w-40" />
-				<ui-skeleton class="mt-2 h-9 w-52 max-w-full" />
-				<ui-skeleton class="mt-3 h-14 w-72 max-w-full" />
-				<ui-skeleton variant="text" class="mt-3 w-96 max-w-full" />
+			<div
+				class="flex flex-wrap items-end justify-between gap-x-10 gap-y-6 pt-3 pb-9 max-sm:pb-6"
+			>
+				<div class="min-w-0">
+					<ui-skeleton variant="text" class="w-28" />
+					<ui-skeleton
+						class="mt-3 h-[44px] w-56 max-w-full md:h-[68px] md:w-80"
+					/>
+				</div>
+				<div class="flex flex-col gap-3 md:items-end">
+					<ui-skeleton variant="text" class="w-24" />
+					<ui-skeleton
+						class="h-[48px] w-64 max-w-full md:h-[60px] md:w-72"
+					/>
+					<ui-skeleton variant="text" class="w-80 max-w-full" />
+				</div>
 			</div>
 			<div
-				class="grid grid-cols-2 items-start gap-7 max-[899px]:grid-cols-1 max-[899px]:gap-3.5"
+				class="grid overflow-hidden rounded-[24px] border border-line-hover bg-surface min-[900px]:grid-cols-2"
 			>
-				@for (group of groups; track group) {
-					<div class="rounded-card border border-line bg-surface">
-						<div class="flex items-center gap-3 px-4 py-3.5">
-							<ui-skeleton variant="text" class="flex-1" />
-							<ui-skeleton variant="text" class="w-24" />
+				@for (page of pages; track page) {
+					<div
+						class="flex flex-col gap-3 border-line px-[18px] py-7 not-first:border-t sm:px-8 min-[900px]:px-12 min-[900px]:py-11 min-[900px]:not-first:border-t-0 min-[900px]:not-last:border-r"
+					>
+						<ui-skeleton class="h-6 w-44" />
+						<ui-skeleton variant="text" class="w-56 max-w-full" />
+						<div class="mt-1 border-b border-line">
+							@for (row of rows; track row) {
+								<div
+									class="flex min-h-[52px] items-center gap-3.5 border-t border-line"
+								>
+									<ui-skeleton
+										variant="text"
+										class="flex-1"
+									/>
+									<ui-skeleton variant="text" class="w-20" />
+								</div>
+							}
 						</div>
-						@for (row of rows; track row) {
-							<div
-								class="flex min-h-12 items-center gap-3 border-t border-line px-4"
-							>
-								<ui-skeleton variant="text" class="flex-1" />
-								<ui-skeleton variant="text" class="w-20" />
-							</div>
-						}
+						<ui-skeleton class="h-[60px] w-full rounded-[14px]" />
 					</div>
 				}
 			</div>
@@ -40,6 +57,6 @@ import { UiSkeleton } from "../../../../shared/ui";
 	changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class SummarySkeleton {
-	protected readonly groups = [0, 1];
+	protected readonly pages = [0, 1];
 	protected readonly rows = [0, 1, 2];
 }

@@ -1,5 +1,5 @@
 <a
-	class="inline-flex min-h-[44px] items-center gap-1 text-compact text-fg-secondary transition hover:text-brand focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+	class="inline-flex min-h-[44px] items-center gap-1.5 text-sm text-fg-secondary transition hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
 	[routerLink]="contactsPath()"
 >
 	<span aria-hidden="true" class="material-icons !text-base">arrow_back</span>
@@ -7,61 +7,73 @@
 </a>
 
 @if (summary.hasValue()) { @let current = summary.value();
-<header class="pt-3 pb-7">
-	<span uiEyebrow tone="brand">{{ label() }}</span>
-	<div class="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1">
-		<h1
-			class="m-0 max-w-full text-3xl leading-tight font-bold tracking-tight break-words"
-		>
-			{{ current.contact.name }}
-		</h1>
-		@if (current.contact.deletedAt) {
-		<span
-			class="inline-flex items-center gap-[3px] rounded-full border border-line px-1.5 text-caption leading-normal font-medium text-fg-secondary"
-		>
-			<span aria-hidden="true" class="material-icons !text-xs"
-				>person_off</span
-			>Desactivado
-		</span>
-		}
+<header
+	class="flex flex-wrap items-end justify-between gap-x-10 gap-y-6 pt-3 pb-9 max-sm:pb-6"
+>
+	<div class="min-w-0 max-w-full">
+		<span uiEyebrow>{{ label() }}</span>
+		<div class="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2">
+			<h1
+				class="m-0 max-w-full font-display text-[46px] leading-[0.95] font-semibold tracking-[-0.05em] break-words text-fg md:text-[72px]"
+			>
+				{{ current.contact.name }}
+			</h1>
+			@if (current.contact.deletedAt) {
+			<span
+				class="inline-flex h-[26px] items-center gap-1 rounded-full bg-tint px-2.5 text-xs font-medium text-fg-secondary"
+			>
+				<span aria-hidden="true" class="material-icons !text-sm"
+					>person_off</span
+				>Desactivado
+			</span>
+			}
+		</div>
 	</div>
-	<p
-		class="m-0 mt-3 font-display text-[clamp(2.6rem,6vw,4.25rem)] leading-none font-bold tracking-[-0.04em] tabular-nums"
-	>
-		<span class="sr-only">Total: </span>{{ current.total | money }}
-	</p>
-	<p class="m-0 mt-2.5 text-[0.9375rem] text-fg-secondary">
-		Total del mes: su parte de los gastos compartidos, lo que me debe y los
-		ajustes.
-	</p>
+	<div class="flex max-w-sm flex-col gap-3 md:items-end md:text-right">
+		<p class="m-0 text-xs font-medium text-fg-muted">Total del mes</p>
+		<p
+			class="m-0 font-display text-[52px] leading-[0.9] font-semibold tracking-[-0.045em] text-fg tabular-nums md:text-[64px]"
+		>
+			{{ current.total | money }}
+		</p>
+		<p class="m-0 text-sm text-fg-secondary">
+			Su parte de los gastos compartidos, lo que me debe y los ajustes.
+		</p>
+	</div>
 </header>
 
 <div
-	class="grid grid-cols-2 items-start gap-7 pb-24 max-[899px]:grid-cols-1 max-[899px]:gap-3.5"
+	class="mb-24 grid overflow-hidden rounded-[24px] border border-line-hover bg-surface shadow-card min-[900px]:grid-cols-2"
 >
-	<app-summary-group
-		heading="Gastos compartidos"
-		hint="Su parte de cada gasto, que paga directamente."
-		[subtotal]="current.shared.subtotal | money"
+	<div
+		class="px-[18px] py-7 sm:px-8 min-[900px]:border-r min-[900px]:border-line min-[900px]:px-12 min-[900px]:py-11"
 	>
-		@if (current.shared.lines.length > 0) {
-		<ul class="m-0 list-none p-0">
-			@for (line of current.shared.lines; track line.transactionId) {
-			<li class="border-t border-line">
-				<app-summary-line [line]="line" />
-			</li>
-			}
-		</ul>
-		} @else {
-		<p
-			class="m-0 border-t border-line px-4 py-3 text-compact text-fg-secondary"
+		<app-summary-group
+			heading="Gastos compartidos"
+			hint="Su parte de cada gasto, que paga directamente."
+			[subtotal]="current.shared.subtotal | money"
 		>
-			No hay gastos compartidos este mes.
-		</p>
-		}
-	</app-summary-group>
+			@if (current.shared.lines.length > 0) {
+			<ul class="m-0 list-none p-0">
+				@for (line of current.shared.lines; track line.transactionId) {
+				<li class="border-t border-line">
+					<app-summary-line [line]="line" />
+				</li>
+				}
+			</ul>
+			} @else {
+			<p
+				class="m-0 border-t border-line py-4 text-[15px] text-fg-secondary"
+			>
+				No hay gastos compartidos este mes.
+			</p>
+			}
+		</app-summary-group>
+	</div>
 
-	<div class="grid gap-3.5">
+	<div
+		class="flex flex-col gap-11 border-t border-line px-[18px] py-7 sm:px-8 min-[900px]:border-t-0 min-[900px]:px-12 min-[900px]:py-11"
+	>
 		<app-summary-group
 			heading="Me debe"
 			hint="Deudas y cuotas a su nombre."
@@ -77,7 +89,7 @@
 			</ul>
 			} @else {
 			<p
-				class="m-0 border-t border-line px-4 py-3 text-compact text-fg-secondary"
+				class="m-0 border-t border-line py-4 text-[15px] text-fg-secondary"
 			>
 				No me debe nada este mes.
 			</p>
@@ -103,21 +115,23 @@
 			</ul>
 			} @if (current.contact.deletedAt) {
 			<p
-				class="m-0 border-t border-line px-4 py-3 text-compact text-fg-secondary"
+				class="m-0 border-t border-line py-4 text-[15px] text-fg-secondary"
 			>
 				Está desactivado: para agregarle ajustes hay que reactivarlo.
 			</p>
 			} @else {
-			<button
-				type="button"
-				class="flex min-h-[44px] w-full items-center gap-2 border-t border-line px-4 text-compact text-fg-muted transition hover:bg-brand-subtle hover:text-brand focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand"
-				(click)="openAdjustment(null)"
-			>
-				<span aria-hidden="true" class="material-icons text-lg"
-					>add</span
+			<div class="border-t border-line">
+				<button
+					type="button"
+					class="-mx-2 flex min-h-[52px] w-[calc(100%+16px)] items-center gap-2 rounded-[10px] px-2 text-[15px] font-medium text-brand transition hover:bg-brand-subtle hover:text-brand-hover focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand"
+					(click)="openAdjustment(null)"
 				>
-				Agregar ajuste
-			</button>
+					<span aria-hidden="true" class="material-icons text-lg"
+						>add</span
+					>
+					Agregar ajuste
+				</button>
+			</div>
 			}
 		</app-summary-group>
 	</div>

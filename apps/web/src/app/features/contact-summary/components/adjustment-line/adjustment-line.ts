@@ -14,16 +14,19 @@ import { formatSignedMoney } from "../../../../shared/utils/money";
 	template: `
 		<button
 			type="button"
-			class="grid min-h-[44px] w-full grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-3 px-4 py-1.5 text-left transition hover:bg-surface-hover focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand"
+			class="-mx-2 grid min-h-[52px] w-[calc(100%+16px)] grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-3.5 rounded-[10px] px-2 py-2 text-left text-fg transition hover:bg-surface-hover focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand"
 			[attr.aria-label]="
 				'Editar ajuste ' + adjustment().description + ', ' + amount()
 			"
 			(click)="opened.emit()"
 		>
-			<span class="break-words">{{ adjustment().description }}</span>
-			<span class="font-medium tabular-nums whitespace-nowrap">{{
-				amount()
+			<span class="text-[15px] break-words">{{
+				adjustment().description
 			}}</span>
+			<span
+				class="text-[15px] font-medium tabular-nums whitespace-nowrap"
+				>{{ amount() }}</span
+			>
 			<span
 				aria-hidden="true"
 				class="material-icons !text-base text-fg-muted"

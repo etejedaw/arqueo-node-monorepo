@@ -9,36 +9,31 @@ import { MoneyPipe } from "../../../../shared/utils/money.pipe";
 	imports: [ItemDatePipe, MoneyPipe],
 	template: `
 		<div
-			class="grid min-h-[44px] grid-cols-[minmax(0,1fr)_auto] items-center gap-3 px-4 py-1.5"
+			class="grid min-h-[52px] grid-cols-[minmax(0,1fr)_auto] items-center gap-3.5 py-2"
 		>
 			<div class="min-w-0">
-				<p class="m-0 break-words">
+				<p class="m-0 text-[15px] break-words text-fg">
 					{{ line().description }}
+				</p>
+				<p class="m-0 mt-0.5 text-[13px] break-words text-fg-muted">
+					<span>{{ line().sectionName }}</span>
 					@if (line().installment; as installment) {
-						<span
-							aria-hidden="true"
-							class="text-fg-secondary tabular-nums"
-							>({{ installment.number }}/{{
-								installment.total
-							}})</span
-						>
-						<span class="sr-only"
+						<span aria-hidden="true">{{ " · " }}</span>
+						<span class="tabular-nums"
 							>cuota {{ installment.number }} de
 							{{ installment.total }}</span
 						>
 					}
 				</p>
-				<p class="m-0 text-xs break-words text-fg-muted">
-					{{ line().sectionName }}
-				</p>
 			</div>
-			<span class="font-medium tabular-nums whitespace-nowrap">{{
-				line().amount | money
-			}}</span>
+			<span
+				class="text-[15px] font-medium text-fg tabular-nums whitespace-nowrap"
+				>{{ line().amount | money }}</span
+			>
 		</div>
 		@if (line().items.length > 0) {
 			<ul
-				class="m-0 mb-2.5 ml-4 grid list-none gap-1 border-l-2 border-line py-0 pr-4 pl-3 text-compact text-fg-secondary"
+				class="m-0 mb-3 grid list-none gap-1.5 rounded-[14px] bg-tint px-4 py-3 text-[13px] text-fg-secondary"
 				[attr.aria-label]="'Detalle de ' + line().description"
 			>
 				@for (item of line().items; track item.id) {
@@ -46,7 +41,7 @@ import { MoneyPipe } from "../../../../shared/utils/money.pipe";
 						class="grid grid-cols-[52px_minmax(0,1fr)_auto] items-baseline gap-2"
 					>
 						<time
-							class="text-xs text-fg-muted"
+							class="text-xs text-fg-muted tabular-nums"
 							[attr.datetime]="item.date"
 							>{{ item.date | itemDate }}</time
 						>

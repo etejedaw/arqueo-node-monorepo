@@ -197,12 +197,14 @@ describe("Contact summary interaction", () => {
 			).toBeInTheDocument()
 		);
 
+		expect(screen.getByText("Total del mes")).toBeInTheDocument();
 		expect(screen.getByText("$810.000")).toBeInTheDocument();
+		expect(group("Me debe").getByText("Subtotal")).toBeInTheDocument();
 		expect(
 			group("Gastos compartidos").getByText("Arriendo")
 		).toBeInTheDocument();
 		expect(group("Me debe").getByText("$245.000")).toBeInTheDocument();
-		expect(group("Me debe").getByText("(3/8)")).toBeInTheDocument();
+		expect(group("Me debe").getByText("cuota 3 de 8")).toBeInTheDocument();
 		expect(
 			screen.getByRole("link", { name: "Contactos de diciembre 2026" })
 		).toHaveAttribute("href", LIST_PATH);
@@ -324,7 +326,7 @@ describe("Contact summary interaction", () => {
 			).toBeInTheDocument()
 		);
 		expect(
-			screen.getByText(/a los que les asignas filas o ajustes/)
+			screen.getByText(/a los que les asignas asientos o ajustes/)
 		).toBeInTheDocument();
 	});
 

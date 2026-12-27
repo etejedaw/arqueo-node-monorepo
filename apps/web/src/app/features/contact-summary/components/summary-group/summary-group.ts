@@ -5,27 +5,29 @@ let nextGroupId = 0;
 @Component({
 	selector: "app-summary-group",
 	template: `
-		<section
-			class="overflow-hidden rounded-card border border-line bg-surface shadow-card"
-			[attr.aria-labelledby]="headingId"
-		>
-			<header class="flex items-start gap-3 px-4 py-3.5">
-				<div class="min-w-0 flex-1">
-					<h2
-						class="m-0 text-lead leading-tight font-semibold"
-						[id]="headingId"
-					>
-						{{ heading() }}
-					</h2>
-					<p class="m-0 mt-1 text-xs text-fg-muted">{{ hint() }}</p>
-				</div>
-				<p
-					class="m-0 font-display text-lg leading-tight font-semibold tabular-nums whitespace-nowrap"
+		<section class="flex flex-col gap-3" [attr.aria-labelledby]="headingId">
+			<header class="pb-1">
+				<h2
+					class="m-0 font-display text-[22px] leading-tight font-semibold tracking-[-0.02em] text-fg"
+					[id]="headingId"
 				>
-					<span class="sr-only">Subtotal: </span>{{ subtotal() }}
-				</p>
+					{{ heading() }}
+				</h2>
+				<p class="m-0 mt-1 text-xs text-fg-muted">{{ hint() }}</p>
 			</header>
-			<ng-content />
+			<div class="border-b border-line">
+				<ng-content />
+			</div>
+			<p
+				class="m-0 flex items-center justify-between gap-3 rounded-[14px] bg-tint px-5 py-4"
+			>
+				<span class="text-[15px] font-semibold text-fg">Subtotal</span
+				>{{ " "
+				}}<span
+					class="font-display text-[22px] leading-tight font-semibold tracking-[-0.02em] text-fg tabular-nums whitespace-nowrap"
+					>{{ subtotal() }}</span
+				>
+			</p>
 		</section>
 	`,
 	host: { class: "block" },
