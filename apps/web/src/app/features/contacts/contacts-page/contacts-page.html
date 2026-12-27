@@ -7,7 +7,7 @@
 		>
 			Contactos
 		</h1>
-		<p class="m-0 mt-4 max-w-prose text-[15px] text-fg-secondary">
+		<p class="m-0 mt-4 max-w-prose text-row text-fg-secondary">
 			Las personas con las que compartes gastos o que te deben plata.
 		</p>
 	</div>
@@ -32,7 +32,7 @@
 } @if (shown().length > 0) {
 <ul
 	aria-label="Contactos"
-	class="m-0 max-w-3xl list-none rounded-[24px] border border-line-hover bg-surface px-[18px] py-2 shadow-card sm:px-6"
+	class="m-0 max-w-3xl list-none rounded-page border border-line-hover bg-surface px-[18px] py-2 shadow-card sm:px-6"
 >
 	@for (contact of shown(); track contact.id) {
 	<li
@@ -49,7 +49,7 @@
 			>{{ contact.name.charAt(0).toUpperCase() }}</span
 		>
 		<span
-			class="min-w-0 flex-1 truncate text-[15px]"
+			class="min-w-0 flex-1 truncate text-row"
 			[class.text-fg]="contact.deletedAt === null"
 			[class.text-fg-secondary]="contact.deletedAt !== null"
 			>{{ contact.name }}</span
@@ -82,7 +82,7 @@
 </ul>
 } @else {
 <p
-	class="m-0 max-w-3xl rounded-[24px] border border-dashed border-line-hover px-6 py-6 text-[15px] text-fg-secondary"
+	class="m-0 max-w-3xl rounded-page border border-dashed border-line-hover px-6 py-6 text-row text-fg-secondary"
 >
 	No tienes contactos activos. Crea uno o reactiva uno de los desactivados.
 </p>
@@ -93,7 +93,7 @@
 </p>
 } } @else {
 <ui-empty-state
-	class="max-w-3xl rounded-[24px] border border-line-hover bg-surface shadow-card"
+	class="max-w-3xl rounded-page border border-line-hover bg-surface shadow-card"
 	icon="people"
 	heading="Todavía no tienes contactos"
 	hint="Crea uno para indicar a quién le toca el resto de un gasto compartido o quién te debe un asiento."
@@ -107,7 +107,7 @@
 </ui-empty-state>
 } } @else if (contacts.error()) {
 <ui-empty-state
-	class="max-w-3xl rounded-[24px] border border-line-hover bg-surface shadow-card"
+	class="max-w-3xl rounded-page border border-line-hover bg-surface shadow-card"
 	icon="cloud_off"
 	heading="No pudimos cargar tus contactos"
 	hint="Puede ser la conexión o el servidor. Tus datos no se tocaron."
@@ -120,7 +120,7 @@
 } @else {
 <div
 	aria-hidden="true"
-	class="max-w-3xl rounded-[24px] border border-line-hover bg-surface px-[18px] py-2 sm:px-6"
+	class="max-w-3xl rounded-page border border-line-hover bg-surface px-[18px] py-2 sm:px-6"
 >
 	@for (row of skeletonRows; track row) {
 	<div

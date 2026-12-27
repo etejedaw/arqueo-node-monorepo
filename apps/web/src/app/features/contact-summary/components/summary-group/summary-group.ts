@@ -19,9 +19,9 @@ let nextGroupId = 0;
 				<ng-content />
 			</div>
 			<p
-				class="m-0 flex items-center justify-between gap-3 rounded-[14px] bg-tint px-5 py-4"
+				class="m-0 flex items-center justify-between gap-3 rounded-card bg-tint px-5 py-4"
 			>
-				<span class="text-[15px] font-semibold text-fg">Subtotal</span
+				<span class="text-row font-semibold text-fg">Subtotal</span
 				>{{ " "
 				}}<span
 					class="font-display text-[22px] leading-tight font-semibold tracking-[-0.02em] text-fg tabular-nums whitespace-nowrap"

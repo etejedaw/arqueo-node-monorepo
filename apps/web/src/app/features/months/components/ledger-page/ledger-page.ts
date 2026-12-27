@@ -65,7 +65,7 @@ const PAGE_COPY = {
 				/>
 			} @empty {
 				<div
-					class="flex flex-col items-start gap-2 rounded-[14px] border border-dashed border-line-hover px-5 py-6"
+					class="flex flex-col items-start gap-2 rounded-card border border-dashed border-line-hover px-5 py-6"
 				>
 					<p class="m-0 text-compact text-fg-secondary">
 						{{ copy().empty }}
@@ -93,7 +93,7 @@ const PAGE_COPY = {
 				[class.grid-cols-2]="shownBalance !== null"
 			>
 				<div
-					class="flex rounded-[14px] bg-tint px-5 py-[18px]"
+					class="flex rounded-card bg-tint px-5 py-[18px]"
 					[class]="
 						shownBalance === null
 							? 'items-center justify-between gap-3'
@@ -119,7 +119,7 @@ const PAGE_COPY = {
 				</div>
 				@if (shownBalance !== null) {
 					<div
-						class="flex flex-col items-start gap-1.5 rounded-[14px] bg-primary px-5 py-[18px] text-on-primary"
+						class="flex flex-col items-start gap-1.5 rounded-card bg-primary px-5 py-[18px] text-on-primary"
 					>
 						<dt class="text-compact font-medium text-on-primary/80">
 							Saldo

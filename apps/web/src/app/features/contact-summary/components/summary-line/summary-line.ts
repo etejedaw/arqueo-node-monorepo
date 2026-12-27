@@ -12,7 +12,7 @@ import { MoneyPipe } from "../../../../shared/utils/money.pipe";
 			class="grid min-h-[52px] grid-cols-[minmax(0,1fr)_auto] items-center gap-3.5 py-2"
 		>
 			<div class="min-w-0">
-				<p class="m-0 text-[15px] break-words text-fg">
+				<p class="m-0 text-row break-words text-fg">
 					{{ line().description }}
 				</p>
 				<p class="m-0 mt-0.5 text-[13px] break-words text-fg-muted">
@@ -27,13 +27,13 @@ import { MoneyPipe } from "../../../../shared/utils/money.pipe";
 				</p>
 			</div>
 			<span
-				class="text-[15px] font-medium text-fg tabular-nums whitespace-nowrap"
+				class="text-row font-medium text-fg tabular-nums whitespace-nowrap"
 				>{{ line().amount | money }}</span
 			>
 		</div>
 		@if (line().items.length > 0) {
 			<ul
-				class="m-0 mb-3 grid list-none gap-1.5 rounded-[14px] bg-tint px-4 py-3 text-[13px] text-fg-secondary"
+				class="m-0 mb-3 grid list-none gap-1.5 rounded-card bg-tint px-4 py-3 text-[13px] text-fg-secondary"
 				[attr.aria-label]="'Detalle de ' + line().description"
 			>
 				@for (item of line().items; track item.id) {

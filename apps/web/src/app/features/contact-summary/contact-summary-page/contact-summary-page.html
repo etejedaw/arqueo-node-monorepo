@@ -43,7 +43,7 @@
 </header>
 
 <div
-	class="mb-24 grid overflow-hidden rounded-[24px] border border-line-hover bg-surface shadow-card min-[900px]:grid-cols-2"
+	class="mb-24 grid overflow-hidden rounded-page border border-line-hover bg-surface shadow-card min-[900px]:grid-cols-2"
 >
 	<div
 		class="px-[18px] py-7 sm:px-8 min-[900px]:border-r min-[900px]:border-line min-[900px]:px-12 min-[900px]:py-11"
@@ -62,9 +62,7 @@
 				}
 			</ul>
 			} @else {
-			<p
-				class="m-0 border-t border-line py-4 text-[15px] text-fg-secondary"
-			>
+			<p class="m-0 border-t border-line py-4 text-row text-fg-secondary">
 				No hay gastos compartidos este mes.
 			</p>
 			}
@@ -88,9 +86,7 @@
 				}
 			</ul>
 			} @else {
-			<p
-				class="m-0 border-t border-line py-4 text-[15px] text-fg-secondary"
-			>
+			<p class="m-0 border-t border-line py-4 text-row text-fg-secondary">
 				No me debe nada este mes.
 			</p>
 			}
@@ -114,16 +110,14 @@
 				}
 			</ul>
 			} @if (current.contact.deletedAt) {
-			<p
-				class="m-0 border-t border-line py-4 text-[15px] text-fg-secondary"
-			>
+			<p class="m-0 border-t border-line py-4 text-row text-fg-secondary">
 				Está desactivado: para agregarle ajustes hay que reactivarlo.
 			</p>
 			} @else {
 			<div class="border-t border-line">
 				<button
 					type="button"
-					class="-mx-2 flex min-h-[52px] w-[calc(100%+16px)] items-center gap-2 rounded-[10px] px-2 text-[15px] font-medium text-brand transition hover:bg-brand-subtle hover:text-brand-hover focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand"
+					class="-mx-2 flex min-h-[52px] w-[calc(100%+16px)] items-center gap-2 rounded-[10px] px-2 text-row font-medium text-brand transition hover:bg-brand-subtle hover:text-brand-hover focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand"
 					(click)="openAdjustment(null)"
 				>
 					<span aria-hidden="true" class="material-icons text-lg"

@@ -9,7 +9,7 @@ import { UiSkeleton } from "../../../../shared/ui";
 		<div aria-hidden="true">
 			<ui-skeleton class="mb-4 h-[46px] rounded-full lg:hidden" />
 			<div
-				class="grid overflow-hidden rounded-[24px] border border-line-hover bg-surface shadow-card lg:grid-cols-2"
+				class="grid overflow-hidden rounded-page border border-line-hover bg-surface shadow-card lg:grid-cols-2"
 			>
 				@for (page of pages; track page) {
 					<div
@@ -54,7 +54,7 @@ import { UiSkeleton } from "../../../../shared/ui";
 								}
 							</div>
 						}
-						<ui-skeleton class="h-[66px] rounded-[14px]" />
+						<ui-skeleton class="h-[66px] rounded-card" />
 					</div>
 				}
 			</div>

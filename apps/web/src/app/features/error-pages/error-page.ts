@@ -17,7 +17,7 @@ const HOME_URL = "/";
 	imports: [RouterLink, UiButton],
 	template: `
 		<section
-			class="mx-auto flex max-w-[640px] flex-col items-center rounded-[24px] border border-line-hover bg-surface px-6 py-12 text-center shadow-card sm:px-12 sm:py-16"
+			class="mx-auto flex max-w-[640px] flex-col items-center rounded-page border border-line-hover bg-surface px-6 py-12 text-center shadow-card sm:px-12 sm:py-16"
 			[attr.aria-labelledby]="headingId()"
 		>
 			<span
@@ -40,7 +40,7 @@ const HOME_URL = "/";
 			>
 				{{ heading() }}
 			</h1>
-			<p class="m-0 mt-3 max-w-md text-[15px] text-fg-secondary">
+			<p class="m-0 mt-3 max-w-md text-row text-fg-secondary">
 				{{ message() }}
 			</p>
 			<div

@@ -25,7 +25,7 @@ import { UiSkeleton } from "../../../../shared/ui";
 				</div>
 			</div>
 			<div
-				class="grid overflow-hidden rounded-[24px] border border-line-hover bg-surface min-[900px]:grid-cols-2"
+				class="grid overflow-hidden rounded-page border border-line-hover bg-surface min-[900px]:grid-cols-2"
 			>
 				@for (page of pages; track page) {
 					<div
@@ -46,7 +46,7 @@ import { UiSkeleton } from "../../../../shared/ui";
 								</div>
 							}
 						</div>
-						<ui-skeleton class="h-[60px] w-full rounded-[14px]" />
+						<ui-skeleton class="h-[60px] w-full rounded-card" />
 					</div>
 				}
 			</div>

@@ -45,7 +45,7 @@ const PILL_CLASS =
 				<div
 					role="group"
 					aria-labelledby="month-balance-label"
-					class="flex flex-col gap-3 rounded-[24px] border border-line-hover bg-surface p-5 lg:items-end lg:gap-3.5 lg:rounded-none lg:border-0 lg:bg-transparent lg:p-0"
+					class="flex flex-col gap-3 rounded-page border border-line-hover bg-surface p-5 lg:items-end lg:gap-3.5 lg:rounded-none lg:border-0 lg:bg-transparent lg:p-0"
 				>
 					<p
 						id="month-balance-label"
@@ -68,9 +68,7 @@ const PILL_CLASS =
 								pillClass + ' bg-income-subtle text-income'
 							"
 						>
-							{{
-								summary.income | signedMoney: "income"
-							}}
+							{{ summary.income | signedMoney: "income" }}
 							entradas
 						</li>
 						<li
@@ -104,7 +102,7 @@ const PILL_CLASS =
 			} @else if (loading()) {
 				<div
 					aria-hidden="true"
-					class="flex flex-col gap-3 rounded-[24px] border border-line-hover bg-surface p-5 lg:items-end lg:rounded-none lg:border-0 lg:bg-transparent lg:p-0"
+					class="flex flex-col gap-3 rounded-page border border-line-hover bg-surface p-5 lg:items-end lg:rounded-none lg:border-0 lg:bg-transparent lg:p-0"
 				>
 					<ui-skeleton variant="text" class="w-24" />
 					<ui-skeleton class="h-[52px] w-60 max-w-full lg:h-[58px]" />

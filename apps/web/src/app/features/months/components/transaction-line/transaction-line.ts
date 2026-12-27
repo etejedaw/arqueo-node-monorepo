@@ -42,7 +42,7 @@ function spoken({ label, spokenLabel }: LineChip): string {
 					class="flex min-w-0 flex-1 flex-col gap-0.5 lg:flex-row lg:items-baseline lg:gap-1.5"
 				>
 					<span
-						class="truncate text-[15px] leading-snug"
+						class="truncate text-row leading-snug"
 						[class.text-fg]="!paid()"
 						[class.text-fg-muted]="paid()"
 						>{{ row().description }}</span
@@ -64,7 +64,7 @@ function spoken({ label, spokenLabel }: LineChip): string {
 				</span>
 				<span class="flex-none text-right leading-tight">
 					<span
-						class="block text-[15px] font-medium tabular-nums whitespace-nowrap"
+						class="block text-row font-medium tabular-nums whitespace-nowrap"
 						>{{ row().amount | money }}</span
 					>
 					@if (isShared()) {

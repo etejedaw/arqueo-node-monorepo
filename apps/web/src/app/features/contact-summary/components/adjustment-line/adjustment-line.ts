@@ -20,13 +20,12 @@ import { formatSignedMoney } from "../../../../shared/utils/money";
 			"
 			(click)="opened.emit()"
 		>
-			<span class="text-[15px] break-words">{{
+			<span class="text-row break-words">{{
 				adjustment().description
 			}}</span>
-			<span
-				class="text-[15px] font-medium tabular-nums whitespace-nowrap"
-				>{{ amount() }}</span
-			>
+			<span class="text-row font-medium tabular-nums whitespace-nowrap">{{
+				amount()
+			}}</span>
 			<span
 				aria-hidden="true"
 				class="material-icons !text-base text-fg-muted"

@@ -23,7 +23,7 @@ import { type LoadProblem } from "../../load-problem";
 		@switch (problem()) {
 			@case ("missing-month") {
 				<ui-empty-state
-					class="rounded-[24px] border border-line-hover bg-surface shadow-card"
+					class="rounded-page border border-line-hover bg-surface shadow-card"
 					icon="event_note"
 					[heading]="label() + ' todavía no existe'"
 					hint="Crea el mes primero: los resúmenes por contacto salen de sus asientos."
@@ -35,7 +35,7 @@ import { type LoadProblem } from "../../load-problem";
 			}
 			@case ("missing-contact") {
 				<ui-empty-state
-					class="rounded-[24px] border border-line-hover bg-surface shadow-card"
+					class="rounded-page border border-line-hover bg-surface shadow-card"
 					icon="person_off"
 					heading="Este contacto no existe"
 					hint="Puede que el enlace esté incompleto o que el contacto no sea tuyo."
@@ -47,7 +47,7 @@ import { type LoadProblem } from "../../load-problem";
 			}
 			@default {
 				<ui-empty-state
-					class="rounded-[24px] border border-line-hover bg-surface shadow-card"
+					class="rounded-page border border-line-hover bg-surface shadow-card"
 					icon="cloud_off"
 					[heading]="failedHeading()"
 					hint="Puede ser la conexión o el servidor. Tus datos no se tocaron."

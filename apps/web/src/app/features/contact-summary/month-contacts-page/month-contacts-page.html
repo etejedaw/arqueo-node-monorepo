@@ -13,19 +13,19 @@
 	>
 		Resumen por contacto
 	</h1>
-	<p class="m-0 mt-4 text-[15px] text-fg-secondary">
+	<p class="m-0 mt-4 text-row text-fg-secondary">
 		Lo que le toca a cada persona este mes.
 	</p>
 </header>
 
 @if (summaries.hasValue()) { @if (summaries.value().length > 0) {
 <ul
-	class="m-0 max-w-3xl list-none rounded-[24px] border border-line-hover bg-surface px-[10px] py-2 shadow-card sm:px-4"
+	class="m-0 max-w-3xl list-none rounded-page border border-line-hover bg-surface px-[10px] py-2 shadow-card sm:px-4"
 >
 	@for (summary of summaries.value(); track summary.contact.id) {
 	<li class="border-t border-line first:border-t-0">
 		<a
-			class="grid min-h-[60px] grid-cols-[auto_minmax(0,1fr)_auto_auto] items-center gap-3.5 rounded-[14px] px-2 py-2.5 text-fg transition hover:bg-surface-hover hover:text-fg focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand"
+			class="grid min-h-[60px] grid-cols-[auto_minmax(0,1fr)_auto_auto] items-center gap-3.5 rounded-card px-2 py-2.5 text-fg transition hover:bg-surface-hover hover:text-fg focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand"
 			[routerLink]="[contactsPath(), summary.contact.id]"
 		>
 			<span
@@ -38,7 +38,7 @@
 				>{{ summary.contact.name.charAt(0).toUpperCase() }}</span
 			>
 			<span class="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
-				<span class="max-w-full truncate text-[15px] font-medium"
+				<span class="max-w-full truncate text-row font-medium"
 					>{{ summary.contact.name }}</span
 				>
 				@if (summary.contact.deletedAt) {
@@ -63,7 +63,7 @@
 </ul>
 } @else {
 <ui-empty-state
-	class="max-w-3xl rounded-[24px] border border-line-hover bg-surface shadow-card"
+	class="max-w-3xl rounded-page border border-line-hover bg-surface shadow-card"
 	icon="group"
 	[heading]="'Sin contactos en ' + label().toLowerCase()"
 	hint="Aquí aparecen los contactos a los que les asignas asientos o ajustes en este mes, cada uno con su total."
@@ -79,7 +79,7 @@
 } @else {
 <div
 	aria-hidden="true"
-	class="max-w-3xl rounded-[24px] border border-line-hover bg-surface px-[10px] py-2 sm:px-4"
+	class="max-w-3xl rounded-page border border-line-hover bg-surface px-[10px] py-2 sm:px-4"
 >
 	@for (placeholder of placeholders; track placeholder) {
 	<div

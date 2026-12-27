@@ -41,7 +41,7 @@ const CARD_ACTIONS: readonly UiActionMenuItem[] = [
 				<div class="min-w-0 flex-1 pt-1">
 					<div class="flex min-w-0 items-baseline gap-1.5">
 						<h3
-							class="m-0 truncate font-sans text-[15px] leading-tight font-semibold tracking-normal"
+							class="m-0 truncate font-sans text-row leading-tight font-semibold tracking-normal"
 							[id]="headingId()"
 						>
 							{{ card().section.name }}
@@ -60,7 +60,7 @@ const CARD_ACTIONS: readonly UiActionMenuItem[] = [
 						<p
 							class="m-0 mt-1 flex flex-wrap gap-x-1 text-compact leading-snug text-fg-muted"
 						>
-							@for (detail of details(); track detail) {
+							@for (detail of details(); track $index) {
 								@if (!$first) {
 									<span aria-hidden="true">·</span>
 								}
