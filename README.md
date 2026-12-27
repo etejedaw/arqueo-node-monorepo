@@ -8,7 +8,7 @@ App de finanzas personales que reemplaza una planilla Excel de control mensual: 
 
 - NestJS 11 + TypeORM + PostgreSQL
 - Angular 22 (zoneless, signals) + Tailwind CSS 4 + ng-primitives
-- Rutas versionadas bajo `/v1`
+- Rutas versionadas bajo `/api/v1`
 
 ## Estructura
 
@@ -33,7 +33,7 @@ cp apps/api/.env.example apps/api/.env
 npm run dev
 ```
 
-`npm run dev` levanta la API y el frontend juntos; el frontend queda en `http://localhost:4200` y manda `/v1` a la API en `http://localhost:3000` por el proxy de `ng serve`. Para levantar solo una, `npm run dev:api` o `npm run dev:web`.
+`npm run dev` levanta la API y el frontend juntos; el frontend queda en `http://localhost:4200` y manda `/api` a la API en `http://localhost:3000` por el proxy de `ng serve`. Para levantar solo una, `npm run dev:api` o `npm run dev:web`.
 
 El `.env` local va en `apps/api/.env`, porque los scripts de la API corren con esa carpeta como directorio de trabajo. El `.env.test.local` de los e2e va en `apps/api/.env.test.local`.
 
