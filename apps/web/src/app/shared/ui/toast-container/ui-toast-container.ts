@@ -24,10 +24,10 @@ const VARIANT_ICONS: Record<ToastVariant, string> = {
 };
 
 const VARIANT_CLASSES: Record<ToastVariant, string> = {
-	info: "bg-brand-subtle border-brand/30 text-brand",
-	success: "bg-success/10 border-success/30 text-success",
-	warning: "bg-warning/10 border-warning/30 text-warning",
-	error: "bg-danger/10 border-danger/30 text-danger"
+	info: "text-brand",
+	success: "text-success",
+	warning: "text-warning",
+	error: "text-danger"
 };
 
 @Component({

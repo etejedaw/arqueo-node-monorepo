@@ -2,7 +2,7 @@
 	<button
 		#trigger
 		type="button"
-		class="ui-input w-full flex items-center gap-2.5 text-left cursor-pointer data-[open]:border-brand aria-invalid:!border-danger disabled:cursor-not-allowed disabled:opacity-50"
+		class="ui-input w-full flex items-center gap-2.5 text-left cursor-pointer data-[open]:border-brand data-[open]:shadow-ring-brand aria-invalid:!border-danger disabled:cursor-not-allowed disabled:opacity-60"
 		[class.pr-12]="canClear()"
 		[ngpPopoverTrigger]="popover"
 		[ngpPopoverTriggerDisabled]="opening.isMobile() || disabled()"
@@ -54,7 +54,7 @@
 		ngpPopover
 		role="dialog"
 		[attr.aria-label]="sheetHeading()"
-		class="fixed z-[1010] w-[23rem] max-w-[calc(100vw-2rem)] p-3 bg-sidebar border border-line rounded-card shadow-popover outline-none data-[enter]:animate-[uiFadeUp_140ms_ease-out]"
+		class="fixed z-[1010] w-[23rem] max-w-[calc(100vw-2rem)] p-3 bg-surface border border-line rounded-card shadow-popover outline-none motion-safe:data-[enter]:animate-[uiFadeUp_140ms_ease-out]"
 	>
 		<ng-container *ngTemplateOutlet="calendar" />
 	</div>

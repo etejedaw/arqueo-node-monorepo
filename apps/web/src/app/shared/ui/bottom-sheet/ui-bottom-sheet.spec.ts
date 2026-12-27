@@ -109,28 +109,23 @@ describe("UiBottomSheet header variant", () => {
 		screen
 			.getByRole("dialog", { name: "Filters" })
 			.querySelector("header") as HTMLElement;
-	const hasHalo = () => header().className.includes("radial-gradient");
+	const hasSeparator = () => header().classList.contains("border-b");
 
-	it("keeps a menu light, without the halo or the separator", async () => {
+	it("keeps a menu light, without the separator", async () => {
 		await render(VariantSheetHost);
 
-		expect(hasHalo()).toBe(false);
-		expect(header().classList).not.toContain("border-b");
+		expect(hasSeparator()).toBe(false);
 		expect(
 			screen.getByRole("heading", { name: "Filters" }).classList
 		).toContain("text-lg");
 	});
 
-	it("gives a sheet with an eyebrow the panel header with the tone halo", async () => {
+	it("gives a sheet with an eyebrow the panel header with its separator", async () => {
 		const { fixture } = await render(VariantSheetHost);
 		fixture.componentInstance.eyebrow.set("My Games");
 		fixture.detectChanges();
 
-		expect(hasHalo()).toBe(true);
-		expect(header().classList).toContain("border-b");
-		expect(header().style.getPropertyValue("--ui-tone")).toBe(
-			"var(--color-warning)"
-		);
+		expect(hasSeparator()).toBe(true);
 		expect(
 			screen.getByRole("heading", { name: "Filters" }).classList
 		).toContain("text-xl");
@@ -140,23 +135,25 @@ describe("UiBottomSheet header variant", () => {
 		const { fixture } = await render(VariantSheetHost);
 		fixture.componentInstance.variant.set("panel");
 		fixture.detectChanges();
-		expect(hasHalo()).toBe(true);
+		expect(hasSeparator()).toBe(true);
 
 		fixture.componentInstance.eyebrow.set("My Games");
 		fixture.componentInstance.variant.set("menu");
 		fixture.detectChanges();
-		expect(hasHalo()).toBe(false);
+		expect(hasSeparator()).toBe(false);
 	});
 
 	it("shows the tone icon only on panels", async () => {
 		const { fixture } = await render(VariantSheetHost);
 		fixture.componentInstance.icon.set("tune");
 		fixture.detectChanges();
-		expect(header().querySelector(".rounded-xl")).toBeNull();
+		expect(header().querySelector(".rounded-full")).toBeNull();
 
 		fixture.componentInstance.variant.set("panel");
 		fixture.detectChanges();
-		const icon = header().querySelector('[aria-hidden="true"].rounded-xl')!;
+		const icon = header().querySelector(
+			'[aria-hidden="true"].rounded-full'
+		)!;
 		expect(icon.textContent?.trim()).toBe("tune");
 		expect(icon.classList).toContain("text-warning");
 	});

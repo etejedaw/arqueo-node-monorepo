@@ -9,10 +9,10 @@ export type UiAlertTone = "danger" | "warning" | "info" | "success";
 export type UiAlertRole = "alert" | "status";
 
 const TONE_CLASSES: Record<UiAlertTone, string> = {
-	danger: "bg-danger/10 border-danger/25 text-danger",
-	warning: "bg-warning/10 border-warning/25 text-warning",
-	info: "bg-info/10 border-info/25 text-info",
-	success: "bg-success/10 border-success/25 text-success"
+	danger: "bg-danger/8 border-danger/25 text-danger",
+	warning: "bg-warning-subtle border-warning/25 text-warning",
+	info: "bg-brand-subtle border-info/25 text-info",
+	success: "bg-success/8 border-success/25 text-success"
 };
 
 const TONE_ICONS: Record<UiAlertTone, string> = {
@@ -27,13 +27,13 @@ const TONE_ICONS: Record<UiAlertTone, string> = {
 	template: `
 		<span
 			aria-hidden="true"
-			class="material-icons shrink-0 text-[1.125rem] leading-5"
+			class="material-icons shrink-0 text-lg leading-5"
 			>{{ resolvedIcon() }}</span
 		>
 		<div class="min-w-0 flex-1 leading-5"><ng-content /></div>
 	`,
 	host: {
-		class: "flex items-start gap-2 rounded-card border px-3 py-2 text-compact",
+		class: "flex items-start gap-2.5 rounded-card border px-4 py-3 text-base",
 		"[class]": "toneClass()",
 		"[attr.role]": "resolvedRole()"
 	},

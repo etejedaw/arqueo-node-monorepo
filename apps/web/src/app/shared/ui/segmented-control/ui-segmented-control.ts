@@ -16,7 +16,7 @@ import {
 	template: `
 		<div
 			[attr.role]="semantics() === 'radio' ? 'radiogroup' : 'group'"
-			class="gap-0.5 p-1 bg-input-bg border border-line rounded-card"
+			class="gap-[4px] p-[4px] bg-tint rounded-full"
 			[class.inline-flex]="!block()"
 			[class.grid]="block()"
 			[class.grid-flow-col]="block()"
@@ -27,16 +27,16 @@ import {
 				<button
 					type="button"
 					[attr.role]="semantics() === 'radio' ? 'radio' : null"
-					class="inline-flex items-center justify-center gap-1 tap:min-h-[44px] tap:min-w-[44px] rounded-md border-0 text-xs font-medium cursor-pointer transition"
+					class="inline-flex items-center justify-center gap-1.5 min-h-[36px] tap:min-h-[44px] tap:min-w-[44px] rounded-full border-0 text-base font-medium cursor-pointer transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
 					[class]="
 						(iconOnly()
-							? 'px-2.5 py-1.5 max-sm:h-10 max-sm:px-3.5 '
+							? 'min-w-[36px] px-2.5 '
 							: block()
-								? 'min-h-9 px-2 py-1.5 text-center leading-tight '
-								: 'h-7 px-3 ') +
+								? 'px-3 py-1 text-center leading-tight '
+								: 'px-4 ') +
 						(value() === option.value
-							? 'bg-surface-hover text-fg'
-							: 'bg-transparent text-fg-muted hover:text-fg')
+							? 'bg-surface text-fg shadow-raised'
+							: 'bg-transparent text-fg-secondary hover:text-fg')
 					"
 					[attr.aria-checked]="
 						semantics() === 'radio'
@@ -57,8 +57,8 @@ import {
 						<span
 							aria-hidden="true"
 							class="material-icons"
-							[class.text-sm]="!iconOnly()"
-							[class.text-base]="iconOnly()"
+							[class.text-base]="!iconOnly()"
+							[class.text-lg]="iconOnly()"
 							>{{ option.icon }}</span
 						>
 					}
@@ -68,7 +68,7 @@ import {
 						{{ option.label }}
 					}
 					@if (option.count !== undefined) {
-						<span class="tabular-nums text-fg-muted">{{
+						<span class="tabular-nums text-sm text-fg-muted">{{
 							option.count
 						}}</span>
 					}

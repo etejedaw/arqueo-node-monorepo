@@ -15,7 +15,8 @@ describe("UiSkeleton", () => {
 	it("pulses a rounded block that fills its host by default", () => {
 		const block = shape();
 
-		expect(block.classList).toContain("rounded-md");
+		expect(block.classList).toContain("rounded-xl");
+		expect(block.classList).toContain("bg-tint");
 		expect(block.classList).toContain("h-full");
 		expect(block.className).toContain("skeletonPulse");
 	});
@@ -24,6 +25,7 @@ describe("UiSkeleton", () => {
 		expect(shape("circle").classList).toContain("rounded-full");
 		const line = shape("text");
 		expect(line.classList).toContain("h-3");
+		expect(line.classList).toContain("rounded-full");
 		expect(line.classList).not.toContain("h-full");
 	});
 });

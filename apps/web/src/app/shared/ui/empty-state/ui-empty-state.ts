@@ -4,27 +4,23 @@ import { ChangeDetectionStrategy, Component, input } from "@angular/core";
 	selector: "ui-empty-state",
 	template: `
 		<section
-			class="flex flex-col items-center px-4 py-12 text-center"
+			class="flex flex-col items-center px-4 py-14 text-center"
 			[attr.aria-label]="heading()"
 		>
 			<div
 				aria-hidden="true"
-				class="relative mb-5 flex h-28 w-28 items-center justify-center rounded-full bg-brand/8 ring-1 ring-brand/15"
+				class="mb-5 flex size-[72px] items-center justify-center rounded-full bg-tint text-fg-secondary"
 			>
-				<div
-					class="absolute inset-2 rounded-full bg-gradient-to-br from-brand/20 to-brand/5 blur-md"
-				></div>
-				<span
-					class="material-icons relative text-[3.5rem] text-brand"
-					>{{ icon() }}</span
-				>
+				<span class="material-icons text-[32px]">{{ icon() }}</span>
 			</div>
-			<h2 class="m-0 mb-1.5 font-display text-lg font-semibold text-fg">
+			<h2
+				class="m-0 mb-2 font-display text-2xl font-semibold tracking-tight text-fg text-balance"
+			>
 				{{ heading() }}
 			</h2>
 			@if (hint()) {
 				<p
-					class="m-0 mb-5 max-w-md text-sm leading-relaxed text-fg-secondary"
+					class="m-0 mb-6 max-w-md text-base leading-relaxed text-fg-secondary text-pretty"
 				>
 					{{ hint() }}
 				</p>

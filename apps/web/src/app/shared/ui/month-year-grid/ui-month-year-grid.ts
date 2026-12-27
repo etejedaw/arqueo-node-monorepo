@@ -41,9 +41,9 @@ const MONTH_SHORT_NAMES = [
 ] as const;
 
 const OPTION_CLASS =
-	"min-h-[40px] tap:min-h-[44px] rounded-card border text-sm font-medium tabular-nums cursor-pointer transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:cursor-not-allowed disabled:opacity-35 disabled:line-through";
+	"min-h-[40px] tap:min-h-[44px] rounded-full border text-base font-medium tabular-nums cursor-pointer transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:cursor-not-allowed disabled:opacity-35 disabled:line-through";
 const SELECTED_OPTION_CLASS = `${OPTION_CLASS} border-brand bg-brand-subtle text-brand`;
-const IDLE_OPTION_CLASS = `${OPTION_CLASS} border-line bg-input-bg text-fg-secondary enabled:hover:border-line-hover enabled:hover:text-fg`;
+const IDLE_OPTION_CLASS = `${OPTION_CLASS} border-line-hover bg-surface text-fg-secondary enabled:hover:bg-tint enabled:hover:text-fg`;
 
 let nextMonthYearGridId = 0;
 

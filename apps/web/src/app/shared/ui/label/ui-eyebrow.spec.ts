@@ -25,16 +25,13 @@ describe("UiEyebrow", () => {
 		const eyebrow = renderedEyebrow();
 
 		expect(eyebrow.classList).toContain("text-fg-muted");
-		expect(eyebrow.classList).toContain("text-tiny");
-		expect(eyebrow.classList).toContain("tracking-[0.16em]");
+		expect(eyebrow.classList).not.toContain("text-brand");
 	});
 
-	it("paints the brand tone with the wider size and tracking", () => {
+	it("paints the brand tone without the muted color", () => {
 		const eyebrow = renderedEyebrow("brand");
 
 		expect(eyebrow.classList).toContain("text-brand");
-		expect(eyebrow.classList).toContain("text-caption");
-		expect(eyebrow.classList).toContain("tracking-[0.2em]");
 		expect(eyebrow.classList).not.toContain("text-fg-muted");
 	});
 
@@ -44,8 +41,9 @@ describe("UiEyebrow", () => {
 			const eyebrow = renderedEyebrow(tone);
 
 			expect(eyebrow.classList).toContain("block");
-			expect(eyebrow.classList).toContain("font-semibold");
-			expect(eyebrow.classList).toContain("uppercase");
+			expect(eyebrow.classList).toContain("text-sm");
+			expect(eyebrow.classList).toContain("font-medium");
+			expect(eyebrow.classList).not.toContain("uppercase");
 			expect(eyebrow.classList).toContain("m-0");
 		}
 	);

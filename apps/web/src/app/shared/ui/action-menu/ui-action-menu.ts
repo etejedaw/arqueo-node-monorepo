@@ -18,10 +18,10 @@ import { UiEyebrow } from "../label/ui-eyebrow";
 import { type UiActionMenuItem } from "./ui-action-menu.model";
 
 const MENU_ITEM_CLASS =
-	"w-full flex items-center gap-2.5 min-h-9 px-2.5 rounded bg-transparent border-0 text-left text-sm text-fg-secondary outline-none cursor-pointer hover:bg-surface-hover hover:text-fg focus-visible:bg-surface-hover focus-visible:text-fg data-[disabled]:opacity-40 data-[disabled]:cursor-default";
+	"w-full flex items-center gap-2.5 min-h-[40px] px-3 rounded-xl bg-transparent border-0 text-left text-base text-fg outline-none cursor-pointer transition-colors hover:bg-tint focus-visible:bg-tint focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand data-[disabled]:opacity-40 data-[disabled]:cursor-default";
 
 const SHEET_ITEM_CLASS =
-	"w-full min-h-14 flex items-center gap-3 px-4 rounded-card bg-transparent border-0 text-base font-medium text-fg text-left cursor-pointer transition active:bg-surface disabled:opacity-40 disabled:cursor-default";
+	"w-full min-h-14 flex items-center gap-3 px-4 rounded-card bg-transparent border-0 text-lead font-medium text-fg text-left cursor-pointer transition-colors active:bg-tint focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand disabled:opacity-40 disabled:cursor-default";
 
 @Component({
 	selector: "ui-action-menu",

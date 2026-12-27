@@ -11,12 +11,7 @@ import { UiFocusTrap } from "../focus-trap/ui-focus-trap";
 import { UiIconButton } from "../icon-button/ui-icon-button";
 import { UiEyebrow } from "../label/ui-eyebrow";
 import { injectBodyPortal } from "../portal/body-portal";
-import {
-	UI_TONE_COLOR,
-	UI_TONE_HALO_CLASS,
-	UI_TONE_ICON_CLASS,
-	type UiTone
-} from "../tone/ui-tone";
+import { UI_TONE_ICON_CLASS, type UiTone } from "../tone/ui-tone";
 
 export type UiBottomSheetVariant = "panel" | "menu";
 
@@ -40,7 +35,7 @@ const BACKDROP_OPENING_GRACE_MS = 400;
 			aria-modal="true"
 			[attr.aria-label]="heading()"
 			[attr.aria-describedby]="subheading() ? subtitleId : null"
-			class="fixed inset-x-0 bottom-0 z-[1001] max-h-[85dvh] flex flex-col rounded-t-2xl bg-sidebar border-t border-line shadow-sheet pb-[env(safe-area-inset-bottom)] motion-safe:animate-[uiSheetUp_280ms_cubic-bezier(0.16,1,0.3,1)] sm:left-1/2 sm:right-auto sm:-translate-x-1/2 sm:w-[28rem] sm:bottom-6 sm:rounded-2xl sm:border"
+			class="fixed inset-x-0 bottom-0 z-[1001] max-h-[85dvh] flex flex-col rounded-t-page bg-surface border-t border-line shadow-sheet pb-[env(safe-area-inset-bottom)] motion-safe:animate-[uiSheetUp_280ms_cubic-bezier(0.16,1,0.3,1)] sm:left-1/2 sm:right-auto sm:-translate-x-1/2 sm:w-[28rem] sm:bottom-6 sm:rounded-page sm:border"
 			(escape)="onEscape($event)"
 		>
 			<div
@@ -50,13 +45,11 @@ const BACKDROP_OPENING_GRACE_MS = 400;
 			@if (isPanel()) {
 				<header
 					class="flex items-start gap-3.5 px-5 pt-3 pb-4 mb-2 border-b border-line"
-					[class]="haloClass"
-					[style.--ui-tone]="toneColor()"
 				>
 					@if (icon()) {
 						<span
 							aria-hidden="true"
-							class="shrink-0 inline-flex size-12 items-center justify-center rounded-xl ring-1 ring-inset shadow-tone-icon"
+							class="shrink-0 inline-flex size-12 items-center justify-center rounded-full"
 							[class]="iconToneClass()"
 						>
 							<span class="material-icons text-[22px]">{{
@@ -69,13 +62,13 @@ const BACKDROP_OPENING_GRACE_MS = 400;
 							<span uiEyebrow tone="brand">{{ eyebrow() }}</span>
 						}
 						<h2
-							class="m-0 font-display text-xl font-bold tracking-tight leading-tight text-fg text-balance break-words"
+							class="m-0 font-display text-xl font-semibold tracking-tight leading-tight text-fg text-balance break-words"
 						>
 							{{ heading() }}
 						</h2>
 						@if (subheading()) {
 							<p
-								class="m-0 mt-1.5 text-sm text-fg-muted text-pretty"
+								class="m-0 mt-1.5 text-base text-fg-secondary text-pretty"
 								[id]="subtitleId"
 							>
 								{{ subheading() }}
@@ -91,13 +84,13 @@ const BACKDROP_OPENING_GRACE_MS = 400;
 							<span uiEyebrow tone="brand">{{ eyebrow() }}</span>
 						}
 						<h2
-							class="m-0 font-display text-lg font-semibold text-fg truncate"
+							class="m-0 font-display text-lg font-semibold tracking-tight text-fg truncate"
 						>
 							{{ heading() }}
 						</h2>
 						@if (subheading()) {
 							<p
-								class="m-0 mt-0.5 text-xs text-fg-muted truncate"
+								class="m-0 mt-0.5 text-sm text-fg-muted truncate"
 								[id]="subtitleId"
 							>
 								{{ subheading() }}
@@ -125,7 +118,7 @@ const BACKDROP_OPENING_GRACE_MS = 400;
 				<ng-content />
 			</div>
 			<div
-				class="empty:hidden shrink-0 flex items-center gap-2 px-5 py-3 border-t border-line [&>*]:flex-1 [&>.ui-button]:min-h-[44px]"
+				class="empty:hidden shrink-0 flex items-center gap-[8px] px-5 py-3 border-t border-line [&>*]:flex-1 [&>.ui-button]:min-h-[44px]"
 			>
 				<ng-content select="[sheetFooter]" />
 			</div>
@@ -144,7 +137,6 @@ export class UiBottomSheet {
 	readonly closed = output<void>();
 
 	protected readonly subtitleId = `ui-sheet-subtitle-${nextSheetId++}`;
-	protected readonly haloClass = UI_TONE_HALO_CLASS;
 	protected readonly isPanel = computed(
 		() =>
 			(this.variant() ?? (this.eyebrow() ? "panel" : "menu")) === "panel"
@@ -152,7 +144,6 @@ export class UiBottomSheet {
 	protected readonly iconToneClass = computed(
 		() => UI_TONE_ICON_CLASS[this.tone()]
 	);
-	protected readonly toneColor = computed(() => UI_TONE_COLOR[this.tone()]);
 
 	private readonly openedAt = performance.now();
 

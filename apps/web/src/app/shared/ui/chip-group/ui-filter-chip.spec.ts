@@ -40,8 +40,8 @@ describe("UiFilterChip", () => {
 
 		expect(chip.type).toBe("button");
 		expect(chip.classList).toContain("rounded-full");
-		expect(chip.classList).toContain("text-xs");
-		expect(chip.classList).toContain("bg-input-bg");
+		expect(chip.classList).toContain("text-sm");
+		expect(chip.classList).toContain("bg-surface");
 		expect(chip.classList).toContain("tap:min-h-[44px]");
 		expect(chip.hasAttribute("data-selected")).toBe(false);
 	});
@@ -60,13 +60,13 @@ describe("UiFilterChip", () => {
 		fixture.detectChanges();
 
 		expect(chip.classList).toContain("text-brand");
-		expect(chip.classList).not.toContain("bg-input-bg");
+		expect(chip.classList).not.toContain("bg-surface");
 		expect(chip.hasAttribute("data-selected")).toBe(true);
 
 		fixture.componentInstance.selected.set(false);
 		fixture.detectChanges();
 		expect(chip.classList).not.toContain("text-brand");
-		expect(chip.classList).toContain("bg-input-bg");
+		expect(chip.classList).toContain("bg-surface");
 	});
 
 	it("uses the medium size over the page and an invisible touch area in scrollers", () => {
@@ -75,8 +75,8 @@ describe("UiFilterChip", () => {
 		fixture.componentInstance.target.set("area");
 		fixture.detectChanges();
 
-		expect(chip.classList).toContain("h-9");
-		expect(chip.classList).toContain("bg-surface/60");
+		expect(chip.classList).toContain("min-h-[36px]");
+		expect(chip.classList).toContain("bg-surface/80");
 		expect(chip.classList).toContain("tap-area");
 		expect(chip.classList).not.toContain("tap:min-h-[44px]");
 	});

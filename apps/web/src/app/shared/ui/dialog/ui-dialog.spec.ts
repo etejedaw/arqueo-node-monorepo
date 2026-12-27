@@ -174,13 +174,12 @@ describe("UiDialog header icon", () => {
 
 	it("renders the icon hidden from assistive technologies with the tone colors", async () => {
 		await render(IconDialogHost);
-		const icon = header().querySelector('[aria-hidden="true"].rounded-xl')!;
+		const icon = header().querySelector(
+			'[aria-hidden="true"].rounded-full'
+		)!;
 
 		expect(icon.textContent?.trim()).toBe("delete");
 		expect(icon.classList).toContain("text-danger");
-		expect(header().style.getPropertyValue("--ui-tone")).toBe(
-			"var(--color-danger)"
-		);
 	});
 
 	it("replaces the lead slot while the icon is set and restores it without one", async () => {
@@ -190,7 +189,9 @@ describe("UiDialog header icon", () => {
 		fixture.componentInstance.icon.set(null);
 		fixture.detectChanges();
 
-		expect(header().querySelector(".rounded-xl")).toBeNull();
+		expect(
+			header().querySelector('[aria-hidden="true"].rounded-full')
+		).toBeNull();
 	});
 
 	it("keeps the dialog named by its heading, not by the icon or eyebrow", async () => {

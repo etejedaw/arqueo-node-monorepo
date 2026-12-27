@@ -4,16 +4,16 @@ export type UiFilterChipSize = "sm" | "md";
 export type UiFilterChipTouchTarget = "grow" | "area";
 
 const BASE_CLASS =
-	"inline-flex items-center justify-center gap-1.5 rounded-full border font-medium font-sans cursor-pointer transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand";
+	"inline-flex items-center justify-center gap-1.5 rounded-full border font-medium font-sans cursor-pointer transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand";
 
 const SIZE_CLASSES: Record<UiFilterChipSize, string> = {
-	sm: "px-3 py-1.5 text-xs",
-	md: "h-9 px-3.5 text-sm backdrop-blur"
+	sm: "min-h-[32px] px-3 text-sm",
+	md: "min-h-[36px] px-4 text-base backdrop-blur"
 };
 
 const IDLE_CLASSES: Record<UiFilterChipSize, string> = {
-	sm: "border-line bg-input-bg text-fg-secondary hover:border-line-hover hover:text-fg",
-	md: "border-line bg-surface/60 text-fg-secondary hover:border-line-hover hover:text-fg"
+	sm: "border-line-hover bg-surface text-fg-secondary hover:bg-tint hover:text-fg",
+	md: "border-line-hover bg-surface/80 text-fg-secondary hover:bg-tint hover:text-fg"
 };
 
 const SELECTED_CLASS = "border-brand bg-brand-subtle text-brand";

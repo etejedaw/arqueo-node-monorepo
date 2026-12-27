@@ -14,12 +14,7 @@ import { UiFocusTrap } from "../focus-trap/ui-focus-trap";
 import { UiIconButton } from "../icon-button/ui-icon-button";
 import { UiEyebrow } from "../label/ui-eyebrow";
 import { injectBodyPortal } from "../portal/body-portal";
-import {
-	UI_TONE_COLOR,
-	UI_TONE_HALO_CLASS,
-	UI_TONE_ICON_CLASS,
-	type UiTone
-} from "../tone/ui-tone";
+import { UI_TONE_ICON_CLASS, type UiTone } from "../tone/ui-tone";
 
 export type UiDialogSize = "sm" | "md" | "lg";
 export type UiDialogTone = UiTone;
@@ -57,7 +52,7 @@ const BACKDROP_OPENING_GRACE_MS = 400;
 				aria-modal="true"
 				[attr.aria-labelledby]="titleId"
 				[attr.aria-describedby]="subheading() ? subtitleId : null"
-				class="relative flex flex-col w-full max-h-[92dvh] outline-none bg-sidebar border-t border-line rounded-t-2xl shadow-sheet pb-[env(safe-area-inset-bottom)] motion-safe:max-md:animate-[uiSheetUp_280ms_cubic-bezier(0.16,1,0.3,1)] md:max-h-[min(88dvh,60rem)] md:pb-0 md:border md:rounded-2xl md:shadow-dialog motion-safe:md:animate-[uiDialogIn_220ms_cubic-bezier(0.16,1,0.3,1)]"
+				class="relative flex flex-col w-full max-h-[92dvh] outline-none bg-surface border-t border-line rounded-t-page shadow-sheet pb-[env(safe-area-inset-bottom)] motion-safe:max-md:animate-[uiSheetUp_280ms_cubic-bezier(0.16,1,0.3,1)] md:max-h-[min(88dvh,60rem)] md:pb-0 md:border md:rounded-page md:shadow-dialog motion-safe:md:animate-[uiDialogIn_220ms_cubic-bezier(0.16,1,0.3,1)]"
 				[class]="widthClass()"
 				[class.transition-transform]="!dragging()"
 				[class.duration-200]="!dragging()"
@@ -76,15 +71,13 @@ const BACKDROP_OPENING_GRACE_MS = 400;
 						class="md:hidden mx-auto mt-2.5 h-1.5 w-10 rounded-full bg-line-hover"
 					></div>
 					<header
-						class="flex items-start gap-3.5 px-5 pt-3 pb-4 md:px-6 md:pt-6 md:pb-5 border-b border-line"
-						[class]="haloClass"
-						[class.mb-4]="!flush()"
-						[style.--ui-tone]="toneColor()"
+						class="flex items-start gap-3.5 px-5 pt-3 pb-4 md:px-7 md:pt-7 md:pb-5 border-b border-line"
+						[class.mb-5]="!flush()"
 					>
 						@if (icon()) {
 							<span
 								aria-hidden="true"
-								class="shrink-0 inline-flex size-12 items-center justify-center rounded-xl ring-1 ring-inset shadow-tone-icon"
+								class="shrink-0 inline-flex size-12 items-center justify-center rounded-full"
 								[class]="iconToneClass()"
 							>
 								<span class="material-icons text-[22px]">{{
@@ -101,14 +94,14 @@ const BACKDROP_OPENING_GRACE_MS = 400;
 								}}</span>
 							}
 							<h2
-								class="m-0 font-display text-xl md:text-2xl font-bold tracking-tight leading-tight text-fg text-balance break-words"
+								class="m-0 font-display text-2xl md:text-3xl font-semibold tracking-tight leading-tight text-fg text-balance break-words"
 								[id]="titleId"
 							>
 								{{ heading() }}
 							</h2>
 							@if (subheading()) {
 								<p
-									class="m-0 mt-1.5 text-sm text-fg-muted text-pretty"
+									class="m-0 mt-1.5 text-base text-fg-secondary text-pretty"
 									[id]="subtitleId"
 								>
 									{{ subheading() }}
@@ -136,14 +129,14 @@ const BACKDROP_OPENING_GRACE_MS = 400;
 				<div
 					class="flex-1 min-h-0 overflow-y-auto overscroll-contain"
 					[class.px-5]="!flush()"
-					[class.md:px-6]="!flush()"
+					[class.md:px-7]="!flush()"
 					[class.pb-5]="!flush()"
-					[class.md:pb-6]="!flush()"
+					[class.md:pb-7]="!flush()"
 				>
 					<ng-content />
 				</div>
 				<div
-					class="empty:hidden shrink-0 flex flex-wrap items-center justify-end gap-2 px-5 py-3 md:px-6 md:py-4 border-t border-line bg-surface/40 max-md:flex-col-reverse max-md:items-stretch max-md:[&>.ui-button]:min-h-[44px] max-md:[&>.ui-button]:w-full"
+					class="empty:hidden shrink-0 flex flex-wrap items-center justify-end gap-[8px] px-5 py-4 md:px-7 md:py-5 border-t border-line max-md:flex-col-reverse max-md:items-stretch max-md:[&>.ui-button]:min-h-[44px] max-md:[&>.ui-button]:w-full"
 				>
 					<ng-content select="[dialogFooter]" />
 				</div>
@@ -174,8 +167,6 @@ export class UiDialog {
 	protected readonly iconToneClass = computed(
 		() => UI_TONE_ICON_CLASS[this.tone()]
 	);
-	protected readonly haloClass = UI_TONE_HALO_CLASS;
-	protected readonly toneColor = computed(() => UI_TONE_COLOR[this.tone()]);
 	protected readonly widthClass = computed(() => DIALOG_WIDTH[this.size()]);
 	protected readonly dragTransform = computed(() =>
 		this.dragOffset() ? `translateY(${this.dragOffset()}px)` : null
