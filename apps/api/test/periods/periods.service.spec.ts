@@ -170,6 +170,44 @@ describe("PeriodsService", () => {
 		});
 	});
 
+	describe("findOneForUpdate", () => {
+		it("locks the month of the user for update", async () => {
+			const period = buildPeriod();
+			const findOne = jest.fn().mockResolvedValue(period);
+
+			await expect(
+				service.findOneForUpdate(USER_ID, 2026, 5, {
+					findOne
+				} as unknown as EntityManager)
+			).resolves.toBe(period);
+			expect(findOne).toHaveBeenCalledWith(Period, {
+				where: { userId: USER_ID, year: 2026, month: 5 },
+				lock: { mode: "pessimistic_write" }
+			});
+		});
+
+		it("throws PeriodNotFoundError when it does not exist", async () => {
+			const findOne = jest.fn().mockResolvedValue(null);
+
+			await expect(
+				service.findOneForUpdate(USER_ID, 2026, 5, {
+					findOne
+				} as unknown as EntityManager)
+			).rejects.toBeInstanceOf(PeriodNotFoundError);
+		});
+
+		it("throws InvalidPeriodError without reading an invalid month", async () => {
+			const findOne = jest.fn();
+
+			await expect(
+				service.findOneForUpdate(USER_ID, 2026, 13, {
+					findOne
+				} as unknown as EntityManager)
+			).rejects.toBeInstanceOf(InvalidPeriodError);
+			expect(findOne).not.toHaveBeenCalled();
+		});
+	});
+
 	describe("create", () => {
 		it("inserts a new period for the user and returns it", async () => {
 			const period = await service.create(USER_ID, 2026, 5);
