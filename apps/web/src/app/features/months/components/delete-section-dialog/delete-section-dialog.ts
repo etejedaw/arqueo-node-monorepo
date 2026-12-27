@@ -81,7 +81,7 @@ export class DeleteSectionDialog {
 
 	protected readonly subheading = computed(() => {
 		if (this.hasRows()) {
-			return `Todavía tiene filas en ${monthName(this.data.month)}. Hay que vaciarla primero: mueve sus filas a otra sección o elimínalas, y después vuelve a eliminarla.`;
+			return `Todavía tiene asientos en ${monthName(this.data.month)}. Hay que vaciarla primero: mueve sus asientos a otra sección o elimínalos, y después vuelve a eliminarla.`;
 		}
 		return `Se quita solo de ${monthName(this.data.month)} ${this.data.month.year}. Los otros meses la conservan y crearla de nuevo con el mismo nombre la reconecta con su historia.`;
 	});

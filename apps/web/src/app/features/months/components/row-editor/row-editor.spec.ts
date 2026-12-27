@@ -167,11 +167,11 @@ describe("RowEditor", () => {
 		);
 		await user.click(screen.getByRole("button", { name: "Eliminar" }));
 		expect(await screen.findByRole("alert")).toHaveTextContent(
-			"¿Eliminar esta fila y las de los meses siguientes?"
+			"¿Eliminar este asiento y los de los meses siguientes?"
 		);
 		await waitFor(() =>
 			expect(
-				screen.getByRole("button", { name: "Sí, eliminar fila" })
+				screen.getByRole("button", { name: "Sí, eliminar asiento" })
 			).toHaveFocus()
 		);
 		await user.keyboard("{Enter}");

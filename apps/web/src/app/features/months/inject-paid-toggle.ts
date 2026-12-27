@@ -7,7 +7,7 @@ import { reportHttpFailure } from "../../core/utils/http-failure";
 import { type PaidToggleOptions } from "./inject-paid-toggle.model";
 import { TransactionsService } from "./transactions";
 
-const PAID_FAILED_MESSAGE = "No se pudo marcar la fila. Inténtalo de nuevo.";
+const PAID_FAILED_MESSAGE = "No se pudo marcar el asiento. Inténtalo de nuevo.";
 const NOT_FOUND_STATUS = 404;
 
 export function injectPaidToggle(options: PaidToggleOptions) {

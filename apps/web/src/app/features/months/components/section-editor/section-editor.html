@@ -33,7 +33,7 @@
 		<div
 			role="group"
 			aria-labelledby="section-match-text"
-			class="rounded-[10px] border border-info/40 bg-info/8 p-3"
+			class="rounded-[14px] bg-brand-subtle p-4"
 		>
 			<p
 				id="section-match-text"
@@ -54,9 +54,9 @@
 				[(value)]="link"
 			/>
 			<p class="m-0 mt-2 text-xs text-fg-muted">
-				{{ link() === "connect" ? "Sigue su historia: las filas que se
-				repiten y los meses nuevos la tratan como la misma sección." :
-				"Queda como una sección nueva, aunque se llame igual." }}
+				{{ link() === "connect" ? "Sigue su historia: los asientos que
+				se repiten y los meses nuevos la tratan como la misma sección."
+				: "Queda como una sección nueva, aunque se llame igual." }}
 			</p>
 		</div>
 		}
@@ -115,7 +115,7 @@
 					id="section-share-hint"
 					class="m-0 mt-1.5 text-xs text-fg-muted"
 				>
-					Cada fila puede cambiarla.
+					Cada asiento puede cambiarla.
 				</p>
 				}
 			</div>
@@ -133,7 +133,7 @@
 				(valueChange)="chooseDefaultContact($event)"
 			/>
 			<p class="m-0 mt-1.5 text-xs text-fg-muted">
-				Lo que no es mi parte se suma a su resumen del mes. Cada fila
+				Lo que no es mi parte se suma a su resumen del mes. Cada asiento
 				puede cambiarlo.
 			</p>
 		</div>
@@ -159,16 +159,16 @@
 
 		<div class="flex min-h-[44px] items-center justify-between gap-3">
 			<p class="m-0">
-				Las filas nuevas se repiten
+				Los asientos nuevos se repiten
 				<small
 					id="section-recurring-hint"
 					class="block text-xs text-fg-muted"
-					>Las filas que agregues aquí nacen marcadas para repetirse
-					cada mes.</small
+					>Los asientos que agregues aquí nacen marcados para
+					repetirse cada mes.</small
 				>
 			</p>
 			<ui-switch
-				ariaLabel="Las filas nuevas se repiten"
+				ariaLabel="Los asientos nuevos se repiten"
 				ariaDescribedBy="section-recurring-hint"
 				[checked]="model().recurringByDefault"
 				(checkedChange)="chooseRecurringByDefault($event)"

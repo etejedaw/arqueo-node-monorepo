@@ -115,7 +115,9 @@ describe("SectionEditor", () => {
 			screen.queryByRole("radio", { name: "Ingreso" })
 		).not.toBeInTheDocument();
 		await user.click(
-			screen.getByRole("switch", { name: "Las filas nuevas se repiten" })
+			screen.getByRole("switch", {
+				name: "Los asientos nuevos se repiten"
+			})
 		);
 		await user.click(
 			screen.getByRole("button", { name: "Guardar cambios" })

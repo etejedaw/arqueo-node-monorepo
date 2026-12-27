@@ -87,7 +87,8 @@ import {
 const NOTES_MAX_LENGTH = 2000;
 const NOT_FOUND_STATUS = 404;
 const CONTACT_NOT_FOUND_CODE = "CONTACT_NOT_FOUND";
-const SAVE_FAILED_MESSAGE = "No se pudo guardar la fila. Inténtalo de nuevo.";
+const SAVE_FAILED_MESSAGE =
+	"No se pudo guardar el asiento. Inténtalo de nuevo.";
 const ITEM_FAILED_MESSAGE = "No se pudo guardar el ítem. Inténtalo de nuevo.";
 
 const REPEAT_OPTIONS: readonly UiSegmentedOption<RowRepeat>[] = [
@@ -396,7 +397,7 @@ export class RowEditor {
 		if (row.installment) {
 			return `Es la cuota ${row.installment.number} de ${row.installment.total}. ¿El cambio aplica solo a este mes o también a las cuotas siguientes ya creadas?`;
 		}
-		return "Esta fila se repite cada mes. ¿El cambio aplica solo a este mes o también a los meses siguientes ya creados?";
+		return "Este asiento se repite cada mes. ¿El cambio aplica solo a este mes o también a los meses siguientes ya creados?";
 	});
 
 	protected readonly stopRepeatingLabel = computed(() =>
@@ -407,7 +408,7 @@ export class RowEditor {
 	protected readonly stopRepeatingHint = computed(() =>
 		this.row()?.series?.kind === "installment"
 			? "Se borran las cuotas de los meses siguientes."
-			: "Se borran las filas de esta serie en los meses siguientes."
+			: "Se borran los asientos de esta serie en los meses siguientes."
 	);
 
 	protected readonly canStopRepeating = computed(() => {
@@ -417,8 +418,8 @@ export class RowEditor {
 
 	protected readonly deleteQuestion = computed(() =>
 		this.row()?.series && this.scope() === "following"
-			? "¿Eliminar esta fila y las de los meses siguientes?"
-			: "¿Eliminar esta fila?"
+			? "¿Eliminar este asiento y los de los meses siguientes?"
+			: "¿Eliminar este asiento?"
 	);
 
 	constructor() {
