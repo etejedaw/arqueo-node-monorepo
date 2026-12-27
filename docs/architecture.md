@@ -161,6 +161,7 @@ Un nombre de más de 63 caracteres (el límite de Postgres) hace fallar la estra
 
 - **Un archivo por tema** en `src/common/config/`, cada uno con `registerAs` y una clase de class-validator que lo valida al arrancar.
 - **Se inyecta con `ConfigType<typeof xConfig>`** y su `KEY`, o con `xConfig.asProvider()` en los módulos que la consumen (TypeORM, JWT y el que sirve el frontend).
+- **CORS está apagado salvo que `CORS_ORIGINS` liste orígenes.** Sin la variable, `cors.config.ts` devuelve `origin: false` y la API no envía ningún header `Access-Control-Allow-*`; con ella, solo se permiten esos orígenes. En producción el frontend va en el mismo origen que la API y en desarrollo `ng serve` usa un proxy, así que ninguno necesita CORS; reflejar cualquier origen junto con `credentials: true` dejaría a cualquier sitio llamar a la API con las cookies del usuario.
 - **Una variable opcional vacía cuenta como no definida.** `WEB_DIST_PATH=` sin valor, como queda al copiar `.env.example`, deja la API sin servir el frontend en vez de fallar al arrancar.
 
 ## Código

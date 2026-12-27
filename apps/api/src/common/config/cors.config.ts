@@ -30,7 +30,7 @@ export default registerAs("cors", (): CorsOptions => {
 
 	return {
 		origin:
-			corsConfig.CORS_ORIGINS.length > 0 ? corsConfig.CORS_ORIGINS : true,
+			corsConfig.CORS_ORIGINS.length > 0 ? corsConfig.CORS_ORIGINS : false,
 		credentials: corsConfig.CORS_CREDENTIALS
 	};
 });
