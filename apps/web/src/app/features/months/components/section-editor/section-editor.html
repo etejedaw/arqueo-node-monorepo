@@ -174,16 +174,16 @@
 
 		<div class="flex min-h-[44px] items-center justify-between gap-3">
 			<p class="m-0">
-				Los asientos nuevos se repiten
+				Repetir lo que anote aquí
 				<small
 					id="section-recurring-hint"
 					class="block text-xs text-fg-muted"
-					>Los asientos que agregues aquí nacen marcados para
-					repetirse cada mes.</small
+					>Cada asiento nuevo pasará a los meses siguientes, como un
+					sueldo o un arriendo. Los que ya están no cambian.</small
 				>
 			</p>
 			<ui-switch
-				ariaLabel="Los asientos nuevos se repiten"
+				ariaLabel="Repetir lo que anote aquí"
 				ariaDescribedBy="section-recurring-hint"
 				[checked]="model().recurringByDefault"
 				(checkedChange)="chooseRecurringByDefault($event)"

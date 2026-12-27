@@ -118,7 +118,7 @@ describe("SectionEditor", () => {
 		).not.toBeInTheDocument();
 		await user.click(
 			screen.getByRole("switch", {
-				name: "Los asientos nuevos se repiten"
+				name: "Repetir lo que anote aquí"
 			})
 		);
 		await user.click(
