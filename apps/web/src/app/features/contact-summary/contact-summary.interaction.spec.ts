@@ -21,7 +21,11 @@ import { type ContactSummary } from "../../core/models";
 import { UiToastContainer } from "../../shared/ui";
 import { ContactSummaryPage } from "./contact-summary-page/contact-summary-page";
 import { MonthContactsPage } from "./month-contacts-page/month-contacts-page";
-import { PRICI_ID, summaryFixture } from "./testing/contact-summary-fixtures";
+import {
+	lineFixture,
+	PRICI_ID,
+	summaryFixture
+} from "./testing/contact-summary-fixtures";
 
 @Component({
 	selector: "app-contact-summary-host",
@@ -200,9 +204,7 @@ describe("Contact summary interaction", () => {
 		expect(screen.getByText("Total del mes")).toBeInTheDocument();
 		expect(screen.getByText("$810.000")).toBeInTheDocument();
 		expect(group("Me debe").getByText("Subtotal")).toBeInTheDocument();
-		expect(
-			group("Gastos compartidos").getByText("Arriendo")
-		).toBeInTheDocument();
+		expect(group("Compartido").getByText("Arriendo")).toBeInTheDocument();
 		expect(group("Me debe").getByText("$245.000")).toBeInTheDocument();
 		expect(group("Me debe").getByText("cuota 3 de 8")).toBeInTheDocument();
 		expect(
@@ -303,7 +305,9 @@ describe("Contact summary interaction", () => {
 
 		await untilVisible(() =>
 			expect(
-				screen.getByText("No hay gastos compartidos este mes.")
+				screen.getByText(
+					"No hay gastos ni entradas compartidos este mes."
+				)
 			).toBeInTheDocument()
 		);
 		expect(
@@ -371,5 +375,35 @@ describe("Contact summary interaction", () => {
 		await untilVisible(() =>
 			expect(screen.getByText("$810.000")).toBeInTheDocument()
 		);
+	});
+
+	it("explains a negative line as the contact's part of an income", async () => {
+		stored = summaryFixture({
+			shared: {
+				lines: [
+					lineFixture(),
+					lineFixture({
+						transactionId: "t-freelance",
+						sectionName: "Trabajo",
+						sectionType: "income",
+						description: "Freelance",
+						amount: -160000
+					})
+				],
+				subtotal: 315000
+			},
+			total: 650000
+		});
+		await open(SUMMARY_PATH);
+
+		await untilVisible(() =>
+			expect(group("Compartido").getByText("Freelance")).toBeVisible()
+		);
+		const shared = group("Compartido");
+		expect(shared.getByText("$-160.000")).toBeInTheDocument();
+		expect(
+			shared.getAllByText("su parte de una entrada que recibí")
+		).toHaveLength(1);
+		expect(shared.getByText("$315.000")).toBeInTheDocument();
 	});
 });

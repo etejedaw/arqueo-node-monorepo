@@ -1,4 +1,5 @@
 import { type Adjustment } from "./adjustment.model";
+import { type SectionType } from "./section.model";
 import { type Installment } from "./transaction.model";
 
 export interface ContactSummaryContact {
@@ -18,6 +19,7 @@ export interface ContactSummaryLine {
 	transactionId: string;
 	sectionId: string;
 	sectionName: string;
+	sectionType: SectionType;
 	description: string;
 	amount: number;
 	installment: Installment | null;

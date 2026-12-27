@@ -24,6 +24,10 @@ import { MoneyPipe } from "../../../../shared/utils/money.pipe";
 							{{ installment.total }}</span
 						>
 					}
+					@if (note()) {
+						<span aria-hidden="true">{{ " · " }}</span>
+						<span>{{ note() }}</span>
+					}
 				</p>
 			</div>
 			<span
@@ -59,4 +63,5 @@ import { MoneyPipe } from "../../../../shared/utils/money.pipe";
 })
 export class SummaryLine {
 	readonly line = input.required<ContactSummaryLine>();
+	readonly note = input("");
 }

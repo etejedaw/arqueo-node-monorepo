@@ -12,6 +12,7 @@ export function lineFixture(
 		transactionId: "t-rent",
 		sectionId: "s-home",
 		sectionName: "Hogar",
+		sectionType: "expense",
 		description: "Arriendo",
 		amount: 475000,
 		installment: null,
@@ -31,6 +32,7 @@ export function summaryFixture(
 				lineFixture({
 					transactionId: "t-ripley",
 					sectionName: "Otros",
+					sectionType: "income",
 					description: "Ripley Prici",
 					amount: 210000,
 					installment: { number: 3, total: 8 }
@@ -38,6 +40,7 @@ export function summaryFixture(
 				lineFixture({
 					transactionId: "t-debt",
 					sectionName: "Otros",
+					sectionType: "income",
 					description: "Deuda Prici",
 					amount: 35000,
 					items: [

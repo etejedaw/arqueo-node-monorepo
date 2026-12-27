@@ -37,7 +37,7 @@
 			{{ current.total | money }}
 		</p>
 		<p class="m-0 text-sm text-fg-secondary">
-			Su parte de los gastos compartidos, lo que me debe y los ajustes.
+			Su parte de lo compartido, lo que me debe y los ajustes.
 		</p>
 	</div>
 </header>
@@ -49,21 +49,24 @@
 		class="px-[18px] py-7 sm:px-8 min-[900px]:border-r min-[900px]:border-line min-[900px]:px-12 min-[900px]:py-11"
 	>
 		<app-summary-group
-			heading="Gastos compartidos"
-			hint="Su parte de cada gasto, que paga directamente."
+			heading="Compartido"
+			hint="Su parte de cada gasto, que paga directamente, menos su parte de las entradas que recibí yo."
 			[subtotal]="current.shared.subtotal | money"
 		>
 			@if (current.shared.lines.length > 0) {
 			<ul class="m-0 list-none p-0">
 				@for (line of current.shared.lines; track line.transactionId) {
 				<li class="border-t border-line">
-					<app-summary-line [line]="line" />
+					<app-summary-line
+						[line]="line"
+						[note]="line.sectionType === 'income' ? 'su parte de una entrada que recibí' : ''"
+					/>
 				</li>
 				}
 			</ul>
 			} @else {
 			<p class="m-0 border-t border-line py-4 text-row text-fg-secondary">
-				No hay gastos compartidos este mes.
+				No hay gastos ni entradas compartidos este mes.
 			</p>
 			}
 		</app-summary-group>
