@@ -68,23 +68,9 @@
 			<legend class="mb-1.5 text-compact font-medium text-fg-secondary">
 				Sección
 			</legend>
-			@if (expenseOptions.length > 0) {
+			@if (incomeOptions.length > 0) {
 			<span
 				class="text-compact font-medium text-fg-muted"
-				aria-hidden="true"
-				>Salidas</span
-			>
-			<ui-chip-group
-				mode="single"
-				label="Secciones de salida"
-				[allowEmpty]="false"
-				[options]="expenseOptions"
-				[value]="sectionValue('expense')"
-				(valueChange)="chooseSection($event)"
-			/>
-			} @if (incomeOptions.length > 0) {
-			<span
-				class="mt-1 text-compact font-medium text-fg-muted"
 				aria-hidden="true"
 				>Entradas</span
 			>
@@ -96,11 +82,63 @@
 				[value]="sectionValue('income')"
 				(valueChange)="chooseSection($event)"
 			/>
+			} @if (expenseOptions.length > 0) {
+			<span
+				class="mt-1 text-compact font-medium text-fg-muted"
+				aria-hidden="true"
+				>Salidas</span
+			>
+			<ui-chip-group
+				mode="single"
+				label="Secciones de salida"
+				[allowEmpty]="false"
+				[options]="expenseOptions"
+				[value]="sectionValue('expense')"
+				(valueChange)="chooseSection($event)"
+			/>
 			} @if (shownError(rowForm.sectionId()); as message) {
 			<ui-field-error>{{ message }}</ui-field-error>
 			}
 		</fieldset>
 
+		@if (isIncome()) {
+		<div class="grid gap-3">
+			@if (incomeShareFromItems()) {
+			<p class="m-0 text-xs text-fg-muted">
+				Si parte de este dinero es de otra persona, anótalo en cada
+				ítem.
+			</p>
+			} @else {
+			<app-income-share
+				label="Parte de este dinero es de otra persona"
+				[shareType]="shareType()"
+				[valueField]="rowForm.shareValue"
+				(shareTypeChange)="chooseShareMode($event ?? 'section')"
+			/>
+			} @if (offersRestOwner()) {
+			<div>
+				<span uiFieldLabel>¿De quién es el resto?</span>
+				<app-contact-picker
+					label="¿De quién es el resto?"
+					emptyLabel="Nadie en particular"
+					[choices]="contacts"
+					[assignedId]="row()?.splitContactId ?? null"
+					[value]="model().splitContactId"
+					(valueChange)="chooseSplitContact($event)"
+				/>
+				<p class="m-0 mt-1.5 text-xs text-fg-muted">
+					{{ restOwnerHint() }}
+				</p>
+			</div>
+			<p
+				class="m-0 text-compact text-fg-secondary tabular-nums"
+				aria-live="polite"
+			>
+				{{ incomePreview() }}
+			</p>
+			}
+		</div>
+		} @else {
 		<div>
 			<span uiFieldLabel>Mi parte</span>
 			<ui-segmented-control
@@ -135,8 +173,7 @@
 			</div>
 			}
 		</div>
-
-		@if (offersSplit()) {
+		} @if (offersSplit()) {
 		<div>
 			<span uiFieldLabel>El resto va a</span>
 			<app-contact-picker
@@ -152,8 +189,23 @@
 				Lo que no es mi parte se suma a su resumen del mes.
 			</p>
 		</div>
-		}
-
+		} @if (isIncome()) {
+		<div>
+			<span uiFieldLabel>¿Alguien te debe este dinero?</span>
+			<app-contact-picker
+				label="¿Alguien te debe este dinero?"
+				emptyLabel="Nadie"
+				[choices]="contacts"
+				[assignedId]="row()?.contactId ?? null"
+				[value]="model().contactId"
+				(valueChange)="chooseContact($event)"
+			/>
+			<p class="m-0 mt-1.5 text-xs text-fg-muted">
+				Elige a la persona que te lo tiene que pagar: lo que es tuyo se
+				suma a lo que te debe en su resumen del mes.
+			</p>
+		</div>
+		} @else {
 		<div>
 			<span uiFieldLabel>Quién me debe mi parte</span>
 			<app-contact-picker
@@ -169,8 +221,7 @@
 				asiento se suma a su resumen del mes.
 			</p>
 		</div>
-
-		@if (row(); as current) {
+		} @if (row(); as current) {
 		<section aria-labelledby="row-items-heading" class="grid gap-2">
 			<div class="flex items-baseline justify-between gap-2">
 				<h3
@@ -217,6 +268,8 @@
 				[item]="edited === 'new' ? null : edited"
 				[defaultDate]="defaultItemDate"
 				[busy]="itemBusy()"
+				[isIncome]="isIncome()"
+				[restOwnerName]="restOwnerName()"
 				(saved)="saveItem($event)"
 				(removed)="removeItem()"
 				(cancelled)="stopEditingItem()"

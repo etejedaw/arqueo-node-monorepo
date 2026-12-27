@@ -1,6 +1,11 @@
 import { rowFixture, sectionFixture } from "../../testing/month-fixtures";
 import { type RowEditorData } from "./row-editor.model";
-import { createBody, initialRowModel, updateBody } from "./row-form";
+import {
+	createBody,
+	incomeModel,
+	initialRowModel,
+	updateBody
+} from "./row-form";
 
 const home = sectionFixture({ recurringByDefault: true, shareValue: 50 });
 const personal = sectionFixture({ id: "s-personal", name: "Personales" });
@@ -182,5 +187,54 @@ describe("row form", () => {
 		const model = { ...initialRowModel(data({ row })), amount: "1" };
 
 		expect(updateBody(model, row)).toEqual({});
+	});
+
+	it("drops the contact of the rest of an income without a split", () => {
+		const row = rowFixture({
+			sectionId: "s-work",
+			splitContactId: "c-juan"
+		});
+		const model = initialRowModel(data({ row }));
+
+		expect(updateBody(incomeModel(model, row, true), row)).toEqual({
+			splitContactId: null
+		});
+	});
+
+	it("keeps a split income as it is", () => {
+		const row = rowFixture({
+			sectionId: "s-work",
+			shareType: "percent",
+			shareValue: 60,
+			splitContactId: "c-juan"
+		});
+		const model = initialRowModel(data({ row }));
+
+		expect(incomeModel(model, row, true)).toEqual(model);
+	});
+
+	it("leaves the share of the row out of what changes when its items set it", () => {
+		const row = rowFixture({
+			shareType: "percent",
+			shareValue: 40,
+			items: [
+				{
+					id: "i1",
+					description: "Logo",
+					amount: 650000,
+					shareType: null,
+					shareValue: null,
+					myShare: 650000,
+					date: "2026-12-08"
+				}
+			]
+		});
+		const model = { ...initialRowModel(data({ row })), shareValue: "70" };
+
+		expect(updateBody(incomeModel(model, row, true), row)).toEqual({});
+		expect(updateBody(incomeModel(model, row, false), row)).toEqual({
+			shareType: null,
+			shareValue: null
+		});
 	});
 });

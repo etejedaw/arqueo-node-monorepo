@@ -22,12 +22,15 @@ export type RowRepeat = "once" | "monthly" | "installments";
 
 export type EditedItem = TransactionItem | "new" | null;
 
-export interface RowFormModel {
+export interface RowShare {
+	shareMode: RowShareMode;
+	shareValue: string;
+}
+
+export interface RowFormModel extends RowShare {
 	amount: string;
 	description: string;
 	sectionId: string;
-	shareMode: RowShareMode;
-	shareValue: string;
 	repeat: RowRepeat;
 	installmentNumber: string;
 	installmentTotal: string;

@@ -32,6 +32,8 @@ const ripley: Transaction = rowFixture({
 });
 const REST_PICKER = "Contacto al que va el resto";
 const OWNER_PICKER = "Contacto que me debe mi parte";
+const INCOME_SWITCH = "Parte de este dinero es de otra persona";
+const INCOME_REST_PICKER = "¿De quién es el resto?";
 const DEBTOR_PICKER = "Contacto que devuelve parte de la cuota";
 const DEBTOR_SWITCH = "Alguien me devuelve parte de la cuota";
 
@@ -267,7 +269,7 @@ describe("RowEditor", () => {
 		request.flush({ ...rowFixture(), propagation: null });
 	});
 
-	it("does not ask for the rest when my share is all of it or the row is an income", async () => {
+	it("does not ask for the rest of an expense when my share is all of it or the row is an income", async () => {
 		const user = userEvent.setup();
 		await renderEditor(null);
 
@@ -285,6 +287,10 @@ describe("RowEditor", () => {
 		expect(
 			screen.queryByRole("radiogroup", { name: REST_PICKER })
 		).not.toBeInTheDocument();
+		expect(
+			screen.getByRole("switch", { name: INCOME_SWITCH })
+		).toHaveAttribute("aria-checked", "true");
+		expect(screen.getByLabelText("¿Cuánto es tuyo?")).toHaveValue("40");
 	});
 
 	it("drops the contact of the rest when the row moves to an income section", async () => {
@@ -421,5 +427,224 @@ describe("RowEditor", () => {
 		);
 		expect(request.request.body).toEqual({ notes: "Sin interés" });
 		request.flush({ ...rowFixture(), propagation: null });
+	});
+
+	describe("in an income section", () => {
+		const freelance = rowFixture({
+			sectionId: "s-work",
+			description: "Freelance",
+			amount: 400000,
+			shareType: "percent",
+			shareValue: 60,
+			myShare: 240000,
+			splitContactId: "c-juan"
+		});
+		const splitItem = {
+			id: "i1",
+			description: "Logo",
+			amount: 400000,
+			shareType: "percent" as const,
+			shareValue: 60,
+			myShare: 240000,
+			date: "2026-12-08"
+		};
+
+		async function save(httpTesting: HttpTestingController) {
+			await userEvent.click(
+				screen.getByRole("button", { name: "Guardar cambios" })
+			);
+			const request = httpTesting.expectOne(
+				"/api/v1/periods/2026/12/transactions/t-rent?scope=this"
+			);
+			request.flush({ ...freelance, propagation: null });
+			return request.request.body as unknown;
+		}
+
+		it("offers the income sections before the expense ones", async () => {
+			await renderEditor(null, { sections: [home, work] });
+
+			const names = screen
+				.getAllByRole("radiogroup", { name: /^Secciones de/ })
+				.map(group => group.getAttribute("aria-label"));
+			expect(names).toEqual([
+				"Secciones de entrada",
+				"Secciones de salida"
+			]);
+		});
+
+		it("splits a new income with a contact and previews both parts", async () => {
+			const user = userEvent.setup();
+			const httpTesting = await renderEditor(null);
+
+			await user.type(screen.getByLabelText("Monto"), "400000");
+			await user.type(screen.getByLabelText("Descripción"), "Freelance");
+			await user.click(screen.getByRole("radio", { name: "Trabajo" }));
+			const incomeSwitch = screen.getByRole("switch", {
+				name: INCOME_SWITCH
+			});
+			expect(incomeSwitch).toHaveAttribute("aria-checked", "false");
+			expect(
+				screen.queryByRole("radiogroup", { name: "Mi parte" })
+			).not.toBeInTheDocument();
+			expect(
+				screen.getByRole("radiogroup", {
+					name: "¿Alguien te debe este dinero?"
+				})
+			).toBeInTheDocument();
+
+			await user.click(incomeSwitch);
+			await user.click(screen.getByRole("button", { name: "Agregar" }));
+			expect(screen.getByLabelText("¿Cuánto es tuyo?")).toHaveFocus();
+			await user.type(screen.getByLabelText("¿Cuánto es tuyo?"), "60");
+			expect(
+				screen.getByText(
+					"Te quedas con $240.000 · $160.000 son de otra persona"
+				)
+			).toBeInTheDocument();
+			const owner = await pickerOf(INCOME_REST_PICKER);
+			expect(
+				owner.getByRole("radio", { name: "Nadie en particular" })
+			).toHaveAttribute("aria-checked", "true");
+			await user.click(owner.getByRole("radio", { name: "Juan" }));
+			expect(
+				screen.getByText(
+					"Te quedas con $240.000 · $160.000 son de Juan"
+				)
+			).toBeInTheDocument();
+			await user.click(screen.getByRole("button", { name: "Agregar" }));
+
+			const request = httpTesting.expectOne(
+				"/api/v1/periods/2026/12/transactions?scope=this"
+			);
+			expect(request.request.body).toEqual({
+				sectionId: "s-work",
+				description: "Freelance",
+				amount: 400000,
+				shareType: "percent",
+				shareValue: 60,
+				splitContactId: "c-juan",
+				recurring: false
+			});
+			request.flush({ ...freelance, propagation: null });
+		});
+
+		it("opens a split income with the switch on and clears the split when it is turned off", async () => {
+			const user = userEvent.setup();
+			const httpTesting = await renderEditor(freelance);
+
+			const incomeSwitch = screen.getByRole("switch", {
+				name: INCOME_SWITCH
+			});
+			expect(incomeSwitch).toHaveAttribute("aria-checked", "true");
+			expect(
+				await screen.findByText(
+					"Te quedas con $240.000 · $160.000 son de Juan"
+				)
+			).toBeInTheDocument();
+			await user.click(incomeSwitch);
+
+			expect(
+				screen.queryByRole("radiogroup", { name: INCOME_REST_PICKER })
+			).not.toBeInTheDocument();
+			expect(await save(httpTesting)).toEqual({
+				shareType: null,
+				shareValue: null,
+				splitContactId: null
+			});
+		});
+
+		it("changes the unit of what is mine", async () => {
+			const user = userEvent.setup();
+			const httpTesting = await renderEditor(freelance);
+
+			await user.click(
+				screen.getByRole("radio", { name: "Monto en pesos" })
+			);
+			await user.clear(screen.getByLabelText("¿Cuánto es tuyo?"));
+			await user.type(
+				screen.getByLabelText("¿Cuánto es tuyo?"),
+				"500000"
+			);
+
+			expect(
+				screen.getByText("Te quedas con todo: $400.000")
+			).toBeInTheDocument();
+			expect(await save(httpTesting)).toEqual({
+				shareType: "fixed",
+				shareValue: 500000
+			});
+		});
+
+		it("shows the same split as an expense when the row changes its type", async () => {
+			const user = userEvent.setup();
+			await renderEditor(freelance);
+
+			await user.click(screen.getByRole("radio", { name: "Hogar" }));
+
+			expect(screen.getByLabelText("Mi porcentaje")).toHaveValue("60");
+			expect(
+				(await pickerOf(REST_PICKER)).getByRole("radio", {
+					name: "Juan"
+				})
+			).toHaveAttribute("aria-checked", "true");
+		});
+
+		it("explains that nothing is owed when the same contact owes the income", async () => {
+			await renderEditor({ ...freelance, contactId: "c-juan" });
+
+			expect(
+				screen.getByText(/También te debe este dinero/)
+			).toBeInTheDocument();
+		});
+
+		it("takes the split from the items and only asks whose the rest is", async () => {
+			const user = userEvent.setup();
+			const httpTesting = await renderEditor({
+				...freelance,
+				shareType: null,
+				shareValue: null,
+				splitContactId: null,
+				items: [splitItem]
+			});
+
+			expect(
+				screen.queryByRole("switch", { name: INCOME_SWITCH })
+			).not.toBeInTheDocument();
+			await user.click(
+				(await pickerOf(INCOME_REST_PICKER)).getByRole("radio", {
+					name: "Juan"
+				})
+			);
+			expect(
+				screen.getByText(
+					"Te quedas con $240.000 · $160.000 son de Juan"
+				)
+			).toBeInTheDocument();
+			expect(await save(httpTesting)).toEqual({
+				splitContactId: "c-juan"
+			});
+		});
+
+		it("does not ask whose the rest is when the items leave none", async () => {
+			await renderEditor({
+				...freelance,
+				shareType: null,
+				shareValue: null,
+				splitContactId: null,
+				myShare: 400000,
+				items: [
+					{
+						...splitItem,
+						shareType: null,
+						shareValue: null,
+						myShare: 400000
+					}
+				]
+			});
+
+			expect(
+				screen.queryByRole("radiogroup", { name: INCOME_REST_PICKER })
+			).not.toBeInTheDocument();
+		});
 	});
 });

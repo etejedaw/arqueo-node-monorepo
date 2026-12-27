@@ -1,6 +1,7 @@
 import {
 	type CreateTransactionBody,
 	type Section,
+	type ShareType,
 	type Transaction,
 	type TransactionDebtorBody,
 	type UpdateTransactionBody
@@ -14,11 +15,32 @@ import { shareBody } from "../../share-choice";
 import {
 	type RowEditorData,
 	type RowFormModel,
+	type RowShare,
 	type RowShareMode
 } from "./row-editor.model";
 
-function shareTypeOf(mode: RowShareMode) {
+export function shareTypeOf(mode: RowShareMode): ShareType | null {
 	return mode === "section" ? null : mode;
+}
+
+function storedShare(row: Transaction | null): RowShare {
+	return {
+		shareMode: row?.shareType ?? "section",
+		shareValue: row?.shareValue?.toString() ?? ""
+	};
+}
+
+export function incomeModel(
+	model: RowFormModel,
+	row: Transaction | null,
+	wasIncome: boolean
+): RowFormModel {
+	if (row && row.items.length > 0) {
+		return { ...model, ...storedShare(wasIncome ? row : null) };
+	}
+	return model.shareMode === "section"
+		? { ...model, splitContactId: "" }
+		: model;
 }
 
 function defaultSection(data: RowEditorData): Section | undefined {
@@ -68,8 +90,7 @@ export function initialRowModel(data: RowEditorData): RowFormModel {
 			amount: formatAmountText(row.amount),
 			description: row.description,
 			sectionId: row.sectionId,
-			shareMode: row.shareType ?? "section",
-			shareValue: row.shareValue === null ? "" : String(row.shareValue),
+			...storedShare(row),
 			repeat: "once",
 			installmentNumber: "",
 			installmentTotal: "",

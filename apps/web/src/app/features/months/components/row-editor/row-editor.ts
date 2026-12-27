@@ -62,12 +62,14 @@ import {
 	defaultDayIn,
 	monthLabel
 } from "../../../../shared/utils/month-calendar";
+import { incomeSplitText } from "../../contact-label";
 import { injectContactChoices } from "../../inject-contact-choices";
 import { propagationNotice } from "../../propagation-notice";
-import { leavesRest, shareValueError } from "../../share-choice";
+import { leavesRest, previewShare, shareValueError } from "../../share-choice";
 import { TransactionItemsService } from "../../transaction-items";
 import { TransactionsService } from "../../transactions";
 import { ContactPicker } from "../contact-picker/contact-picker";
+import { IncomeShare } from "../income-share/income-share";
 import { ItemForm } from "../item-form/item-form";
 import {
 	type EditedItem,
@@ -80,7 +82,9 @@ import {
 import {
 	changesDebtor,
 	createBody,
+	incomeModel,
 	initialRowModel,
+	shareTypeOf,
 	updateBody
 } from "./row-form";
 
@@ -118,6 +122,7 @@ function shareLabelOf(section: Section | undefined): string {
 	imports: [
 		ContactPicker,
 		FormField,
+		IncomeShare,
 		ItemDatePipe,
 		ItemForm,
 		MoneyPipe,
@@ -154,6 +159,7 @@ export class RowEditor {
 		viewChild.required<ElementRef<HTMLInputElement>>("descriptionInput");
 	private readonly shareValueInput =
 		viewChild<ElementRef<HTMLInputElement>>("shareValueInput");
+	private readonly incomeShare = viewChild(IncomeShare);
 	private readonly deleteButton = viewChild("deleteButton", {
 		read: ElementRef<HTMLButtonElement>
 	});
@@ -216,9 +222,11 @@ export class RowEditor {
 		);
 		required(path.sectionId, { message: "Elige una sección." });
 		validate(path.shareValue, ({ value, valueOf }) => {
-			const mode = valueOf(path.shareMode);
+			if (this.incomeShareFromItems()) {
+				return null;
+			}
 			const message = shareValueError(
-				mode === "section" ? null : mode,
+				shareTypeOf(valueOf(path.shareMode)),
 				value()
 			);
 			return message ? { kind: "share", message } : null;
@@ -295,6 +303,22 @@ export class RowEditor {
 		() => this.selectedSection()?.type === "expense"
 	);
 
+	protected readonly isIncome = computed(
+		() => this.selectedSection()?.type === "income"
+	);
+
+	private readonly wasIncome = this.data.sections.some(
+		({ id, type }) => id === this.data.row?.sectionId && type === "income"
+	);
+
+	protected readonly incomeShareFromItems = computed(
+		() => this.isIncome() && this.hasItems()
+	);
+
+	protected readonly shareType = computed(() =>
+		shareTypeOf(this.model().shareMode)
+	);
+
 	private readonly hasRest = computed(() => {
 		const row = this.row();
 		if (row && this.hasItems()) {
@@ -319,6 +343,49 @@ export class RowEditor {
 				!!this.row()?.splitContactId)
 	);
 
+	protected readonly offersRestOwner = computed(() => {
+		if (!this.isIncome()) {
+			return false;
+		}
+		return this.hasItems()
+			? this.hasRest() ||
+					this.model().splitContactId !== "" ||
+					!!this.row()?.splitContactId
+			: this.shareType() !== null;
+	});
+
+	protected readonly restOwnerName = computed(() =>
+		this.contacts.nameOf(this.model().splitContactId)
+	);
+
+	protected readonly restOwnerHint = computed(() => {
+		const { contactId, splitContactId } = this.model();
+		return splitContactId && splitContactId === contactId
+			? "También te debe este dinero: en su resumen del mes solo se suma tu parte."
+			: "Opcional. Si eliges a alguien, en su resumen del mes se anota que le debes su parte.";
+	});
+
+	protected readonly incomePreview = computed(() => {
+		const row = this.row();
+		if (row && this.hasItems()) {
+			return this.hasRest()
+				? incomeSplitText(row.amount, row.myShare, this.restOwnerName())
+				: null;
+		}
+		const amount = parseAmountText(this.model().amount);
+		if (!amount) {
+			return null;
+		}
+		const myShare = previewShare(
+			amount,
+			this.shareType(),
+			this.model().shareValue
+		);
+		return myShare === null
+			? null
+			: incomeSplitText(amount, myShare, this.restOwnerName());
+	});
+
 	protected readonly inheritedSplitLabel = computed(() => {
 		const inheritedId = this.selectedSection()?.defaultContactId;
 		if (!inheritedId) {
@@ -340,12 +407,11 @@ export class RowEditor {
 	});
 
 	private readonly submittedModel = computed((): RowFormModel => {
-		const model = this.model();
-		const movesToIncome =
-			!this.isExpense() && model.sectionId !== this.row()?.sectionId;
+		const model = this.isIncome()
+			? incomeModel(this.model(), this.row(), this.wasIncome)
+			: this.model();
 		return {
 			...model,
-			splitContactId: movesToIncome ? "" : model.splitContactId,
 			hasDebtor: model.hasDebtor && this.offersDebtor()
 		};
 	});
@@ -695,6 +761,7 @@ export class RowEditor {
 			this.descriptionInput().nativeElement.focus();
 		} else if (field.shareValue().invalid()) {
 			this.shareValueInput()?.nativeElement.focus();
+			this.incomeShare()?.focus();
 		} else if (
 			field.installmentNumber().invalid() ||
 			field.installmentTotal().invalid()

@@ -137,8 +137,10 @@ function served(stored: StoredRow, sections: Section[]): Transaction {
 		? items.reduce((sum, item) => sum + item.myShare, 0)
 		: shareOf(
 				stored.amount,
-				stored.shareType ?? owner.shareType,
-				stored.shareValue ?? owner.shareValue
+				stored.shareType ??
+					(owner.type === "income" ? "percent" : owner.shareType),
+				stored.shareValue ??
+					(owner.type === "income" ? 100 : owner.shareValue)
 			);
 	return { ...stored, items, myShare };
 }
@@ -1175,6 +1177,71 @@ describe("Months interaction", () => {
 					recurringByDefault: false
 				}
 			]);
+		});
+	});
+
+	describe("split incomes", () => {
+		it("splits an income with a contact and counts only my part", async () => {
+			const user = userEvent.setup();
+			await renderDecember();
+
+			await user.click(
+				screen.getByRole("button", {
+					name: "Agregar asiento en Trabajo"
+				})
+			);
+			const editor = dialog("Nuevo asiento");
+			await user.type(editor.getByLabelText("Monto"), "400000");
+			await user.type(editor.getByLabelText("Descripción"), "Freelance");
+			await user.click(
+				editor.getByRole("switch", {
+					name: "Parte de este dinero es de otra persona"
+				})
+			);
+			await user.type(editor.getByLabelText("¿Cuánto es tuyo?"), "60");
+			await untilVisible(() =>
+				expect(
+					editor.getByRole("radiogroup", {
+						name: "¿De quién es el resto?"
+					})
+				).toBeInTheDocument()
+			);
+			await user.click(
+				within(
+					editor.getByRole("radiogroup", {
+						name: "¿De quién es el resto?"
+					})
+				).getByRole("radio", { name: "Juan" })
+			);
+			await user.click(editor.getByRole("button", { name: "Agregar" }));
+
+			await untilVisible(() =>
+				expect(
+					card("Trabajo").getByText("$160.000 para Juan")
+				).toBeInTheDocument()
+			);
+			expect(
+				card("Trabajo").getByText("mía $240.000")
+			).toBeInTheDocument();
+			expect(createdRows).toEqual([
+				{
+					body: {
+						sectionId: "s-work",
+						description: "Freelance",
+						amount: 400000,
+						shareType: "percent",
+						shareValue: 60,
+						splitContactId: "c-juan",
+						recurring: true
+					},
+					scope: "this"
+				}
+			]);
+			await untilVisible(() =>
+				expect(
+					screen.getByRole("group", { name: "Saldo del mes" })
+				).toHaveTextContent("$2.273.490")
+			);
 		});
 	});
 });
