@@ -54,7 +54,7 @@ Las reglas generales de [`architecture.md`](architecture.md#código) también va
 
 ### Datos
 
-- **El frontend no calcula derivados.** Si un diseño necesita un total o un saldo que el endpoint no envía, se amplía la API: las reglas del negocio viven ahí y no se duplican en la vista. La excepción es la vista previa de lo que todavía no se guarda: la suma de los ítems de un asiento nuevo y su reparto (`previewShare`), que repite el redondeo y el tope de la API: si cambia uno, tiene que cambiar el otro.
+- **El frontend no calcula derivados.** Si un diseño necesita un total o un saldo que el endpoint no envía, se amplía la API: las reglas del negocio viven ahí y no se duplican en la vista. La excepción es la vista previa de lo que todavía no se guarda: la suma de los ítems de un asiento nuevo, su reparto (`previewShare`), que repite el redondeo y el tope de la API, y quién le debe a quién en una entrada (`IncomeOutcome`), que repite lo que cobra el [resumen del contacto](business-rules.md#las-cuentas-con-un-contacto). Si cambia uno, tiene que cambiar el otro.
 - **Un `PATCH` lleva solo los campos que cambiaron.** Con `scope=following` la API pasa a los meses siguientes todo lo que llega, así que un campo sin cambios pisaría lo que se editó a mano en ellos.
 - **Un dato secundario que falla no bloquea la pantalla.** Si no se pueden cargar los nombres de los contactos, el mes se muestra igual y la fila dice que tiene un contacto, sin nombre.
 - **Un contacto desactivado se muestra, marcado como tal, donde ya estaba asignado**, para que la fila no parezca no tener contacto.
