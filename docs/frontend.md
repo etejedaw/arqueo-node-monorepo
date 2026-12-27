@@ -54,11 +54,11 @@ Las reglas generales de [`architecture.md`](architecture.md#código) también va
 
 ### Datos
 
-- **El frontend no calcula derivados.** Si un diseño necesita un total o un saldo que el endpoint no envía, se amplía la API: las reglas del negocio viven ahí y no se duplican en la vista. La excepción es la vista previa de un reparto sin guardar (`previewShare`), que repite el redondeo y el tope de la API: si cambia uno, tiene que cambiar el otro. La excepción es la vista previa de un reparto que todavía no se guarda (`previewShare`): repite el redondeo y el tope de la API, y si cambia uno tiene que cambiar el otro.
+- **El frontend no calcula derivados.** Si un diseño necesita un total o un saldo que el endpoint no envía, se amplía la API: las reglas del negocio viven ahí y no se duplican en la vista. La excepción es la vista previa de lo que todavía no se guarda: la suma de los ítems de un asiento nuevo y su reparto (`previewShare`), que repite el redondeo y el tope de la API: si cambia uno, tiene que cambiar el otro.
 - **Un `PATCH` lleva solo los campos que cambiaron.** Con `scope=following` la API pasa a los meses siguientes todo lo que llega, así que un campo sin cambios pisaría lo que se editó a mano en ellos.
 - **Un dato secundario que falla no bloquea la pantalla.** Si no se pueden cargar los nombres de los contactos, el mes se muestra igual y la fila dice que tiene un contacto, sin nombre.
-- **Lo asignado a un contacto desactivado se sigue mostrando, marcado como desactivado**, para que la fila no parezca no tener contacto. No se ofrece ningún otro desactivado.
-- **El mes actual se calcula en hora de Santiago**, no en la del navegador: quien está de viaje sigue viendo el mes de sus cuentas.
+- **Un contacto desactivado se muestra, marcado como tal, donde ya estaba asignado**, para que la fila no parezca no tener contacto.
+- **El mes actual se calcula con la [hora del negocio](business-rules.md#limitaciones-temporales), no con la del navegador:** quien está de viaje sigue viendo el mes de sus cuentas.
 
 ### Sesión
 
@@ -66,8 +66,8 @@ Los tokens y su rotación están en [`architecture.md`](architecture.md#autentic
 
 - **El access token vive solo en memoria**, nunca en `localStorage` ni en `sessionStorage`, donde un script inyectado podría leerlo. Por eso cada recarga parte sin token y pide uno con el refresh antes de mostrar la primera pantalla; si falla, la app arranca como invitado, sin mostrar un error.
 - **El token se envía solo a la API**, nunca a otros orígenes ni a archivos estáticos.
-- **Hay un solo refresh a la vez**, compartido por las peticiones de una pestaña y serializado entre pestañas con `navigator.locks`. La API rota el token en cada uso y toma el reuso de uno viejo como un robo.
-- **Un `409` del refresh se reintenta una vez:** otra pestaña se adelantó y el navegador ya tiene la cookie nueva.
+- **Hay un solo refresh a la vez**, compartido por las peticiones de una pestaña y serializado entre pestañas con `navigator.locks`. Dos a la vez usarían el mismo token, y la API podría tomarlo como un robo.
+- **Un `409` del refresh se reintenta una vez**, con la cookie nueva que el navegador ya tiene. Un segundo `409` cuenta como un rechazo.
 - **Solo un rechazo (`401` o `403`) del refresh cierra la sesión.** Un fallo de red, un `429` o un `5xx` no dicen nada sobre ella, y cerrarla haría perder el trabajo en curso.
 - **El logout espera la respuesta antes de limpiar el estado local**, y lo limpia igual si la API no responde. Si limpiara antes y el request no llegara, una recarga devolvería la sesión que el usuario creyó cerrar.
 - **El login vuelve al `returnUrl` solo si es una ruta interna**, para que un enlace armado no lo use para mandar a otro sitio.
@@ -103,7 +103,8 @@ Los tokens y su rotación están en [`architecture.md`](architecture.md#autentic
 ### Composición
 
 - **Un componente compartido es el único dueño de lo que encapsula.** Botones, campos, avisos, diálogos y toasts se usan desde `shared/ui/`; si falta una variante, se agrega a la pieza. `UiDialog`, abierto con `DialogService`, es el único diálogo de la app, y las fechas se eligen con `UiDatePicker`, nunca con el campo nativo.
-- **La pantalla del mes es un libro de dos páginas enfrentadas, entradas a la izquierda y salidas a la derecha.** En celular se ve una sola, elegida con un control, porque dos columnas aprietan los montos. "Pagado" existe solo en las salidas, porque los ingresos no se pagan.
+- **La pantalla del mes es un libro de dos páginas enfrentadas, entradas a la izquierda y salidas a la derecha.** En celular se ve una sola, elegida con un control, porque dos columnas aprietan los montos.
+- **Tocar un asiento muestra su detalle, sin campos; editarlo es un paso aparte, con su botón.** Se abre mucho más para consultarlo que para cambiarlo, y así no se modifica por accidente.
 - **Cada pantalla tiene un solo `h1`, visible en todos sus estados**, y la navegación queda siempre a mano para salir de un mes que no existe.
 - **El lugar de un control lo decide si cambia datos o solo la vista.** Lo que crea o cambia datos va en la cabecera, con una acción primaria y una secundaria como máximo, y el resto en un menú `⋯`. Lo que solo cambia la vista va en la barra de herramientas. En celular el control se adapta, pero no cambia de zona.
 - **Los estados son completos.** El de carga tiene la forma del contenido, el vacío explica qué falta y ofrece una acción solo si existe, y el de error dice qué pasó y cómo salir.
@@ -127,7 +128,7 @@ Los tokens y su rotación están en [`architecture.md`](architecture.md#autentic
 
 ### Trampas de los estilos
 
-- **La raíz mide 14px**, así que las medidas en rem de Tailwind salen más chicas (`h-11` son 38,5px). Los mínimos se escriben en px: `min-h-[44px]`.
+- **La raíz mide 14px**, así que las medidas en rem de Tailwind salen más chicas (`h-11` son 38,5px). Una medida mínima, como la táctil, se escribe en px.
 - **`styles/ui.css` le gana a las utilidades de Tailwind**, porque no está en una capa de cascada: para cambiar el tamaño, el borde o el fondo de un `uiButton` o un `uiInput` hace falta `!` (`!pl-10`).
 - **El scroll vive en `main`, no en la ventana.** Por eso lo restaura `appPageScroller` y no el router, y `sticky top-0` ya queda bajo la topbar.
 - **`<main>` no lleva `isolate`:** dejaría las hojas inferiores atrapadas bajo el contenido.
@@ -137,7 +138,7 @@ Los tokens y su rotación están en [`architecture.md`](architecture.md#autentic
 
 ## Producción y PWA
 
-La API sirve el build desde su mismo origen, y en desarrollo un proxy hace lo mismo, así que la URL de la API es la misma en los dos. Las reglas del servidor están en [`architecture.md`](architecture.md#frontend-servido-por-la-api).
+Cómo sirve la API el build, desde su mismo origen y con qué reglas, está en [`architecture.md`](architecture.md#frontend-servido-por-la-api).
 
 - **El service worker guarda la app, nunca la API:** un saldo sacado de caché se vería como actual. `navigationUrls` también excluye `/api`; sin eso, abrir una URL de la API mostraría el frontend.
 - **Una versión nueva se avisa, no se aplica sola**, porque recargar sin preguntar haría perder un formulario a medio llenar. El aviso no es un toast: pide una acción y también tiene que verse en el login.
@@ -149,7 +150,7 @@ La API sirve el build desde su mismo origen, y en desarrollo un proxy hace lo mi
 - **Cada spec vive junto al archivo que prueba** (`*.spec.ts`). Los que recorren una pantalla entera como un usuario son `<pantalla>.interaction.spec.ts`.
 - **Se prueba lo que se ve y lo que llega a la API, no los métodos internos.** Los controles se buscan por rol y nombre accesible (`getByRole`, `getByLabelText`), como los encuentra un lector de pantalla.
 - **Todo test de HTTP termina con `httpTesting.verify()`**, y la API simulada falla ante una URL que no conoce, para que una petición de más no pase inadvertida.
-- **Los tests son deterministas.** El reloj se fija cuando el código mide tiempo, y una espera fija solo sirve para comprobar que algo no ocurre. Un test que falla a veces es un bug que se busca, no se reintenta.
+- **Los tests son deterministas.** El reloj se fija cuando el código mide tiempo, y una espera fija solo sirve para comprobar que algo no ocurre. Los tests intermitentes se tratan igual que en [`architecture.md`](architecture.md#tests).
 - **Lo que jsdom no trae y necesitan todos los specs va en `src/test-environment.ts`.** Un spec que lo define por su cuenta puede romper otro según el orden en que corren. Lo que necesita uno solo se simula con `vi.stubGlobal` y se restaura al terminar.
 
 Trampas que hacen fallar un test sin una razón visible:
@@ -162,6 +163,6 @@ Trampas que hacen fallar un test sin una razón visible:
 
 ## Verificación
 
-- **Una decisión de interfaz se respalda con guías de UX y con la documentación actual** de Angular, Tailwind y ng-primitives, no con lo que uno recuerda.
-- **Un cambio visual se revisa en tres casos:** escritorio con mouse (1440×900), ventana angosta con mouse (390px) y celular táctil emulado (390×844), en los dos temas. En ninguno puede haber desbordamiento horizontal, errores de consola ni objetivos táctiles de menos de 44px en los que se usan con el dedo.
+- **Una decisión de interfaz se respalda con guías de UX**, no con lo que uno recuerda.
+- **Un cambio visual se revisa en tres casos:** escritorio con mouse (1440×900), ventana angosta con mouse (390px) y celular táctil emulado (390×844), en los dos temas. En ninguno puede haber desbordamiento horizontal, errores de consola ni, en los que se usan con el dedo, objetivos más chicos que el mínimo táctil.
 - **Un cambio en `apps/web` termina con** `npm run typecheck`, `npm run build` sin warnings y los tests en verde.
