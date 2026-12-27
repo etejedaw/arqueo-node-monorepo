@@ -15,10 +15,10 @@ import { monthLabel } from "../../../../shared/utils/month-calendar";
 	imports: [UiButton, UiEmptyState],
 	template: `
 		<ui-empty-state
-			class="mt-6 rounded-card border border-line bg-surface"
+			class="rounded-[24px] border border-line-hover bg-surface"
 			icon="event_note"
 			[heading]="label() + ' todavía no existe'"
-			hint="Al crearlo se copian las secciones del mes anterior y las filas que se repiten cada mes o van en cuotas, sin pagar y sin ítems."
+			hint="Al crearlo se copian las secciones del mes anterior y los asientos que se repiten cada mes o van en cuotas, sin pagar y sin ítems."
 		>
 			<button
 				uiButton

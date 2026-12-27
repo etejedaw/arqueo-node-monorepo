@@ -7,76 +7,54 @@ import { UiSkeleton } from "../../../../shared/ui";
 	imports: [UiSkeleton],
 	template: `
 		<div aria-hidden="true">
+			<ui-skeleton class="mb-4 h-[46px] rounded-full lg:hidden" />
 			<div
-				class="grid grid-cols-[minmax(0,1fr)_auto] items-end gap-6 pt-7 pb-5 max-sm:grid-cols-1 max-sm:pt-4"
+				class="grid overflow-hidden rounded-[24px] border border-line-hover bg-surface shadow-card lg:grid-cols-2"
 			>
-				<div>
-					<ui-skeleton variant="text" class="w-40" />
-					<ui-skeleton class="mt-2 h-14 w-72 max-w-full" />
-					<ui-skeleton variant="text" class="mt-3 w-96 max-w-full" />
-				</div>
-				<div class="flex gap-2">
-					<ui-skeleton class="h-9 w-32" />
-					<ui-skeleton class="h-9 w-32 max-sm:hidden" />
-				</div>
-			</div>
-			<ui-skeleton class="h-3.5 rounded-full" />
-			<div class="mt-2.5 flex gap-4">
-				@for (legend of legends; track legend) {
-					<ui-skeleton variant="text" class="w-20" />
-				}
-			</div>
-			<ui-skeleton class="mt-3.5 mb-7 h-7 w-44 rounded-full" />
-			<div
-				class="grid grid-cols-[minmax(0,5fr)_minmax(0,7fr)] items-start gap-7 max-[899px]:grid-cols-1"
-			>
-				@for (column of columns; track column) {
-					<div>
-						<div
-							class="mb-3.5 flex items-baseline justify-between border-b-2 border-line px-1 pb-2.5"
-						>
-							<ui-skeleton variant="text" class="w-24" />
-							<ui-skeleton variant="text" class="w-28" />
+				@for (page of pages; track page) {
+					<div
+						class="flex-col gap-8 px-5 pt-6 pb-5 lg:gap-[34px] lg:px-12 lg:pt-11 lg:pb-10"
+						[class]="
+							page === 0
+								? 'hidden lg:flex lg:border-r lg:border-line'
+								: 'flex'
+						"
+					>
+						<div class="flex items-center gap-2.5">
+							<ui-skeleton class="h-7 w-32" />
+							<ui-skeleton class="h-6 w-14 rounded-full" />
 						</div>
-						<div class="grid gap-3.5">
-							@for (card of cards; track card) {
+						@for (section of sections; track section) {
+							<div>
 								<div
-									class="rounded-card border border-line bg-surface"
+									class="flex items-center justify-between gap-3 pb-2.5"
 								>
+									<ui-skeleton variant="text" class="w-28" />
+									<ui-skeleton variant="text" class="w-20" />
+								</div>
+								@for (row of rows; track row) {
 									<div
-										class="flex items-center gap-3 px-4 py-3.5"
+										class="flex min-h-[52px] items-center gap-3.5 border-t border-line"
 									>
+										@if (page === 1) {
+											<ui-skeleton
+												variant="circle"
+												class="size-[22px]"
+											/>
+										}
 										<ui-skeleton
-											variant="circle"
-											class="size-[30px]"
+											variant="text"
+											class="flex-1"
 										/>
 										<ui-skeleton
 											variant="text"
-											class="w-28 flex-1"
-										/>
-										<ui-skeleton
-											variant="text"
-											class="w-24"
+											class="w-20"
 										/>
 									</div>
-									@for (row of rows; track row) {
-										<div
-											class="flex min-h-12 items-center gap-3 border-t border-line px-3"
-										>
-											<ui-skeleton class="size-5" />
-											<ui-skeleton
-												variant="text"
-												class="flex-1"
-											/>
-											<ui-skeleton
-												variant="text"
-												class="w-20"
-											/>
-										</div>
-									}
-								</div>
-							}
-						</div>
+								}
+							</div>
+						}
+						<ui-skeleton class="h-[66px] rounded-[14px]" />
 					</div>
 				}
 			</div>
@@ -87,8 +65,7 @@ import { UiSkeleton } from "../../../../shared/ui";
 	changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class MonthSkeleton {
-	protected readonly legends = [0, 1, 2, 3];
-	protected readonly columns = [0, 1];
-	protected readonly cards = [0, 1];
+	protected readonly pages = [0, 1];
+	protected readonly sections = [0, 1];
 	protected readonly rows = [0, 1, 2];
 }

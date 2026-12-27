@@ -75,12 +75,10 @@ describe("SectionCard", () => {
 		};
 	}
 
-	it("shows the paid ring, my share against the total and the share chip", async () => {
+	it("shows how many are paid, my share against the total and the share", async () => {
 		const { article } = await renderCard();
 
-		expect(
-			article.getByRole("img", { name: "1 de 2 filas pagadas" })
-		).toBeInTheDocument();
+		expect(article.getByText("1 de 2 pagados")).toBeInTheDocument();
 		expect(article.getByText("$536.410")).toBeInTheDocument();
 		expect(article.getByText("de $1.072.820")).toBeInTheDocument();
 		expect(article.getByText("Mi parte 50%")).toBeInTheDocument();
@@ -96,7 +94,7 @@ describe("SectionCard", () => {
 		);
 
 		expect(article.getByText("$5.000")).toBeInTheDocument();
-		expect(article.queryByText(/^de /)).not.toBeInTheDocument();
+		expect(article.queryByText(/^de \$/)).not.toBeInTheDocument();
 		expect(article.queryByText(/Mi parte/)).not.toBeInTheDocument();
 	});
 
@@ -111,13 +109,54 @@ describe("SectionCard", () => {
 			})
 		);
 
-		const article = screen.getByRole("article", { name: "Hogar" });
-		expect(article).toHaveClass("border-dashed");
+		const article = within(screen.getByRole("article", { name: "Hogar" }));
+		expect(article.getByText("No suma al total")).toBeInTheDocument();
+		expect(article.getByText("Mi parte $150.000")).toBeInTheDocument();
+		expect(article.getByText("$536.410")).toHaveClass("text-fg-muted");
+	});
+
+	it("tells which part of the income the section takes", async () => {
+		const { article } = await renderCard(
+			cardData({
+				summary: summarySectionFixture({
+					total: 5000,
+					myShare: 5000,
+					percentOfIncome: 25.2
+				})
+			})
+		);
+
+		expect(article.getByText(/^25,2%/)).toHaveTextContent(
+			"· 25,2% de las entradas"
+		);
+	});
+
+	it("leaves the percentage out when the month has no income", async () => {
+		const { article } = await renderCard(
+			cardData({
+				summary: summarySectionFixture({ percentOfIncome: null })
+			})
+		);
+
+		expect(article.queryByText(/de las entradas/)).not.toBeInTheDocument();
+	});
+
+	it("does not offer to pay the entries of an income section", async () => {
+		const { article } = await renderCard(
+			cardData({
+				section: sectionFixture({ type: "income", name: "Hogar" }),
+				summary: summarySectionFixture({
+					type: "income",
+					rowCount: 2,
+					paidCount: 1
+				})
+			})
+		);
+
+		expect(article.queryByRole("checkbox")).not.toBeInTheDocument();
+		expect(article.queryByText(/pagados/)).not.toBeInTheDocument();
 		expect(
-			within(article).getByText("No suma al total")
-		).toBeInTheDocument();
-		expect(
-			within(article).getByText("Mi parte $150.000")
+			article.getByRole("button", { name: /^Editar Internet/ })
 		).toBeInTheDocument();
 	});
 

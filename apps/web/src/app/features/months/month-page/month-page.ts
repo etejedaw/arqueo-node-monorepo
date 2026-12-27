@@ -7,7 +7,7 @@ import {
 	signal
 } from "@angular/core";
 import { rxResource, toSignal } from "@angular/core/rxjs-interop";
-import { ActivatedRoute, Router, RouterLink } from "@angular/router";
+import { ActivatedRoute, Router } from "@angular/router";
 
 import {
 	type MonthRef,
@@ -17,12 +17,15 @@ import {
 import { DialogService } from "../../../core/services/dialog";
 import { ToastService } from "../../../core/services/toast";
 import { reportHttpFailure } from "../../../core/utils/http-failure";
-import { UiButton, UiEmptyState } from "../../../shared/ui";
-import { SignedMoneyPipe } from "../../../shared/utils/money.pipe";
+import {
+	UiButton,
+	UiEmptyState,
+	UiSegmentedControl,
+	type UiSegmentedOption
+} from "../../../shared/ui";
 import {
 	currentMonth,
 	isSameMonth,
-	monthContactsPath,
 	monthLabel,
 	monthPath,
 	parseMonth
@@ -32,6 +35,8 @@ import {
 	type DeleteSectionData,
 	type DeleteSectionResult
 } from "../components/delete-section-dialog/delete-section-dialog.model";
+import { LedgerPage } from "../components/ledger-page/ledger-page";
+import { type LedgerSectionAction } from "../components/ledger-page/ledger-page.model";
 import { MissingMonth } from "../components/missing-month/missing-month";
 import { MonthHero } from "../components/month-hero/month-hero";
 import { MonthSkeleton } from "../components/month-skeleton/month-skeleton";
@@ -41,8 +46,6 @@ import {
 	type RowEditorData,
 	type RowEditorResult
 } from "../components/row-editor/row-editor.model";
-import { SectionCard } from "../components/section-card/section-card";
-import { type SectionCardAction } from "../components/section-card/section-card.model";
 import { SectionEditor } from "../components/section-editor/section-editor";
 import {
 	type SectionEditorData,
@@ -50,25 +53,30 @@ import {
 } from "../components/section-editor/section-editor.model";
 import { injectMonthData } from "../inject-month-data";
 import { injectPaidToggle } from "../inject-paid-toggle";
-import { type SectionCard as SectionCardData } from "../month-view.model";
 import { PeriodsService } from "../periods";
 
 const CONFLICT_STATUS = 409;
+const SHOWN_PAGE_CLASS = "block";
+const HIDDEN_PAGE_CLASS = "hidden lg:block";
+const INCOME_PAGE_CLASS = "lg:border-r lg:border-line";
+const PAGE_OPTIONS: readonly UiSegmentedOption<SectionType>[] = [
+	{ value: "income", label: "Entradas" },
+	{ value: "expense", label: "Salidas" }
+];
 const CREATE_MONTH_FAILED_MESSAGE =
 	"No se pudo crear el mes. Inténtalo de nuevo.";
 
 @Component({
 	selector: "app-month-page",
 	imports: [
+		LedgerPage,
 		MissingMonth,
 		MonthHero,
 		MonthSkeleton,
 		MonthStrip,
-		RouterLink,
-		SectionCard,
-		SignedMoneyPipe,
 		UiButton,
-		UiEmptyState
+		UiEmptyState,
+		UiSegmentedControl
 	],
 	templateUrl: "./month-page.html",
 	changeDetection: ChangeDetectionStrategy.OnPush
@@ -89,9 +97,8 @@ export class MonthPage {
 			this.today
 	);
 	protected readonly label = computed(() => monthLabel(this.month()));
-	protected readonly contactsPath = computed(() =>
-		monthContactsPath(this.month())
-	);
+	protected readonly pageOptions = PAGE_OPTIONS;
+	protected readonly shownPage = signal<SectionType>("expense");
 	protected readonly periods = rxResource({
 		stream: () => this.periodsService.list()
 	});
@@ -109,6 +116,14 @@ export class MonthPage {
 	protected readonly canAddRows = computed(
 		() => (this.data.view()?.sections.length ?? 0) > 0
 	);
+
+	protected pageClass(type: SectionType): string {
+		const visibility =
+			this.shownPage() === type ? SHOWN_PAGE_CLASS : HIDDEN_PAGE_CLASS;
+		return type === "income"
+			? `${visibility} ${INCOME_PAGE_CLASS}`
+			: visibility;
+	}
 
 	protected createMonth(month: MonthRef) {
 		if (this.creatingMonth()) {
@@ -160,7 +175,7 @@ export class MonthPage {
 			.afterClosed.subscribe(result => this.reloadIf(result?.changed));
 	}
 
-	protected onCardAction(card: SectionCardData, action: SectionCardAction) {
+	protected onSectionAction({ card, action }: LedgerSectionAction) {
 		const view = this.data.view();
 		if (!view) {
 			return;

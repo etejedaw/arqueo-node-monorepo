@@ -99,8 +99,8 @@ describe("MonthPage", () => {
 		await fixture.whenStable();
 
 		expect(
-			await screen.findByRole("heading", { level: 1 })
-		).toHaveTextContent("Diciembre 2026 · balance");
+			await screen.findByRole("group", { name: "Saldo del mes" })
+		).toBeInTheDocument();
 	});
 
 	it("guides an empty month to its first sections", async () => {
@@ -118,8 +118,32 @@ describe("MonthPage", () => {
 			screen.getByRole("button", { name: "Nueva sección de egreso" })
 		).toBeInTheDocument();
 		expect(
-			screen.queryByRole("button", { name: "Agregar fila" })
+			screen.queryByRole("button", { name: "Agregar asiento" })
 		).not.toBeInTheDocument();
+	});
+
+	it("keeps both pages of the book and hides the one not chosen on small screens", async () => {
+		const user = userEvent.setup();
+		const { fixture } = await renderPage();
+		answerPeriods();
+		answerMonth();
+		await fixture.whenStable();
+
+		const income = await screen.findByRole("region", { name: "Entradas" });
+		const expense = screen.getByRole("region", { name: "Salidas" });
+		const host = (region: HTMLElement) =>
+			region.closest("app-ledger-page")!;
+		expect(screen.getByRole("radio", { name: "Salidas" })).toHaveAttribute(
+			"aria-checked",
+			"true"
+		);
+		expect(host(income)).toHaveClass("hidden", "lg:block");
+		expect(host(expense)).not.toHaveClass("hidden");
+
+		await user.click(screen.getByRole("radio", { name: "Entradas" }));
+
+		expect(host(income)).not.toHaveClass("hidden");
+		expect(host(expense)).toHaveClass("hidden", "lg:block");
 	});
 
 	it("links to the contact summaries of the month", async () => {

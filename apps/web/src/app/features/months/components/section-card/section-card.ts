@@ -8,19 +8,18 @@ import {
 
 import { type Transaction } from "../../../../core/models";
 import { UiActionMenu, type UiActionMenuItem } from "../../../../shared/ui";
-import { formatMoney } from "../../../../shared/utils/money";
+import {
+	formatMoney,
+	formatPercentOfIncome
+} from "../../../../shared/utils/money";
 import { MoneyPipe } from "../../../../shared/utils/money.pipe";
 import { restLabel } from "../../contact-label";
 import { type PaidToggle } from "../../inject-paid-toggle";
 import { type SectionCard as SectionCardData } from "../../month-view.model";
-import { ProgressRing } from "../progress-ring/progress-ring";
 import { TransactionLine } from "../transaction-line/transaction-line";
 import { type SectionCardAction } from "./section-card.model";
 
 const FULL_SHARE_PERCENT = 100;
-const COUNTED_CARD_CLASS = "border-line bg-surface shadow-card";
-const MUTED_CARD_CLASS =
-	"border-dashed border-line-hover bg-[color-mix(in_srgb,var(--color-surface)_55%,var(--color-canvas))] [--ring-hole:color-mix(in_srgb,var(--color-surface)_55%,var(--color-canvas))]";
 
 const CARD_ACTIONS: readonly UiActionMenuItem[] = [
 	{ id: "edit", label: "Editar sección", icon: "edit" },
@@ -35,61 +34,46 @@ const CARD_ACTIONS: readonly UiActionMenuItem[] = [
 
 @Component({
 	selector: "app-section-card",
-	imports: [MoneyPipe, ProgressRing, TransactionLine, UiActionMenu],
+	imports: [MoneyPipe, TransactionLine, UiActionMenu],
 	template: `
-		<article
-			class="overflow-hidden rounded-card border"
-			[class]="cardClass()"
-			[attr.aria-labelledby]="headingId()"
-		>
-			<header class="flex items-center gap-3 py-3.5 pr-2 pl-4">
-				<app-progress-ring
-					[paid]="card().summary.paidCount"
-					[total]="card().summary.rowCount"
-				/>
-				<div class="min-w-0 flex-1">
-					<h3
-						class="m-0 truncate text-lead leading-tight font-semibold"
-						[id]="headingId()"
-					>
-						{{ card().section.name }}
-					</h3>
-					@if (shareChip() || restChip() || !countsInTotal()) {
-						<p class="m-0 mt-1 flex flex-wrap gap-1.5">
-							@if (shareChip(); as share) {
-								<span
-									class="inline-flex items-center rounded-full bg-brand-subtle px-1.5 text-caption leading-normal font-medium text-brand"
-									>{{ share }}</span
-								>
-							}
-							@if (restChip(); as rest) {
-								<span
-									class="inline-flex max-w-full items-center gap-[3px] rounded-full border border-line px-1.5 text-caption leading-normal font-medium text-fg-secondary"
-								>
-									<span
-										aria-hidden="true"
-										class="material-icons !text-xs"
-										>call_split</span
-									><span class="truncate">{{ rest }}</span>
-								</span>
-							}
-							@if (!countsInTotal()) {
-								<span
-									class="inline-flex items-center gap-[3px] rounded-full border border-line px-1.5 text-caption leading-normal font-medium text-fg-secondary"
-								>
-									<span
-										aria-hidden="true"
-										class="material-icons !text-xs"
-										>visibility_off</span
-									>No suma al total
-								</span>
+		<article [attr.aria-labelledby]="headingId()">
+			<header class="flex items-start gap-2 pb-2.5">
+				<div class="min-w-0 flex-1 pt-1">
+					<div class="flex min-w-0 items-baseline gap-1.5">
+						<h3
+							class="m-0 truncate font-sans text-[15px] leading-tight font-semibold tracking-normal"
+							[id]="headingId()"
+						>
+							{{ card().section.name }}
+						</h3>
+						@if (percent(); as percent) {
+							<span
+								class="flex-none text-compact text-fg-muted tabular-nums"
+								><span aria-hidden="true">· </span>{{ percent
+								}}<span class="sr-only">
+									de las entradas</span
+								></span
+							>
+						}
+					</div>
+					@if (details().length > 0) {
+						<p
+							class="m-0 mt-1 flex flex-wrap gap-x-1 text-compact leading-snug text-fg-muted"
+						>
+							@for (detail of details(); track detail) {
+								@if (!$first) {
+									<span aria-hidden="true">·</span>
+								}
+								<span>{{ detail }}</span>
 							}
 						</p>
 					}
 				</div>
-				<div class="text-right">
+				<div class="pt-1 text-right leading-tight">
 					<span
-						class="block font-display text-lg leading-tight font-semibold tabular-nums whitespace-nowrap"
+						class="block text-compact font-medium tabular-nums whitespace-nowrap"
+						[class.text-fg-secondary]="countsInTotal()"
+						[class.text-fg-muted]="!countsInTotal()"
 						>{{
 							(isShared()
 								? card().summary.myShare
@@ -98,12 +82,14 @@ const CARD_ACTIONS: readonly UiActionMenuItem[] = [
 						}}</span
 					>
 					@if (isShared()) {
-						<span class="text-xs text-fg-muted tabular-nums"
+						<span
+							class="text-caption whitespace-nowrap text-fg-muted tabular-nums"
 							>de {{ card().summary.total | money }}</span
 						>
 					}
 				</div>
 				<ui-action-menu
+					class="-mt-1 -mr-2"
 					[label]="'Acciones de ' + card().section.name"
 					[heading]="card().section.name"
 					[items]="actions"
@@ -117,6 +103,7 @@ const CARD_ACTIONS: readonly UiActionMenuItem[] = [
 							<app-transaction-line
 								[row]="row"
 								[contactNames]="card().contactNames"
+								[payable]="isExpense()"
 								[paid]="paid().isPaid(row)"
 								[saving]="paid().isSaving(row)"
 								(paidChange)="paid().toggle(row, $event)"
@@ -128,10 +115,10 @@ const CARD_ACTIONS: readonly UiActionMenuItem[] = [
 			}
 			<button
 				type="button"
-				class="flex min-h-[44px] w-full items-center gap-2 border-t border-line px-4 text-compact text-fg-muted transition hover:bg-brand-subtle hover:text-brand focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand"
+				class="flex min-h-[44px] w-full items-center gap-2 border-t border-line text-compact text-fg-muted transition hover:text-fg focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand"
 				(click)="rowAdded.emit()"
 			>
-				<span aria-hidden="true" class="material-icons text-lg"
+				<span aria-hidden="true" class="material-icons !text-lg"
 					>add</span
 				>
 				Agregar en {{ card().section.name }}
@@ -156,9 +143,13 @@ export class SectionCard {
 	protected readonly countsInTotal = computed(
 		() => this.card().section.countsInTotal
 	);
-	protected readonly cardClass = computed(() =>
-		this.countsInTotal() ? COUNTED_CARD_CLASS : MUTED_CARD_CLASS
+	protected readonly isExpense = computed(
+		() => this.card().section.type === "expense"
 	);
+	protected readonly percent = computed(() => {
+		const percent = this.card().summary.percentOfIncome;
+		return percent === null ? null : formatPercentOfIncome(percent);
+	});
 	protected readonly isShared = computed(
 		() => this.card().summary.myShare !== this.card().summary.total
 	);
@@ -178,6 +169,23 @@ export class SectionCard {
 			? restLabel(contactNames, section.defaultContactId)
 			: null;
 	});
+
+	private readonly paidLabel = computed(() => {
+		const { paidCount, rowCount } = this.card().summary;
+		if (!this.isExpense() || rowCount === 0) {
+			return null;
+		}
+		return `${paidCount} de ${rowCount} ${rowCount === 1 ? "pagado" : "pagados"}`;
+	});
+
+	protected readonly details = computed(() =>
+		[
+			this.paidLabel(),
+			this.shareChip(),
+			this.restChip(),
+			this.countsInTotal() ? null : "No suma al total"
+		].filter(detail => detail !== null)
+	);
 
 	protected onAction(id: string) {
 		if (id === "edit" || id === "delete") {

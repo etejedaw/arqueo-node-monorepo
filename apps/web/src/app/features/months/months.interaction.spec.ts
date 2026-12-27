@@ -530,9 +530,9 @@ describe("Months interaction", () => {
 	async function renderDecember() {
 		const fixture = await renderMonths();
 		await untilVisible(() =>
-			expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
-				"$2.033.490"
-			)
+			expect(
+				screen.getByRole("group", { name: "Saldo del mes" })
+			).toHaveTextContent("$2.033.490")
 		);
 		return fixture;
 	}
@@ -645,18 +645,18 @@ describe("Months interaction", () => {
 		vi.useRealTimers();
 	});
 
-	it("loads a month with its balance, where the income goes and both columns", async () => {
+	it("loads a month with its balance and both pages of the book", async () => {
 		await renderDecember();
 
-		expect(screen.getByText(/contando solo mi parte/)).toHaveTextContent(
-			"Entran +$2.450.000 y salen −$416.510, contando solo mi parte."
+		const balance = within(
+			screen.getByRole("group", { name: "Saldo del mes" })
 		);
+		expect(balance.getByText("+$2.450.000 entradas")).toBeInTheDocument();
+		expect(balance.getByText("−$416.510 salidas")).toBeInTheDocument();
+		expect(balance.getByText("$91.510 por pagar")).toBeInTheDocument();
 		expect(
-			screen.getByRole("img", { name: /^Adónde va lo que entra/ })
-		).toHaveAccessibleName(
-			"Adónde va lo que entra: Hogar 15,8%, Personales 1,2%, libre 83%."
-		);
-		expect(screen.getByText("Por pagar $91.510")).toBeInTheDocument();
+			screen.getByRole("heading", { level: 1, name: "Diciembre 2026" })
+		).toBeInTheDocument();
 
 		const strip = within(screen.getByRole("navigation", { name: "Meses" }));
 		expect(
@@ -670,22 +670,25 @@ describe("Months interaction", () => {
 		).toBeInTheDocument();
 
 		const home = card("Hogar");
-		expect(
-			home.getByRole("img", { name: "1 de 3 filas pagadas" })
-		).toBeInTheDocument();
+		expect(home.getByText("1 de 3 pagados")).toBeInTheDocument();
+		expect(home.getByText(/^15,8%/)).toHaveTextContent(
+			"· 15,8% de las entradas"
+		);
 		expect(home.getByText("Mi parte 50%")).toBeInTheDocument();
 		expect(home.getByText("$386.520")).toBeInTheDocument();
 		expect(home.getByText("de $773.040")).toBeInTheDocument();
 		expect(home.getByText("mía $325.000")).toBeInTheDocument();
+		const income = within(screen.getByRole("region", { name: "Entradas" }));
+		expect(income.getByText("+$2.450.000")).toBeInTheDocument();
 		expect(
-			screen.getByRole("heading", { level: 2, name: "Ingresos" })
-		).toBeInTheDocument();
-		expect(
-			screen.getByText("+$2.450.000", { selector: "span" })
-		).toBeInTheDocument();
+			income.queryByRole("checkbox", { name: "Pagado: Sueldo" })
+		).not.toBeInTheDocument();
+		const expense = within(screen.getByRole("region", { name: "Salidas" }));
+		expect(expense.getByText("−$416.510")).toBeInTheDocument();
+		expect(expense.getByText("$2.033.490")).toBeInTheDocument();
 	});
 
-	it("marks a row as paid once and reloads the summary", async () => {
+	it("marks an entry as paid once and reloads the summary", async () => {
 		const user = userEvent.setup();
 		await renderDecember();
 
@@ -701,17 +704,17 @@ describe("Months interaction", () => {
 
 		await untilVisible(() =>
 			expect(
-				card("Hogar").getByRole("img", { name: "2 de 3 filas pagadas" })
+				card("Hogar").getByText("2 de 3 pagados")
 			).toBeInTheDocument()
 		);
 		expect(paidBodies).toEqual([{ paid: true }]);
 		expect(
 			screen.getByRole("checkbox", { name: "Pagado: Internet" })
 		).toHaveAttribute("aria-checked", "true");
-		expect(screen.getByText("Por pagar $79.015")).toBeInTheDocument();
+		expect(screen.getByText("$79.015 por pagar")).toBeInTheDocument();
 	});
 
-	it("creates a row in a section with the repetition the section suggests", async () => {
+	it("creates an entry in a section with the repetition the section suggests", async () => {
 		const user = userEvent.setup();
 		await renderDecember();
 
@@ -720,7 +723,7 @@ describe("Months interaction", () => {
 				name: "Agregar en Personales"
 			})
 		);
-		const editor = dialog("Nueva fila");
+		const editor = dialog("Nuevo asiento");
 		expect(
 			editor.getByRole("radio", { name: "Personales" })
 		).toHaveAttribute("aria-checked", "true");
@@ -763,7 +766,7 @@ describe("Months interaction", () => {
 		expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
 	});
 
-	it("edits a row of a series for this and the following months and warns about the skipped ones", async () => {
+	it("edits an entry of a series for this and the following months and warns about the skipped ones", async () => {
 		const user = userEvent.setup();
 		await renderDecember();
 
@@ -772,9 +775,9 @@ describe("Months interaction", () => {
 				name: /^Editar Arriendo, \$650\.000(,|$)/
 			})
 		);
-		const editor = dialog("Editar fila");
+		const editor = dialog("Editar asiento");
 		expect(
-			editor.getByText(/Esta fila se repite cada mes/)
+			editor.getByText(/Este asiento se repite cada mes/)
 		).toBeInTheDocument();
 		const amount = editor.getByLabelText("Monto");
 		await user.clear(amount);
@@ -803,7 +806,7 @@ describe("Months interaction", () => {
 		).toBeInTheDocument();
 	});
 
-	it("sends the rest of a section to a contact and changes it in one row", async () => {
+	it("sends the rest of a section to a contact and changes it in one entry", async () => {
 		const user = userEvent.setup();
 		await renderDecember();
 
@@ -830,7 +833,7 @@ describe("Months interaction", () => {
 		await user.click(
 			screen.getByRole("button", { name: /^Editar Internet/ })
 		);
-		const rowEditor = dialog("Editar fila");
+		const rowEditor = dialog("Editar asiento");
 		await untilVisible(() =>
 			expect(
 				rowEditor.getByRole("radio", { name: "Prici, como la sección" })
@@ -855,7 +858,7 @@ describe("Months interaction", () => {
 		]);
 	});
 
-	it("adds a dated item to a row and makes its amount the sum of the items", async () => {
+	it("adds a dated item to an entry and makes its amount the sum of the items", async () => {
 		const user = userEvent.setup();
 		await renderDecember();
 
@@ -864,7 +867,7 @@ describe("Months interaction", () => {
 				name: /^Editar Supermercado, \$98\.050(,|$)/
 			})
 		);
-		const editor = dialog("Editar fila");
+		const editor = dialog("Editar asiento");
 		await user.click(editor.getByRole("button", { name: "Agregar ítem" }));
 		await user.type(editor.getByLabelText("Descripción del ítem"), "Jumbo");
 		await user.type(editor.getByLabelText("Monto del ítem"), "45990");
@@ -958,7 +961,7 @@ describe("Months interaction", () => {
 		expect(deletedSections).toEqual(["mascotas"]);
 	});
 
-	it("explains that a section with rows has to be emptied before deleting it", async () => {
+	it("explains that a section with entries has to be emptied before deleting it", async () => {
 		const user = userEvent.setup();
 		await renderDecember();
 
@@ -1003,9 +1006,9 @@ describe("Months interaction", () => {
 		);
 
 		await untilVisible(() =>
-			expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
-				"Febrero 2027 · balance"
-			)
+			expect(
+				screen.getByRole("group", { name: "Saldo del mes" })
+			).toBeInTheDocument()
 		);
 		expect(createdPeriods).toEqual([{ year: 2027, month: 2 }]);
 		expect(
@@ -1014,9 +1017,7 @@ describe("Months interaction", () => {
 				{ name: "Febrero 2027, proyección" }
 			)
 		).toHaveAttribute("aria-current", "page");
-		expect(
-			screen.getByText(/No hay ingresos que sumen al total/)
-		).toBeInTheDocument();
+		expect(screen.getByText("Nada por pagar")).toBeInTheDocument();
 	});
 
 	it("creates the month after the last one from the strip and goes to it", async () => {

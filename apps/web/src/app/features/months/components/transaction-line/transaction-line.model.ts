@@ -1,6 +1,5 @@
 export interface LineChip {
-	icon: string;
+	key: string;
 	label: string;
 	spokenLabel?: string;
-	tone: "brand" | "neutral";
 }

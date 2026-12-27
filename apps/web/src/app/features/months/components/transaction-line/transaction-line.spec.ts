@@ -15,6 +15,7 @@ describe("TransactionLine", () => {
 			paid?: boolean;
 			saving?: boolean;
 			contactNames?: ReadonlyMap<string, string>;
+			payable?: boolean;
 		} = {}
 	) {
 		const paidChange = vi.fn();
@@ -25,7 +26,8 @@ describe("TransactionLine", () => {
 				row,
 				paid: inputs.paid ?? row.paid,
 				saving: inputs.saving ?? false,
-				contactNames: inputs.contactNames ?? new Map()
+				contactNames: inputs.contactNames ?? new Map(),
+				payable: inputs.payable ?? true
 			},
 			on: { paidChange, opened }
 		});
@@ -159,13 +161,24 @@ describe("TransactionLine", () => {
 		expect(paidChange).toHaveBeenCalledExactlyOnceWith(true);
 	});
 
-	it("crosses out a paid row and blocks the checkbox while it saves", async () => {
+	it("leaves the checkbox out when the entry is not paid", async () => {
+		await renderLine(rowFixture({ description: "Sueldo" }), {
+			payable: false
+		});
+
+		expect(screen.queryByRole("checkbox")).not.toBeInTheDocument();
+		expect(
+			screen.getByRole("button", { name: /^Editar Sueldo/ })
+		).toBeInTheDocument();
+	});
+
+	it("dims a paid entry and blocks the checkbox while it saves", async () => {
 		const user = userEvent.setup();
 		const { paidChange } = await renderLine(rowFixture({ paid: true }), {
 			saving: true
 		});
 
-		expect(screen.getByText("Arriendo")).toHaveClass("line-through");
+		expect(screen.getByText("Arriendo")).toHaveClass("text-fg-muted");
 		const checkbox = screen.getByRole("checkbox", {
 			name: "Pagado: Arriendo"
 		});
