@@ -121,7 +121,7 @@ const CARD_ACTIONS: readonly UiActionMenuItem[] = [
 				<span aria-hidden="true" class="material-icons !text-lg"
 					>add</span
 				>
-				Agregar en {{ card().section.name }}
+				Agregar asiento en {{ card().section.name }}
 			</button>
 		</article>
 	`,

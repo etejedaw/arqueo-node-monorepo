@@ -119,7 +119,7 @@ describe("LedgerPage", () => {
 			screen.getByRole("button", { name: /^Editar Arriendo/ })
 		);
 		await user.click(
-			screen.getByRole("button", { name: "Agregar en Hogar" })
+			screen.getByRole("button", { name: "Agregar asiento en Hogar" })
 		);
 		await user.click(
 			screen.getByRole("button", { name: "Acciones de Hogar" })
@@ -146,10 +146,10 @@ describe("LedgerPage", () => {
 		});
 
 		expect(
-			screen.getByText("Todavía no hay secciones de ingreso.")
+			screen.getByText("Todavía no hay secciones de entrada.")
 		).toBeInTheDocument();
 		await user.click(
-			screen.getByRole("button", { name: "Nueva sección de ingreso" })
+			screen.getByRole("button", { name: "Nueva sección de entrada" })
 		);
 
 		expect(outputs.sectionAdded).toHaveBeenCalledExactlyOnceWith("income");

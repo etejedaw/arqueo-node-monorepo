@@ -59,8 +59,8 @@ const SAVE_FAILED_MESSAGE =
 	"No se pudo guardar la sección. Inténtalo de nuevo.";
 
 const TYPE_OPTIONS: readonly UiSegmentedOption<SectionType>[] = [
-	{ value: "expense", label: "Egreso" },
-	{ value: "income", label: "Ingreso" }
+	{ value: "expense", label: "Salida" },
+	{ value: "income", label: "Entrada" }
 ];
 
 const SHARE_OPTIONS: readonly UiSegmentedOption<ShareType>[] = [
@@ -161,7 +161,7 @@ export class SectionEditor {
 	);
 
 	protected readonly typeLabel = computed(() =>
-		this.model().type === "income" ? "Ingreso" : "Egreso"
+		this.model().type === "income" ? "Entrada" : "Salida"
 	);
 
 	protected readonly offersDefaultContact = computed(() => {

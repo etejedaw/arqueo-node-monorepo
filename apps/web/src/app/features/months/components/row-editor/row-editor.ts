@@ -276,7 +276,7 @@ export class RowEditor {
 			this.sendsDebtor() && !value()
 				? {
 						kind: "debtor",
-						message: "Elige una sección de ingreso."
+						message: "Elige una sección de entrada."
 					}
 				: null
 		);
@@ -359,9 +359,9 @@ export class RowEditor {
 		const { hasDebtor, description, debtorContactId } = this.model();
 		const name = this.contacts.nameOf(debtorContactId);
 		if (!hasDebtor || !name || !description.trim()) {
-			return "Se anota como un ingreso aparte, con el mismo número de cuota.";
+			return "Se anota como una entrada aparte, con el mismo número de cuota.";
 		}
-		return `Se anota como el ingreso “${description.trim()} ${name}”, con el mismo número de cuota.`;
+		return `Se anota como la entrada “${description.trim()} ${name}”, con el mismo número de cuota.`;
 	});
 
 	protected readonly shareOptions = computed(

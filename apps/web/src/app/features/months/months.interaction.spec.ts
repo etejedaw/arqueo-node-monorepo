@@ -720,7 +720,7 @@ describe("Months interaction", () => {
 
 		await user.click(
 			card("Personales").getByRole("button", {
-				name: "Agregar en Personales"
+				name: "Agregar asiento en Personales"
 			})
 		);
 		const editor = dialog("Nuevo asiento");

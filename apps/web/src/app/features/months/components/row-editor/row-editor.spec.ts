@@ -86,10 +86,10 @@ describe("RowEditor", () => {
 		await renderEditor(null);
 
 		expect(
-			screen.getByRole("radiogroup", { name: "Secciones de egreso" })
+			screen.getByRole("radiogroup", { name: "Secciones de salida" })
 		).toHaveTextContent("Hogar");
 		expect(
-			screen.getByRole("radiogroup", { name: "Secciones de ingreso" })
+			screen.getByRole("radiogroup", { name: "Secciones de entrada" })
 		).toHaveTextContent("Trabajo");
 		expect(
 			screen.getByRole("radio", { name: "La de la sección (50%)" })
@@ -342,7 +342,7 @@ describe("RowEditor", () => {
 			"210.000"
 		);
 		expect(
-			screen.getByText(/Se anota como el ingreso “Ripley Prici”/)
+			screen.getByText(/Se anota como la entrada “Ripley Prici”/)
 		).toBeInTheDocument();
 		await user.click(screen.getByRole("button", { name: "Agregar" }));
 

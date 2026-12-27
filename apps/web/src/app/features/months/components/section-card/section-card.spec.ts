@@ -213,7 +213,7 @@ describe("SectionCard", () => {
 			})
 		);
 		await user.click(
-			article.getByRole("button", { name: "Agregar en Hogar" })
+			article.getByRole("button", { name: "Agregar asiento en Hogar" })
 		);
 		await user.click(
 			article.getByRole("button", { name: "Acciones de Hogar" })

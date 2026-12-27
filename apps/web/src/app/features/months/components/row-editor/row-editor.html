@@ -72,11 +72,11 @@
 			<span
 				class="text-compact font-medium text-fg-muted"
 				aria-hidden="true"
-				>Egresos</span
+				>Salidas</span
 			>
 			<ui-chip-group
 				mode="single"
-				label="Secciones de egreso"
+				label="Secciones de salida"
 				[allowEmpty]="false"
 				[options]="expenseOptions"
 				[value]="sectionValue('expense')"
@@ -86,11 +86,11 @@
 			<span
 				class="mt-1 text-compact font-medium text-fg-muted"
 				aria-hidden="true"
-				>Ingresos</span
+				>Entradas</span
 			>
 			<ui-chip-group
 				mode="single"
-				label="Secciones de ingreso"
+				label="Secciones de entrada"
 				[allowEmpty]="false"
 				[options]="incomeOptions"
 				[value]="sectionValue('income')"
@@ -165,7 +165,7 @@
 				(valueChange)="chooseContact($event)"
 			/>
 			<p class="m-0 mt-1.5 text-xs text-fg-muted">
-				Para una deuda o un ingreso que viene de alguien: mi parte del
+				Para una deuda o una entrada que viene de alguien: mi parte del
 				asiento se suma a su resumen del mes.
 			</p>
 		</div>
@@ -364,7 +364,7 @@
 					@if (incomeOptions.length > 0) {
 					<ui-chip-group
 						mode="single"
-						label="Sección de ingreso de lo que devuelve"
+						label="Sección de entrada de lo que devuelve"
 						[allowEmpty]="false"
 						[options]="incomeOptions"
 						[value]="[model().debtorSectionId]"
@@ -372,7 +372,7 @@
 					/>
 					} @else {
 					<p class="m-0 text-xs text-fg-muted">
-						Este mes no tiene secciones de ingreso. Crea una primero
+						Este mes no tiene secciones de entrada. Crea una primero
 						para anotar lo que te devuelven.
 					</p>
 					} @if (shownError(rowForm.debtorSectionId()); as message) {

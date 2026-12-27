@@ -68,7 +68,7 @@ describe("SectionEditor", () => {
 
 		await user.type(screen.getByLabelText("Nombre"), "Creditos");
 		await user.click(screen.getByRole("radio", { name: "Crear aparte" }));
-		await user.click(screen.getByRole("radio", { name: "Ingreso" }));
+		await user.click(screen.getByRole("radio", { name: "Entrada" }));
 		await user.click(screen.getByRole("button", { name: "Crear sección" }));
 
 		const request = httpTesting.expectOne("/v1/periods/2026/12/sections");
@@ -112,7 +112,7 @@ describe("SectionEditor", () => {
 			screen.getByText("El tipo se elige al crearla y no se cambia.")
 		).toBeInTheDocument();
 		expect(
-			screen.queryByRole("radio", { name: "Ingreso" })
+			screen.queryByRole("radio", { name: "Entrada" })
 		).not.toBeInTheDocument();
 		await user.click(
 			screen.getByRole("switch", {

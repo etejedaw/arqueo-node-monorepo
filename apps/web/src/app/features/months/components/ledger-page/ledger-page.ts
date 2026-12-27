@@ -22,15 +22,15 @@ const PAGE_COPY = {
 		heading: "Entradas",
 		side: "Deber",
 		total: "Total entradas",
-		empty: "Todavía no hay secciones de ingreso.",
-		add: "Nueva sección de ingreso"
+		empty: "Todavía no hay secciones de entrada.",
+		add: "Nueva sección de entrada"
 	},
 	expense: {
 		heading: "Salidas",
 		side: "Haber",
 		total: "Total salidas",
-		empty: "Todavía no hay secciones de egreso.",
-		add: "Nueva sección de egreso"
+		empty: "Todavía no hay secciones de salida.",
+		add: "Nueva sección de salida"
 	}
 } as const satisfies Record<SectionType, Record<string, string>>;
 

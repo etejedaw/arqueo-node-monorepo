@@ -111,11 +111,11 @@ describe("MonthPage", () => {
 
 		expect(
 			await screen.findByRole("button", {
-				name: "Nueva sección de ingreso"
+				name: "Nueva sección de entrada"
 			})
 		).toBeInTheDocument();
 		expect(
-			screen.getByRole("button", { name: "Nueva sección de egreso" })
+			screen.getByRole("button", { name: "Nueva sección de salida" })
 		).toBeInTheDocument();
 		expect(
 			screen.queryByRole("button", { name: "Agregar asiento" })
