@@ -59,7 +59,7 @@ En producción hay una sola imagen: la API sirve también el build del frontend,
 - **Una ruta fuera de `/api` que no es un archivo devuelve `index.html`**, para que el router del frontend la resuelva al recargar. Una ruta de `/api` que no existe responde el `404` JSON, nunca el HTML.
 - **Los archivos estáticos no pasan por Nest**: no llevan throttling, versionado ni pipes.
 - **Solo se guardan en caché sin revalidar los archivos con hash de contenido en el nombre.** Un `index.html` o un archivo del service worker guardado dejaría a la gente en una versión vieja de la app.
-- **La CSP es la que trae helmet por defecto, sin excepciones.** Bloquea los scripts inline: uno nuevo se mueve a un archivo propio, no se abre la CSP.
+- **La CSP es la que trae helmet por defecto y no se abre para el frontend:** lo que bloquea se resuelve [en el frontend](frontend.md#producción-y-pwa).
 - **El `Dockerfile` es lo único que va a producción; `apps/api/docker-compose.yml` es solo para desarrollo y pruebas.** La base no va en la imagen: cada instalación conecta su propio Postgres con las variables `DB_*`.
 
 ## Integraciones externas
@@ -76,14 +76,14 @@ Toda respuesta de error tiene la forma `{ statusCode, code, message, details? }`
 - **El service lanza una subclase de `DomainError`** (`src/common/errors/domain.error.ts`) con su `code` y su mensaje. No sabe de status HTTP.
 - **Cada módulo mapea sus errores en `<módulo>.errors.ts`** con `createErrorsFilter([[ErrorClass, HttpStatus]])` y lo registra como `APP_FILTER` en su módulo. La coincidencia es por `instanceof`, así que una subclase hereda el status de su padre.
 - **Cada respuesta `4xx` de la API deja una línea `warn` en el log**, para poder diagnosticar en producción un `401` o un `409` que saca a alguien de la sesión.
-- **Una regla sobre un campo que el DTO no puede revisar solo**, como un `debtor` en una fila que no es cuota, la revisa el service y su error trae `VALIDATION_FAILED` y `details`: el cliente la muestra igual que cualquier error de validación.
-- **Un campo que el DTO rechaza responde `422`**, con `details: [{ field, messages }]` y un solo mensaje por campo, de los que están en `src/common/validation/`. Lo que falla antes del DTO, como un JSON mal formado o un parámetro de ruta inválido, responde `400`.
+- **Una regla sobre un campo que el DTO no puede revisar solo**, como un `debtor` en una fila que no es cuota, la revisa el service y su error trae `VALIDATION_FAILED` y `details`, igual que cualquier error de validación.
+- **Un campo que el DTO rechaza o no declara responde `422`**, con `details: [{ field, messages }]` y un solo mensaje por campo, de los que están en `src/common/validation/`. Lo que falla antes del DTO, como un JSON mal formado o un parámetro de ruta inválido, responde `400`.
 - **Los decoradores de validación de un campo se evalúan de abajo hacia arriba**, así que el chequeo más básico va al final, justo sobre `@IsOptional()`: `@MaxLength()`, `@IsString()`, `@IsNotEmpty()`. Así un campo que falta responde `Is required` y no `Must be text`.
 - **Unicidad sin interpretar errores de Postgres:** el service consulta antes de escribir si el valor está libre, y el insert usa `orIgnore()`; si no inserta, lanza el error de dominio. Así una carrera entre dos requests responde un `409` y no un `500`, sin que el service dependa de códigos ni nombres de constraints.
 
 ## Validación y serialización
 
-- **Entrada:** el pipe de validación global valida body, query y params contra el DTO del handler y los convierte a sus tipos. Un campo que el DTO no declara responde `422`. Los parámetros de ruta solo los convierten los pipes explícitos del handler (`ParseIntPipe`, `ParseUUIDPipe`), así `0x9` o `9e0` responden `400` en vez de convertirse en un número.
+- **Entrada:** el pipe de validación global valida body, query y params contra el DTO del handler y los convierte a sus tipos. Los parámetros de ruta solo los convierten los pipes explícitos del handler (`ParseIntPipe`, `ParseUUIDPipe`), así `0x9` o `9e0` se rechazan en vez de convertirse en un número.
 - **Salida:** solo sale lo que la clase de respuesta marca con `@Expose()`, y cada handler que devuelve una entidad declara esa clase con `@Serialize(ItemResponse)`. Si lo olvida, la entidad sale vacía (`{}`) en vez de filtrar campos como `password`. La entidad y el service devuelven la fila completa, sin `@Exclude()` ni `select: false`: qué se publica se decide en la capa de transporte.
 - **Una clase de respuesta se nombra por lo que contiene, no por el endpoint:** `GET /:id` y `PATCH /:id` comparten `UserResponse`. Cada módulo tiene las suyas aunque se repitan con las de otro, para no depender de sus internos.
 
@@ -98,14 +98,12 @@ Toda respuesta de error tiene la forma `{ statusCode, code, message, details? }`
 - **El usuario se carga desde la base en cada request**, para que desactivarlo, borrarlo o cambiarle el rol rija de inmediato aunque su token no haya vencido.
 - **La sesión es un access token corto y un refresh token largo.** El access token viaja en el header `Authorization` y el refresh token solo en una cookie `HttpOnly` y `SameSite=Strict`, así el JavaScript del frontend nunca lo lee.
 - **El refresh token se guarda hasheado, con un hash rápido** y no con el de las contraseñas: es un valor aleatorio largo, así que no se revierte por fuerza bruta, y se puede buscar directo.
-- **Cada refresh rota el token.** El usado se marca y se conserva hasta que vence, porque sin su fila no se detectaría el reuso.
+- **Cada refresh rota el token.** El usado se marca y se conserva hasta que vence, porque sin su fila no se detectaría el reuso; una tarea programada diaria borra solo los vencidos.
 - **La sesión tiene un vencimiento absoluto desde el login**, que la rotación hereda y no extiende. Sin él, un token robado se podría rotar para siempre.
 - **La rotación bloquea la fila del usuario antes que la del token, siempre en ese orden**, el mismo del borrado en cascada. Sin ese bloqueo, una rotación simultánea puede dejar viva una sesión que se estaba cerrando.
 - **Reusar un refresh token ya rotado cierra todas las sesiones del usuario**, porque indica que alguien más tiene una copia. La excepción es una ventana de gracia corta: ahí se toma como otra pestaña del mismo navegador y responde `409`, para que reintente con la cookie nueva.
-- **Cambiar la contraseña cierra todas las sesiones sin que `users` dependa de `auth`:** `users` guarda el momento del cambio, y el guard y el refresh rechazan los tokens anteriores.
-- **El momento del cambio de contraseña lo pone el reloj de la base**, el mismo que fecha los refresh tokens, para que compararlos no dependa del reloj de la API.
+- **Un token anterior al último cambio de contraseña se rechaza por su fecha**, para [cerrar las sesiones](business-rules.md#la-instancia-y-sus-cuentas) sin que `users` dependa de `auth`: `users` guarda el momento del cambio, y el guard y el refresh lo comparan. Lo pone el reloj de la base, el mismo que fecha los refresh tokens.
 - **El refresh valida al usuario igual que el guard.** Desactivar a alguien no borra sus refresh tokens, así que al reactivarlo vuelven las sesiones que no hayan vencido.
-- **Una tarea programada diaria borra solo los refresh tokens vencidos.** Los rotados que siguen vigentes se conservan para detectar el reuso.
 
 ### Roles y permisos
 
@@ -135,12 +133,13 @@ Los límites viven en `src/common/throttling/throttling.constants.ts`, uno por t
 
 - **El esquema cambia solo con migraciones.** `synchronize` está apagado.
 - **Las migraciones corren al arrancar la API**, para que la imagen funcione sin pasos manuales. Cada una se registra en el arreglo de `src/database/migrations/index.ts`: las que no están ahí no corren.
+- **Toda migración se escribe pensando en una base que ya tiene datos.** Al actualizar la imagen corre sola sobre los datos reales, sin que nadie la revise: si falla, la API no arranca, y si borra algo, se pierde. Por eso una columna obligatoria, un `UNIQUE`, un `CHECK` o un cambio de tipo primero rellena o corrige las filas existentes, y borrar datos se avisa antes de escribirla.
 - **Una migración generada se revisa a mano antes de commitearla:** un renombre de columna sale como `DROP` + `ADD` y pierde los datos.
 - **PK UUID** generadas por la base.
 - **Fechas `timestamptz` siempre.** Toda entidad tiene `CreateDateColumn` y `UpdateDateColumn`, más `DeleteDateColumn` si usa softdelete, todas con `type: "timestamptz"`; sin él, Postgres guarda la hora sin zona y se corre.
 - **Montos en `bigint`**, nunca `numeric` ni `float`. El driver los lee como `number`, porque ningún monto se acerca a `Number.MAX_SAFE_INTEGER`.
 - **Softdelete donde un recurso se desactiva.** Desactivar llena `deleted_at` y las consultas de TypeORM lo excluyen solas; `withDeleted` es explícito en el código (`scope=all`). El borrado físico es un endpoint aparte. Un recurso sin softdelete es una decisión explícita, no un olvido.
-- **De los datos financieros, solo `periods`, `transaction_series` y `contacts` apuntan al usuario.** Todo lo demás llega a él por su padre: ahí se valida el dueño, y borrar el padre lo borra en cascada. La excepción es la fila que referencia su serie con `ON DELETE SET NULL`, porque es de su mes y no de la serie. El cliente nunca manda el id de una serie; el de un contacto sí, así que asignarlo valida el dueño.
+- **De los datos financieros, solo `periods`, `transaction_series` y `contacts` tienen una FK al usuario** ([por qué](business-rules.md#los-meses)). Lo demás valida su dueño a través de su padre y se borra en cascada con él. La excepción es la fila que referencia su serie con `ON DELETE SET NULL`, porque es de su mes y no de la serie. El cliente nunca manda el id de una serie; el de un contacto sí, así que asignarlo valida el dueño.
 - **Las FK hacia `contacts` son `NO ACTION` y `DEFERRABLE INITIALLY DEFERRED`.** Impiden borrar un contacto con historial, y van diferidas porque si no Postgres las revisa antes de que termine la cascada y borrar un usuario falla.
 - **Lo ajeno responde como lo que no existe.** Un recurso de otro usuario pedido por id responde el mismo `404` que uno inexistente: un `403` confirmaría que el id existe.
 - **Relaciones con `Relation<>`.** Toda propiedad de relación dentro de un módulo se tipa como `Relation<Entidad>` (`transaction: Relation<Transaction>`). La metadata de los decoradores usaría la clase relacionada mientras el archivo se carga, y dos entidades que se importan entre sí harían fallar el arranque.
@@ -167,7 +166,7 @@ Los límites viven en `src/common/throttling/throttling.constants.ts`, uno por t
 - **Los paquetes se agregan, quitan y actualizan con su CLI** (`npm install`, `npm uninstall`), y los scripts con `npm pkg set`. Nunca se edita `package.json` ni `package-lock.json` a mano.
 - **Lo que trae Nest antes que código propio, y lo nativo antes que un paquete.** Si Nest, Node o la plataforma ya resuelven algo, se usa eso en vez de escribirlo o sumar una dependencia: `@SerializeOptions` detrás de `@Serialize`, `app.enableCors()` en vez del paquete `cors`, `fetch` en vez de `axios`.
 - **Las piezas de Nest se crean siempre con su CLI** (`nest g`), nunca a mano. Un módulo nuevo parte con `nest g resource <nombre>`, y lo que se suma después a un módulo existente (controller, service, guard, pipe…) se genera con su schematic (`nest g controller`, `nest g service`…) para que quede registrado en el módulo.
-- **Las guías oficiales de Nest y de Angular se consultan en su versión actual, no de memoria**, porque cambian entre versiones. Si Context7 está instalado, se consultan con él; si no, en su documentación oficial.
+- **Las guías oficiales de Nest y de Angular, y la documentación de las demás librerías, se consultan en su versión actual, no de memoria**, porque cambian entre versiones. Si Context7 está instalado, se consultan con él; si no, en su documentación oficial.
 - **Sin comentarios.** El contexto de una decisión va al commit o a `docs/`. Solo se aceptan directivas que interpreta una herramienta y una línea sobre una regex no trivial.
 - **`import type` solo para interfaces y tipos**, nunca para una clase que Nest inyecta o valida (un service del constructor, un DTO de `@Body()` o `@Query()`): se borra al compilar y rompe la inyección o la validación.
 - **Imports relativos, sin alias `@`.** `tsc` no reescribe los `paths` en el JS que emite, así que `node dist/main` fallaría con `Cannot find module`; resolverlo pediría `tsconfig-paths` en runtime y un mapeo en Jest y en el CLI de TypeORM.
