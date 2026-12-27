@@ -117,6 +117,69 @@ describe("summarizeContact", () => {
 		});
 	});
 
+	it("asks for the whole income, with its items, when its rest belongs to someone else", () => {
+		const income = section({ type: "income" });
+		const owedByPrici = row({
+			contactId: PRICI.id,
+			splitContactId: "ana",
+			items: [
+				{
+					id: "logo",
+					description: "Logo",
+					date: "2026-12-01",
+					amount: 1_000,
+					myShare: 400
+				}
+			]
+		});
+
+		expect(summarize([income], [owedByPrici])).toMatchObject({
+			shared: { lines: [] },
+			owed: {
+				lines: [{ amount: 1_000, items: [{ amount: 1_000 }] }],
+				subtotal: 1_000
+			},
+			total: 1_000
+		});
+		expect(
+			summarizeContact(
+				{ id: "ana", name: "Ana", deletedAt: null },
+				{ sections: [income], rows: [owedByPrici], adjustments: [] }
+			).total
+		).toBe(-600);
+	});
+
+	it("asks for the whole income even when none of it is mine", () => {
+		expect(
+			summarize(
+				[section({ type: "income" })],
+				[
+					row({
+						contactId: PRICI.id,
+						splitContactId: "ana",
+						myShare: 0
+					})
+				]
+			).total
+		).toBe(1_000);
+	});
+
+	it.each([
+		[
+			"an income whose rest has no owner",
+			section({ type: "income" }),
+			null
+		],
+		["an expense shared with someone else", section(), "ana"]
+	])("asks only for my share of %s", (_case, ofSection, splitContactId) => {
+		expect(
+			summarize(
+				[ofSection],
+				[row({ contactId: PRICI.id, splitContactId })]
+			).owed.subtotal
+		).toBe(400);
+	});
+
 	it("counts a row of the contact by my share, in any section, and in both groups when it applies", () => {
 		const own = row({ contactId: PRICI.id });
 

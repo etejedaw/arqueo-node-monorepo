@@ -24,10 +24,9 @@ export function summarizeContact(
 	const owed = groupOf(
 		sections.flatMap(section =>
 			rowsOf(section, rows)
-				.filter(
-					row => row.contactId === contact.id && row.myShare !== 0
-				)
+				.filter(row => row.contactId === contact.id)
 				.map(row => owedLine(row, section))
+				.filter(line => line.amount !== 0)
 		)
 	);
 	const ownAdjustments = groupOf(
@@ -82,16 +81,29 @@ function sharedLine(row: SummaryRow, section: SummarySection): SummaryLine {
 }
 
 function owedLine(row: SummaryRow, section: SummarySection): SummaryLine {
+	const owesWholeAmount = passesRestToAnother(row, section);
+
 	return {
 		...lineOf(row, section),
-		amount: row.myShare,
-		items: row.items.map(({ id, description, date, myShare }) => ({
+		amount: owesWholeAmount ? row.amount : row.myShare,
+		items: row.items.map(({ id, description, date, amount, myShare }) => ({
 			id,
 			description,
 			date,
-			amount: myShare
+			amount: owesWholeAmount ? amount : myShare
 		}))
 	};
+}
+
+function passesRestToAnother(
+	{ contactId, splitContactId }: SummaryRow,
+	section: SummarySection
+): boolean {
+	return (
+		section.type === "income" &&
+		splitContactId !== null &&
+		splitContactId !== contactId
+	);
 }
 
 function lineOf(
