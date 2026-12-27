@@ -7,17 +7,10 @@
 		<meta name="viewport" content="width=device-width, initial-scale=1" />
 		<meta name="color-scheme" content="light dark" />
 		<meta name="theme-color" content="#F6F4EF" />
-		<script>
-			try {
-				if (localStorage.getItem("arqueo-theme") === "arqueo-noche") {
-					document.documentElement.dataset.theme = "arqueo-noche";
-					document
-						.querySelector('meta[name="theme-color"]')
-						.setAttribute("content", "#141413");
-				}
-			} catch (error) {}
-		</script>
+		<script src="theme.js"></script>
 		<link rel="icon" type="image/svg+xml" href="favicon.svg" />
+		<link rel="apple-touch-icon" href="apple-touch-icon.png" />
+		<link rel="manifest" href="manifest.webmanifest" />
 	</head>
 	<body>
 		<app-root></app-root>
