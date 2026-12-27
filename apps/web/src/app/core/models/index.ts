@@ -23,6 +23,7 @@ export type {
 export type { MonthRef, Period } from "./period.model";
 export type {
 	CreateSectionBody,
+	DeleteSectionOptions,
 	Section,
 	SectionCode,
 	SectionType,

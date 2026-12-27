@@ -35,6 +35,10 @@ export interface CreateSectionBody {
 	connect?: boolean;
 }
 
+export interface DeleteSectionOptions {
+	withTransactions?: boolean;
+}
+
 export type UpdateSectionBody = Partial<
 	Pick<
 		Section,

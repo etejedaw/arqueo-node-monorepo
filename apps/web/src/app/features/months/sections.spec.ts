@@ -90,6 +90,36 @@ describe("SectionsService", () => {
 		request.flush({ ...home, countsInTotal: false });
 	});
 
+	it("saves the whole order of a month", () => {
+		let saved: Section[] | undefined;
+		service
+			.reorder(december, ["s-pets", "s-home"])
+			.subscribe(value => (saved = value));
+
+		const request = httpTesting.expectOne(
+			"/api/v1/periods/2026/12/sections/order"
+		);
+		expect(request.request.method).toBe("PUT");
+		expect(request.request.body).toEqual({
+			sectionIds: ["s-pets", "s-home"]
+		});
+		request.flush([home]);
+
+		expect(saved).toEqual([home]);
+	});
+
+	it("deletes a section with its entries only when asked to", () => {
+		service
+			.remove(december, "s-home", { withTransactions: true })
+			.subscribe();
+
+		const request = httpTesting.expectOne(
+			"/api/v1/periods/2026/12/sections/s-home?withTransactions=true"
+		);
+		expect(request.request.method).toBe("DELETE");
+		request.flush(null, { status: 204, statusText: "No Content" });
+	});
+
 	it("deletes a section and completes without a value", () => {
 		let completed = false;
 		let emitted: unknown = "nothing";

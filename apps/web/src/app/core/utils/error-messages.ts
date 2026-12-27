@@ -32,7 +32,9 @@ export const ERROR_MESSAGES: Readonly<Record<string, string>> = {
 	SECTION_CODE_ALREADY_IN_USE:
 		"Este mes ya tiene una sección conectada con esa.",
 	SECTION_NOT_EMPTY:
-		"La sección tiene asientos. Vacíala primero: mueve o elimina sus asientos.",
+		"La sección tiene asientos. Confirma si quieres eliminarla con ellos.",
+	SECTION_ORDER_OUTDATED:
+		"Las secciones del mes cambiaron. Revisa el orden y vuelve a moverlas.",
 	INVALID_SHARE: "La parte no es válida para ese tipo de reparto.",
 	SUMMARY_OUT_OF_RANGE:
 		"Un total del resumen del mes está fuera del rango permitido.",

@@ -5,6 +5,7 @@ import { map } from "rxjs";
 import { environment } from "../../../environments/environment";
 import {
 	type CreateSectionBody,
+	type DeleteSectionOptions,
 	type MonthRef,
 	type Section,
 	type SectionCode,
@@ -31,9 +32,22 @@ export class SectionsService {
 		);
 	}
 
-	remove(month: MonthRef, id: string) {
+	reorder(month: MonthRef, sectionIds: readonly string[]) {
+		return this.http.put<Section[]>(
+			`${monthApiUrl(month)}/sections/order`,
+			{ sectionIds }
+		);
+	}
+
+	remove(
+		month: MonthRef,
+		id: string,
+		{ withTransactions = false }: DeleteSectionOptions = {}
+	) {
 		return this.http
-			.delete<null>(`${monthApiUrl(month)}/sections/${id}`)
+			.delete<null>(`${monthApiUrl(month)}/sections/${id}`, {
+				params: withTransactions ? { withTransactions } : {}
+			})
 			.pipe(map((): void => undefined));
 	}
 
