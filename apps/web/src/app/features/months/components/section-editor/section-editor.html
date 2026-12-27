@@ -1,6 +1,7 @@
 <ui-dialog
 	[heading]="editedSection ? 'Editar ' + editedSection.name : 'Nueva sección'"
 	[eyebrow]="monthLabel"
+	[subheading]="subheading()"
 	[dismissible]="!isSaving()"
 	(closed)="dismiss()"
 >
@@ -17,7 +18,7 @@
 				uiInput
 				id="section-name"
 				autocomplete="off"
-				placeholder="Ej: Hogar"
+				[placeholder]="namePlaceholder()"
 				[formField]="sectionForm.name"
 				[attr.aria-invalid]="shownError(sectionForm.name()) ? true : null"
 				[attr.aria-describedby]="shownError(sectionForm.name()) ? 'section-name-error' : null"
@@ -81,11 +82,24 @@
 			}
 		</div>
 
-		<div>
-			<span uiFieldLabel>Mi parte por defecto</span>
+		@if (!sectionForm.shareValue().hidden()) {
+		<div
+			role="group"
+			aria-labelledby="section-share-label"
+			aria-describedby="section-share-purpose section-share-hint"
+		>
+			<span uiFieldLabel id="section-share-label"
+				>Mi parte por defecto</span
+			>
+			<p
+				id="section-share-purpose"
+				class="m-0 mb-2 text-xs text-fg-muted"
+			>
+				Para gastos compartidos: cuánto de cada asiento pagas tú.
+			</p>
 			<ui-segmented-control
 				block
-				label="Mi parte por defecto"
+				label="Porcentaje o monto fijo"
 				[options]="shareOptions"
 				[value]="model().shareType"
 				(valueChange)="chooseShareType($event)"
@@ -104,7 +118,7 @@
 					class="tabular-nums"
 					[formField]="sectionForm.shareValue"
 					[attr.aria-invalid]="shownError(sectionForm.shareValue()) ? true : null"
-					[attr.aria-describedby]="shownError(sectionForm.shareValue()) ? 'section-share-error' : 'section-share-hint'"
+					[attr.aria-describedby]="shownError(sectionForm.shareValue()) ? 'section-share-error' : null"
 				/>
 				@if (shownError(sectionForm.shareValue()); as message) {
 				<ui-field-error id="section-share-error"
@@ -115,13 +129,14 @@
 					id="section-share-hint"
 					class="m-0 mt-1.5 text-xs text-fg-muted"
 				>
-					Cada asiento puede cambiarla.
+					{{ model().shareType === "percent" ? "Un arriendo a medias:
+					50%." : "Es tu máximo en cada asiento, no el total de la
+					sección." }} Cada asiento puede cambiarla.
 				</p>
 				}
 			</div>
 		</div>
-
-		@if (offersDefaultContact()) {
+		} @if (offersDefaultContact()) {
 		<div>
 			<span uiFieldLabel>El resto va a</span>
 			<app-contact-picker
@@ -137,25 +152,25 @@
 				puede cambiarlo.
 			</p>
 		</div>
-		}
-
+		} @if (offersAlreadyCounted()) {
 		<div class="flex min-h-[44px] items-center justify-between gap-3">
 			<p class="m-0">
-				Suma al total
+				Estos montos ya están contados en otra sección
 				<small
-					id="section-counts-hint"
+					id="section-counted-hint"
 					class="block text-xs text-fg-muted"
-					>Apágalo si sus montos ya vienen dentro de otra sección,
-					como lo que se carga a una tarjeta.</small
+					>Por ejemplo, Netflix y Spotify si ya anotaste el pago de la
+					tarjeta. Se muestran, pero no se suman dos veces.</small
 				>
 			</p>
 			<ui-switch
-				ariaLabel="Suma al total"
-				ariaDescribedBy="section-counts-hint"
-				[checked]="model().countsInTotal"
-				(checkedChange)="chooseCountsInTotal($event)"
+				ariaLabel="Estos montos ya están contados en otra sección"
+				ariaDescribedBy="section-counted-hint"
+				[checked]="model().alreadyCounted"
+				(checkedChange)="chooseAlreadyCounted($event)"
 			/>
 		</div>
+		}
 
 		<div class="flex min-h-[44px] items-center justify-between gap-3">
 			<p class="m-0">
@@ -183,30 +198,6 @@
 				rows="2"
 				[formField]="sectionForm.description"
 			></textarea>
-		</div>
-
-		<div>
-			<label uiFieldLabel for="section-order">Orden</label>
-			<input
-				#sortOrderInput
-				uiInput
-				id="section-order"
-				inputmode="numeric"
-				autocomplete="off"
-				class="tabular-nums"
-				[formField]="sectionForm.sortOrder"
-				[attr.aria-invalid]="shownError(sectionForm.sortOrder()) ? true : null"
-				[attr.aria-describedby]="shownError(sectionForm.sortOrder()) ? 'section-order-error' : 'section-order-hint'"
-			/>
-			@if (shownError(sectionForm.sortOrder()); as message) {
-			<ui-field-error id="section-order-error"
-				>{{ message }}</ui-field-error
-			>
-			} @else {
-			<p id="section-order-hint" class="m-0 mt-1.5 text-xs text-fg-muted">
-				Las secciones se muestran de menor a mayor.
-			</p>
-			}
 		</div>
 	</form>
 

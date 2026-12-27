@@ -23,9 +23,8 @@ export interface SectionFormModel {
 	type: SectionType;
 	shareType: ShareType;
 	shareValue: string;
-	countsInTotal: boolean;
+	alreadyCounted: boolean;
 	recurringByDefault: boolean;
 	description: string;
-	sortOrder: string;
 	defaultContactId: string;
 }

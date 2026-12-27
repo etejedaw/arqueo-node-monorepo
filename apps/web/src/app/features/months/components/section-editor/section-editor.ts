@@ -10,7 +10,13 @@ import {
 	viewChild
 } from "@angular/core";
 import { rxResource } from "@angular/core/rxjs-interop";
-import { form, FormField, required, validate } from "@angular/forms/signals";
+import {
+	form,
+	FormField,
+	hidden,
+	required,
+	validate
+} from "@angular/forms/signals";
 import { injectDialogRef } from "ng-primitives/dialog";
 import { type Observable } from "rxjs";
 
@@ -33,7 +39,6 @@ import {
 	UiSwitch,
 	UiTextarea
 } from "../../../../shared/ui";
-import { parseCountText } from "../../../../shared/utils/amount-text";
 import { shownError } from "../../../../shared/utils/field-error";
 import { monthLabel } from "../../../../shared/utils/month-calendar";
 import { injectContactChoices } from "../../inject-contact-choices";
@@ -57,10 +62,12 @@ const NOT_FOUND_STATUS = 404;
 const CONTACT_NOT_FOUND_CODE = "CONTACT_NOT_FOUND";
 const SAVE_FAILED_MESSAGE =
 	"No se pudo guardar la sección. Inténtalo de nuevo.";
+const NEW_INCOME_HELP =
+	"Es un grupo: el monto lo anotas después, como asiento.";
 
 const TYPE_OPTIONS: readonly UiSegmentedOption<SectionType>[] = [
-	{ value: "expense", label: "Salida" },
-	{ value: "income", label: "Entrada" }
+	{ value: "income", label: "Entrada" },
+	{ value: "expense", label: "Salida" }
 ];
 
 const SHARE_OPTIONS: readonly UiSegmentedOption<ShareType>[] = [
@@ -98,9 +105,7 @@ export class SectionEditor {
 	private readonly nameInput =
 		viewChild.required<ElementRef<HTMLInputElement>>("nameInput");
 	private readonly shareValueInput =
-		viewChild.required<ElementRef<HTMLInputElement>>("shareValueInput");
-	private readonly sortOrderInput =
-		viewChild.required<ElementRef<HTMLInputElement>>("sortOrderInput");
+		viewChild<ElementRef<HTMLInputElement>>("shareValueInput");
 
 	protected readonly shownError = shownError;
 	protected readonly typeOptions = TYPE_OPTIONS;
@@ -126,18 +131,13 @@ export class SectionEditor {
 				? { kind: "name", message: "Escribe el nombre de la sección." }
 				: null
 		);
+		hidden(path.shareValue, {
+			when: ({ valueOf }) => valueOf(path.type) === "income"
+		});
 		validate(path.shareValue, ({ value, valueOf }) => {
 			const message = shareValueError(valueOf(path.shareType), value());
 			return message ? { kind: "share", message } : null;
 		});
-		validate(path.sortOrder, ({ value }) =>
-			value().trim() && parseCountText(value()) === null
-				? {
-						kind: "order",
-						message: "Escribe un número entero, desde 0."
-					}
-				: null
-		);
 	});
 
 	protected readonly match = computed(() =>
@@ -160,8 +160,24 @@ export class SectionEditor {
 		]
 	);
 
+	protected readonly isIncome = computed(
+		() => this.model().type === "income"
+	);
+
 	protected readonly typeLabel = computed(() =>
-		this.model().type === "income" ? "Entrada" : "Salida"
+		this.isIncome() ? "Entrada" : "Salida"
+	);
+
+	protected readonly namePlaceholder = computed(() =>
+		this.isIncome() ? "Ej: Trabajo" : "Ej: Hogar"
+	);
+
+	protected readonly subheading = computed(() =>
+		this.isIncome() && !this.editedSection ? NEW_INCOME_HELP : ""
+	);
+
+	protected readonly offersAlreadyCounted = computed(
+		() => !this.isIncome() || this.editedSection?.countsInTotal === false
 	);
 
 	protected readonly offersDefaultContact = computed(() => {
@@ -188,8 +204,8 @@ export class SectionEditor {
 		this.sectionForm.shareType().value.set(type);
 	}
 
-	protected chooseCountsInTotal(value: boolean) {
-		this.sectionForm.countsInTotal().value.set(value);
+	protected chooseAlreadyCounted(value: boolean) {
+		this.sectionForm.alreadyCounted().value.set(value);
 	}
 
 	protected chooseRecurringByDefault(value: boolean) {
@@ -263,10 +279,8 @@ export class SectionEditor {
 	private focusFirstInvalid() {
 		if (this.sectionForm.name().invalid()) {
 			this.nameInput().nativeElement.focus();
-		} else if (this.sectionForm.shareValue().invalid()) {
-			this.shareValueInput().nativeElement.focus();
 		} else {
-			this.sortOrderInput().nativeElement.focus();
+			this.shareValueInput()?.nativeElement.focus();
 		}
 	}
 }

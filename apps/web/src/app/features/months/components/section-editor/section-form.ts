@@ -2,6 +2,7 @@ import {
 	type CreateSectionBody,
 	type Section,
 	type SectionCode,
+	type ShareType,
 	type UpdateSectionBody
 } from "../../../../core/models";
 import { parseCountText } from "../../../../shared/utils/amount-text";
@@ -14,6 +15,9 @@ import {
 // accents and other combining marks left after NFD, like the tilde of "ñ"
 const COMBINING_MARKS = /\p{M}/gu;
 const NOT_LETTER_OR_DIGIT = /[^\p{L}\p{N}]+/gu;
+
+const WHOLE_SHARE_TYPE: ShareType = "percent";
+const WHOLE_SHARE_VALUE = 100;
 
 function comparableName(name: string): string {
 	return name
@@ -32,26 +36,20 @@ export function initialSectionModel(data: SectionEditorData): SectionFormModel {
 			type: section.type,
 			shareType: section.shareType,
 			shareValue: String(section.shareValue),
-			countsInTotal: section.countsInTotal,
+			alreadyCounted: !section.countsInTotal,
 			recurringByDefault: section.recurringByDefault,
 			description: section.description ?? "",
-			sortOrder: String(section.sortOrder),
 			defaultContactId: section.defaultContactId ?? ""
 		};
 	}
-	const lastOrder = Math.max(
-		-1,
-		...data.sections.map(candidate => candidate.sortOrder)
-	);
 	return {
 		name: "",
 		type: data.type,
-		shareType: "percent",
-		shareValue: "100",
-		countsInTotal: true,
+		shareType: WHOLE_SHARE_TYPE,
+		shareValue: String(WHOLE_SHARE_VALUE),
+		alreadyCounted: false,
 		recurringByDefault: false,
 		description: "",
-		sortOrder: String(lastOrder + 1),
 		defaultContactId: ""
 	};
 }
@@ -81,23 +79,22 @@ export function createSectionBody(
 	match: SectionCode | null,
 	link: SectionLink
 ): CreateSectionBody {
+	const isExpense = model.type === "expense";
 	const body: CreateSectionBody = {
 		name: model.name.trim(),
 		type: model.type,
-		shareType: model.shareType,
-		shareValue: parseCountText(model.shareValue) ?? 0,
-		countsInTotal: model.countsInTotal,
+		countsInTotal: !(isExpense && model.alreadyCounted),
 		recurringByDefault: model.recurringByDefault
 	};
+	if (isExpense) {
+		body.shareType = model.shareType;
+		body.shareValue = parseCountText(model.shareValue) ?? 0;
+	}
 	const description = model.description.trim();
 	if (description) {
 		body.description = description;
 	}
-	const sortOrder = parseCountText(model.sortOrder);
-	if (sortOrder !== null) {
-		body.sortOrder = sortOrder;
-	}
-	if (model.type === "expense" && model.defaultContactId) {
+	if (isExpense && model.defaultContactId) {
 		body.defaultContactId = model.defaultContactId;
 	}
 	if (match && link === "connect") {
@@ -118,16 +115,18 @@ export function updateSectionBody(
 	if (name !== section.name) {
 		body.name = name;
 	}
-	const shareValue = parseCountText(model.shareValue);
-	if (
-		model.shareType !== section.shareType ||
-		(shareValue !== null && shareValue !== section.shareValue)
-	) {
-		body.shareType = model.shareType;
-		body.shareValue = shareValue ?? section.shareValue;
+	const isExpense = section.type === "expense";
+	const shareType = isExpense ? model.shareType : WHOLE_SHARE_TYPE;
+	const shareValue = isExpense
+		? (parseCountText(model.shareValue) ?? section.shareValue)
+		: WHOLE_SHARE_VALUE;
+	if (shareType !== section.shareType || shareValue !== section.shareValue) {
+		body.shareType = shareType;
+		body.shareValue = shareValue;
 	}
-	if (model.countsInTotal !== section.countsInTotal) {
-		body.countsInTotal = model.countsInTotal;
+	const countsInTotal = !model.alreadyCounted;
+	if (countsInTotal !== section.countsInTotal) {
+		body.countsInTotal = countsInTotal;
 	}
 	if (model.recurringByDefault !== section.recurringByDefault) {
 		body.recurringByDefault = model.recurringByDefault;
@@ -136,11 +135,7 @@ export function updateSectionBody(
 	if (description !== (section.description || null)) {
 		body.description = description;
 	}
-	const sortOrder = parseCountText(model.sortOrder);
-	if (sortOrder !== null && sortOrder !== section.sortOrder) {
-		body.sortOrder = sortOrder;
-	}
-	const defaultContactId = model.defaultContactId || null;
+	const defaultContactId = (isExpense && model.defaultContactId) || null;
 	if (defaultContactId !== section.defaultContactId) {
 		body.defaultContactId = defaultContactId;
 	}
