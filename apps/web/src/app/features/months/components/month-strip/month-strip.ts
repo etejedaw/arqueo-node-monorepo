@@ -19,21 +19,65 @@ import {
 	nextMonth,
 	shortMonthLabel
 } from "../../../../shared/utils/month-calendar";
-import { type StripMonth } from "./month-strip.model";
+import { type StepMonth, type StripMonth } from "./month-strip.model";
+
+const ARROW_CLASS =
+	"grid size-[40px] flex-none place-items-center rounded-full border border-line-hover bg-surface text-fg no-underline transition tap:size-[44px]";
+const ACTIVE_ARROW_CLASS = `${ARROW_CLASS} hover:bg-surface-hover hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand`;
+const INACTIVE_ARROW_CLASS = `${ARROW_CLASS} opacity-40`;
+
+function stepOf(period: Period | undefined, prefix: string): StepMonth | null {
+	return period
+		? {
+				path: monthPath(period),
+				accessibleName: `${prefix}: ${monthLabel(period)}`
+			}
+		: null;
+}
 
 @Component({
 	selector: "app-month-strip",
 	imports: [RouterLink],
 	template: `
-		<nav aria-label="Meses" class="-mx-[var(--page-pad-x)]">
+		<nav aria-label="Meses" class="flex min-w-0 items-center gap-1.5">
+			@if (previous(); as step) {
+				<a
+					[class]="activeArrowClass"
+					[routerLink]="step.path"
+					[attr.aria-label]="step.accessibleName"
+				>
+					<span aria-hidden="true" class="material-icons !text-lg"
+						>arrow_back</span
+					>
+				</a>
+			} @else {
+				<span aria-hidden="true" [class]="inactiveArrowClass">
+					<span class="material-icons !text-lg">arrow_back</span>
+				</span>
+			}
+			@if (following(); as step) {
+				<a
+					[class]="activeArrowClass"
+					[routerLink]="step.path"
+					[attr.aria-label]="step.accessibleName"
+				>
+					<span aria-hidden="true" class="material-icons !text-lg"
+						>arrow_forward</span
+					>
+				</a>
+			} @else {
+				<span aria-hidden="true" [class]="inactiveArrowClass">
+					<span class="material-icons !text-lg">arrow_forward</span>
+				</span>
+			}
 			<ul
-				class="m-0 flex list-none gap-0.5 overflow-x-auto px-[var(--page-pad-x)] py-2 [scrollbar-width:none] [mask-image:linear-gradient(90deg,transparent,#000_24px,#000_calc(100%-24px),transparent)]"
+				class="m-0 flex min-w-0 flex-1 list-none items-center gap-1 overflow-x-auto py-1 pr-6 pl-1 [scrollbar-width:none] [mask-image:linear-gradient(90deg,#000_calc(100%-24px),transparent)]"
 			>
 				@for (month of months(); track month.path) {
 					<li class="flex-none">
 						<a
 							#monthLink
-							class="flex min-h-[44px] min-w-16 flex-col items-center rounded-lg px-2.5 py-1.5 text-compact leading-tight text-fg-muted no-underline transition hover:bg-surface hover:text-fg aria-[current=page]:bg-brand-subtle aria-[current=page]:font-semibold aria-[current=page]:text-brand"
+							class="flex min-h-[36px] items-center gap-1 rounded-full border border-transparent px-3 text-compact whitespace-nowrap text-fg-secondary no-underline transition tap:min-h-[44px] hover:bg-surface hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-brand aria-[current=page]:border-line-hover aria-[current=page]:bg-surface aria-[current=page]:font-medium aria-[current=page]:text-fg"
 							[class.italic]="month.isProjection"
 							[routerLink]="month.path"
 							[attr.aria-current]="
@@ -42,14 +86,16 @@ import { type StripMonth } from "./month-strip.model";
 							[attr.aria-label]="month.accessibleName"
 						>
 							{{ month.short }}
-							<small class="text-caption">{{ month.year }}</small>
+							<span class="text-fg-muted tabular-nums">{{
+								month.year
+							}}</span>
 						</a>
 					</li>
 				}
 				<li class="flex-none">
 					<button
 						type="button"
-						class="flex min-h-[44px] min-w-16 items-center justify-center gap-1 rounded-lg border border-dashed border-line-hover px-2.5 text-compact text-fg-muted transition hover:border-brand hover:text-brand focus-visible:outline-2 focus-visible:outline-brand aria-busy:cursor-progress"
+						class="flex min-h-[36px] items-center gap-1 rounded-full border border-dashed border-line-hover px-3 text-compact whitespace-nowrap text-fg-secondary transition tap:min-h-[44px] hover:border-fg-muted hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-brand aria-busy:cursor-progress"
 						[attr.aria-label]="'Crear ' + nextLabel()"
 						[attr.aria-busy]="creating() || null"
 						(click)="onCreate()"
@@ -65,7 +111,7 @@ import { type StripMonth } from "./month-strip.model";
 			</ul>
 		</nav>
 	`,
-	host: { class: "block" },
+	host: { class: "block min-w-0" },
 	changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class MonthStrip {
@@ -78,8 +124,15 @@ export class MonthStrip {
 	private readonly links =
 		viewChildren<ElementRef<HTMLAnchorElement>>("monthLink");
 
+	protected readonly activeArrowClass = ACTIVE_ARROW_CLASS;
+	protected readonly inactiveArrowClass = INACTIVE_ARROW_CLASS;
+
+	private readonly sorted = computed(() =>
+		[...this.periods()].sort(compareMonths)
+	);
+
 	protected readonly months = computed(() =>
-		[...this.periods()].sort(compareMonths).map((period): StripMonth => {
+		this.sorted().map((period): StripMonth => {
 			const isProjection = compareMonths(period, this.today()) > 0;
 			const name = monthLabel(period);
 			return {
@@ -93,9 +146,26 @@ export class MonthStrip {
 		})
 	);
 
+	protected readonly previous = computed(() =>
+		stepOf(
+			this.sorted()
+				.filter(period => compareMonths(period, this.current()) < 0)
+				.at(-1),
+			"Mes anterior"
+		)
+	);
+
+	protected readonly following = computed(() =>
+		stepOf(
+			this.sorted().find(
+				period => compareMonths(period, this.current()) > 0
+			),
+			"Mes siguiente"
+		)
+	);
+
 	private readonly next = computed(() => {
-		const sorted = [...this.periods()].sort(compareMonths);
-		const last = sorted.at(-1);
+		const last = this.sorted().at(-1);
 		return last ? nextMonth(last) : this.today();
 	});
 

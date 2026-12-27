@@ -37,7 +37,7 @@ describe("MonthStrip", () => {
 	it("links every month in order and marks the one shown", async () => {
 		const { strip } = await renderStrip();
 
-		const links = strip.getAllByRole("link");
+		const links = within(strip.getByRole("list")).getAllByRole("link");
 		expect(links.map(link => link.getAttribute("href"))).toEqual([
 			"/months/2026/11",
 			"/months/2026/12",
@@ -49,6 +49,30 @@ describe("MonthStrip", () => {
 		expect(
 			strip.getByRole("link", { name: "Noviembre 2026" })
 		).not.toHaveAttribute("aria-current");
+	});
+
+	it("steps to the months before and after the one shown", async () => {
+		const { strip } = await renderStrip();
+
+		expect(
+			strip.getByRole("link", { name: "Mes anterior: Noviembre 2026" })
+		).toHaveAttribute("href", "/months/2026/11");
+		expect(
+			strip.getByRole("link", { name: "Mes siguiente: Enero 2027" })
+		).toHaveAttribute("href", "/months/2027/1");
+	});
+
+	it("drops the step when there is no month on that side", async () => {
+		const { strip } = await renderStrip({
+			periods: [{ id: "p-dec", year: 2026, month: 12 }]
+		});
+
+		expect(
+			strip.queryByRole("link", { name: /^Mes anterior/ })
+		).not.toBeInTheDocument();
+		expect(
+			strip.queryByRole("link", { name: /^Mes siguiente/ })
+		).not.toBeInTheDocument();
 	});
 
 	it("shows the months after today as a projection", async () => {
