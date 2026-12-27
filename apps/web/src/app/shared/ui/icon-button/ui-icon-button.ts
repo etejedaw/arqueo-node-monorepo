@@ -1,8 +1,9 @@
 import { ChangeDetectionStrategy, Component, input } from "@angular/core";
 import { NgpButton } from "ng-primitives/button";
 
-export type UiIconButtonSize = "md" | "lg";
+export type UiIconButtonSize = "md" | "lg" | "xl";
 export type UiIconButtonShape = "rounded" | "circle";
+export type UiIconButtonVariant = "ghost" | "outline" | "primary";
 
 @Component({
 	selector: "button[uiIconButton], a[uiIconButton]",
@@ -12,10 +13,12 @@ export type UiIconButtonShape = "rounded" | "circle";
 	host: {
 		class: "ui-icon-button",
 		"[attr.data-size]": "size()",
-		"[attr.data-shape]": "shape()"
+		"[attr.data-shape]": "shape()",
+		"[attr.data-variant]": "variant()"
 	}
 })
 export class UiIconButton {
 	readonly size = input<UiIconButtonSize>("md");
-	readonly shape = input<UiIconButtonShape>("rounded");
+	readonly shape = input<UiIconButtonShape>("circle");
+	readonly variant = input<UiIconButtonVariant>("ghost");
 }

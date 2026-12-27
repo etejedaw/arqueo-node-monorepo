@@ -27,7 +27,8 @@ export { UiFocusTrap } from "./focus-trap/ui-focus-trap";
 export { UiFieldError } from "./form-field/ui-field-error";
 export type {
 	UiIconButtonShape,
-	UiIconButtonSize
+	UiIconButtonSize,
+	UiIconButtonVariant
 } from "./icon-button/ui-icon-button";
 export { UiIconButton } from "./icon-button/ui-icon-button";
 export { UiInput } from "./input/ui-input";
