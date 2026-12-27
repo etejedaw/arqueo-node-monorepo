@@ -56,7 +56,16 @@ describe("summarizeContact", () => {
 	});
 
 	it.each([
-		["an income section", section({ type: "income" }), row()],
+		[
+			"an income section by its default contact",
+			section({ type: "income" }),
+			row()
+		],
+		[
+			"an income row without rest",
+			section({ type: "income" }),
+			row({ splitContactId: PRICI.id, myShare: 1_000 })
+		],
 		["a row without rest", section(), row({ myShare: 1_000 })],
 		[
 			"a section without contact",
@@ -65,6 +74,47 @@ describe("summarizeContact", () => {
 		]
 	])("shares nothing of %s", (_case, ofSection, ofRow) => {
 		expect(summarize([ofSection], [ofRow]).shared.lines).toEqual([]);
+	});
+
+	it.each([
+		["positive", 1_000, 600, -400],
+		["negative", -1_000, -600, 400]
+	])(
+		"owes the contact its part of a %s income row split with it",
+		(_case, amount, myShare, expected) => {
+			const shared = summarize(
+				[section({ type: "income", defaultContactId: null })],
+				[row({ amount, myShare, splitContactId: PRICI.id })]
+			);
+
+			expect(shared).toMatchObject({
+				shared: {
+					lines: [
+						{
+							transactionId: "arriendo",
+							sectionType: "income",
+							amount: expected,
+							items: []
+						}
+					],
+					subtotal: expected
+				},
+				total: expected
+			});
+		}
+	);
+
+	it("asks only for my share of an income row that the same contact owes and shares", () => {
+		expect(
+			summarize(
+				[section({ type: "income" })],
+				[row({ contactId: PRICI.id, splitContactId: PRICI.id })]
+			)
+		).toMatchObject({
+			shared: { lines: [], subtotal: 0 },
+			owed: { subtotal: 400 },
+			total: 400
+		});
 	});
 
 	it("counts a row of the contact by my share, in any section, and in both groups when it applies", () => {

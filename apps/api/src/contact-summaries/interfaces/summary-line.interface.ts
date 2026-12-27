@@ -5,6 +5,7 @@ export interface SummaryLine {
 	transactionId: string;
 	sectionId: string;
 	sectionName: string;
+	sectionType: "income" | "expense";
 	description: string;
 	amount: number;
 	installment: SummaryInstallment | null;

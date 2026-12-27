@@ -64,17 +64,19 @@ function isSharedWith(
 	row: SummaryRow,
 	section: SummarySection
 ): boolean {
-	return (
-		section.type === "expense" &&
-		(row.splitContactId ?? section.defaultContactId) === contactId &&
-		row.amount !== row.myShare
-	);
+	if (row.amount === row.myShare) return false;
+	if (section.type === "income")
+		return row.splitContactId === contactId && row.contactId !== contactId;
+
+	return (row.splitContactId ?? section.defaultContactId) === contactId;
 }
 
 function sharedLine(row: SummaryRow, section: SummarySection): SummaryLine {
+	const rest = BigInt(row.amount) - BigInt(row.myShare);
+
 	return {
 		...lineOf(row, section),
-		amount: toSafeNumber(BigInt(row.amount) - BigInt(row.myShare)),
+		amount: toSafeNumber(section.type === "income" ? -rest : rest),
 		items: []
 	};
 }
@@ -100,6 +102,7 @@ function lineOf(
 		transactionId: id,
 		sectionId: section.id,
 		sectionName: section.name,
+		sectionType: section.type,
 		description,
 		installment
 	};

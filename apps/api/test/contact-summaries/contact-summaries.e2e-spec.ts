@@ -89,6 +89,7 @@ describe("GET /api/v1/periods/:year/:month/contacts/:contactId/summary", () => {
 						transactionId: rent.id,
 						sectionId: home.id,
 						sectionName: "Hogar",
+						sectionType: "expense",
 						description: "Arriendo",
 						amount: 475_000,
 						installment: null,
@@ -103,6 +104,7 @@ describe("GET /api/v1/periods/:year/:month/contacts/:contactId/summary", () => {
 						transactionId: ripley.id,
 						sectionId: others.id,
 						sectionName: "Otros",
+						sectionType: "income",
 						description: "Ripley Prici",
 						amount: 210_000,
 						installment: { number: 3, total: 8 },
@@ -112,6 +114,7 @@ describe("GET /api/v1/periods/:year/:month/contacts/:contactId/summary", () => {
 						transactionId: debt.id,
 						sectionId: others.id,
 						sectionName: "Otros",
+						sectionType: "income",
 						description: "Deuda Prici",
 						amount: 35_000,
 						installment: null,
@@ -140,6 +143,61 @@ describe("GET /api/v1/periods/:year/:month/contacts/:contactId/summary", () => {
 			},
 			total: 810_000
 		});
+	});
+
+	it("subtracts the part of the contact of an income and ignores the defaults of its section", async () => {
+		const { authorization, periodId, contact } = await setup();
+		const work = await createSection(periodId, {
+			name: "Trabajo",
+			type: "income",
+			shareValue: 50,
+			defaultContactId: contact.id
+		});
+		await createTransaction(work.id, {
+			description: "Sueldo",
+			amount: 1_000_000
+		});
+		const freelance = await createTransaction(work.id, {
+			description: "Freelance",
+			amount: 400_000,
+			shareType: "percent",
+			shareValue: 60
+		});
+		await createSplit(freelance.id, contact.id);
+		const detailed = await createTransaction(work.id, {
+			description: "Ventas",
+			amount: 10_000
+		});
+		await createSplit(detailed.id, contact.id);
+		await createTransactionItem(detailed.id, {
+			amount: 10_000,
+			shareType: "fixed",
+			shareValue: 7_000
+		});
+
+		const response = await send(
+			"get",
+			summaryPath(contact.id),
+			authorization
+		);
+		const month = await send(
+			"get",
+			monthPath(MONTH, "/summary"),
+			authorization
+		);
+
+		expect(response.body).toMatchObject({
+			shared: {
+				lines: [
+					{ description: "Freelance", amount: -160_000 },
+					{ description: "Ventas", amount: -3_000, items: [] }
+				],
+				subtotal: -163_000
+			},
+			owed: { lines: [] },
+			total: -163_000
+		});
+		expect(month.body).toMatchObject({ income: 1_247_000 });
 	});
 
 	it("answers empty groups for a deactivated contact without lines", async () => {

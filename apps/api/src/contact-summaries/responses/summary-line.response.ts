@@ -7,6 +7,7 @@ export class SummaryLineResponse {
 	@Expose() readonly transactionId: string;
 	@Expose() readonly sectionId: string;
 	@Expose() readonly sectionName: string;
+	@Expose() readonly sectionType: "income" | "expense";
 	@Expose() readonly description: string;
 	@Expose() readonly amount: number;
 
