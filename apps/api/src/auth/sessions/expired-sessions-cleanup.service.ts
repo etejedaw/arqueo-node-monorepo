@@ -4,8 +4,7 @@ import { InjectRepository } from "@nestjs/typeorm";
 import { LessThan, Repository } from "typeorm";
 
 import { RefreshToken } from "./entities/refresh-token.entity";
-
-const EXPIRATION_SAFETY_MARGIN_MS = 60_000;
+import { EXPIRATION_SAFETY_MARGIN_MS } from "./sessions.constants";
 
 @Injectable()
 export class ExpiredSessionsCleanupService {

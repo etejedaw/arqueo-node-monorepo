@@ -17,12 +17,11 @@ import {
 import { IssuedRefreshToken } from "./interfaces/issued-refresh-token.interface";
 import { RotatedRefreshToken } from "./interfaces/rotated-refresh-token.interface";
 import { SessionOwner } from "./interfaces/session-owner.interface";
+import { SESSION_OWNER_ENTITY } from "./sessions.constants";
 import {
 	InvalidRefreshTokenError,
 	RefreshTokenAlreadyRotatedError
 } from "./sessions.errors";
-
-const SESSION_OWNER_ENTITY = "User";
 
 @Injectable()
 export class SessionsService {

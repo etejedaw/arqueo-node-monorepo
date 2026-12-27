@@ -9,8 +9,7 @@ import type { Response } from "express";
 import { DomainError } from "../common/errors/domain.error";
 import { createErrorsFilter } from "../common/filters/create-errors-filter";
 import { sendError } from "../common/filters/send-error";
-
-const MS_PER_SECOND = 1_000;
+import { MS_PER_SECOND } from "./auth.constants";
 
 export class InvalidCredentialsError extends DomainError {
 	readonly code = "INVALID_CREDENTIALS";
