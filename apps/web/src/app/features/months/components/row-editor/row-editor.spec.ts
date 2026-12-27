@@ -589,6 +589,27 @@ describe("RowEditor", () => {
 			).toHaveAttribute("aria-checked", "true");
 		});
 
+		it.each([
+			[
+				"everything",
+				"c-juan",
+				"c-prici",
+				/se le cobra el monto completo/
+			],
+			["only my part", "", "c-prici", /se le cobra solo tu parte/]
+		])(
+			"says that whoever owes the income is asked for %s",
+			async (_case, splitContactId, contactId, hint) => {
+				await renderEditor({
+					...freelance,
+					splitContactId: splitContactId || null,
+					contactId
+				});
+
+				expect(screen.getByText(hint)).toBeInTheDocument();
+			}
+		);
+
 		it("explains that nothing is owed when the same contact owes the income", async () => {
 			await renderEditor({ ...freelance, contactId: "c-juan" });
 

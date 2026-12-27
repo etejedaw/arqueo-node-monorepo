@@ -365,6 +365,16 @@ export class RowEditor {
 			: "Opcional. Si eliges a alguien, en su resumen del mes se anota que le debes su parte.";
 	});
 
+	protected readonly debtorOfIncomeHint = computed(() => {
+		const { contactId, splitContactId } = this.model();
+		if (!this.offersRestOwner() || !contactId) {
+			return "Elige a la persona que te lo tiene que pagar: se suma a lo que te debe en su resumen del mes.";
+		}
+		return splitContactId && splitContactId !== contactId
+			? "En su resumen del mes se le cobra el monto completo: la otra parte la entregas tú."
+			: "En su resumen del mes se le cobra solo tu parte.";
+	});
+
 	protected readonly incomePreview = computed(() => {
 		const row = this.row();
 		if (row && this.hasItems()) {

@@ -201,8 +201,7 @@
 				(valueChange)="chooseContact($event)"
 			/>
 			<p class="m-0 mt-1.5 text-xs text-fg-muted">
-				Elige a la persona que te lo tiene que pagar: lo que es tuyo se
-				suma a lo que te debe en su resumen del mes.
+				{{ debtorOfIncomeHint() }}
 			</p>
 		</div>
 		} @else {
