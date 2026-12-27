@@ -29,6 +29,7 @@ import corsConfig from "./common/config/cors.config";
 import databaseConfig from "./common/config/database.config";
 import webConfig from "./common/config/web.config";
 import { AllExceptionsFilter } from "./common/filters/all-exceptions.filter";
+import { ClientErrorLogMiddleware } from "./common/middleware/client-error-log.middleware";
 import { JsonContentTypeMiddleware } from "./common/middleware/json-content-type.middleware";
 import { RequestValidationPipe } from "./common/pipes/request-validation.pipe";
 import { GlobalThrottlerGuard } from "./common/throttling/global-throttler.guard";
@@ -88,6 +89,8 @@ import { UsersModule } from "./users/users.module";
 })
 export class AppModule implements NestModule {
 	configure(consumer: MiddlewareConsumer): void {
-		consumer.apply(JsonContentTypeMiddleware).forRoutes("*path");
+		consumer
+			.apply(ClientErrorLogMiddleware, JsonContentTypeMiddleware)
+			.forRoutes("*path");
 	}
 }
