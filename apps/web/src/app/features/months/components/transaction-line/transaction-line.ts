@@ -10,7 +10,7 @@ import { type Transaction } from "../../../../core/models";
 import { UiCheckbox } from "../../../../shared/ui";
 import { formatMoney } from "../../../../shared/utils/money";
 import { MoneyPipe } from "../../../../shared/utils/money.pipe";
-import { restLabel } from "../../contact-label";
+import { incomeRestLabel, restLabel } from "../../contact-label";
 import { type ContactNames } from "../../month-view.model";
 import { type LineChip } from "./transaction-line.model";
 
@@ -93,7 +93,8 @@ export class TransactionLine {
 	);
 
 	private readonly contactChips = computed(() => {
-		const { contactId, splitContactId, debtor } = this.row();
+		const { amount, myShare, contactId, splitContactId, debtor } =
+			this.row();
 		const names = this.contactNames();
 		const chips: LineChip[] = [];
 		if (contactId) {
@@ -104,21 +105,23 @@ export class TransactionLine {
 				spokenLabel: name ? `contacto ${name}` : undefined
 			});
 		}
-		if (splitContactId) {
+		if (splitContactId && (this.payable() || this.isShared())) {
 			chips.push({
 				key: "rest",
-				label: restLabel(names, splitContactId)
+				label: this.payable()
+					? restLabel(names, splitContactId)
+					: incomeRestLabel(names, splitContactId, amount - myShare)
 			});
 		}
 		if (debtor) {
-			const amount = formatMoney(debtor.amount);
+			const paidBack = formatMoney(debtor.amount);
 			const name = names.get(debtor.contactId);
 			chips.push({
 				key: "debtor",
 				label: name
-					? `${name} devuelve ${amount}`
-					: `Te devuelven ${amount}`,
-				spokenLabel: name ? `${name} devuelve ${amount}` : undefined
+					? `${name} devuelve ${paidBack}`
+					: `Te devuelven ${paidBack}`,
+				spokenLabel: name ? `${name} devuelve ${paidBack}` : undefined
 			});
 		}
 		return chips;

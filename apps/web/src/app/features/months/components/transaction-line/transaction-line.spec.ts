@@ -187,4 +187,46 @@ describe("TransactionLine", () => {
 		await user.click(checkbox);
 		expect(paidChange).not.toHaveBeenCalled();
 	});
+
+	it("says how much of an income is for the contact of its rest", async () => {
+		await renderLine(
+			rowFixture({
+				description: "Freelance",
+				amount: 400000,
+				myShare: 240000,
+				splitContactId: "c-ana"
+			}),
+			{ payable: false, contactNames: new Map([["c-ana", "Ana"]]) }
+		);
+
+		expect(screen.getByText("$160.000 para Ana")).toBeInTheDocument();
+		expect(
+			screen.getByRole("button", {
+				name: "Editar Freelance, $400.000, mía $240.000, $160.000 para Ana"
+			})
+		).toBeInTheDocument();
+	});
+
+	it("does not need the name to say that part of an income is for someone else", async () => {
+		await renderLine(
+			rowFixture({
+				amount: 400000,
+				myShare: 240000,
+				splitContactId: "c-ana"
+			}),
+			{ payable: false }
+		);
+
+		expect(
+			screen.getByText("$160.000 para otra persona")
+		).toBeInTheDocument();
+	});
+
+	it("leaves the contact of the rest out of an income without rest", async () => {
+		await renderLine(rowFixture({ splitContactId: "c-ana" }), {
+			payable: false
+		});
+
+		expect(screen.queryByText(/para otra persona/)).not.toBeInTheDocument();
+	});
 });
