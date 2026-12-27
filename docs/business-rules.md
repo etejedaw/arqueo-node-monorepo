@@ -82,7 +82,7 @@ Cómo lleva sus finanzas quien usa Arqueo. Son los hechos del negocio que el có
 ## Las cuentas con un contacto
 
 - **El resumen de un contacto dice cuánto le toca pagar este mes.** Por eso suma tres grupos: lo que se comparte con esa persona, la parte propia de las filas que debe y los ajustes. Incluye las secciones que no cuentan en el total del mes, porque la deuda existe igual. Se calcula al consultar y se rechaza si no puede mostrarse exacto, como el resumen del mes.
-- **De una entrada repartida, quien anota recibió todo el dinero y le debe su parte a la otra persona.** Por eso ese resto se descuenta de lo que esa persona debe, al revés que el de un gasto. Si ella misma es quien debe la entrada, no se descuenta: lo que se le cobra ya es solo la parte propia.
+- **De una entrada repartida, quien anota recibió todo el dinero y le debe su parte a la otra persona.** Por eso ese resto se descuenta de lo que esa persona debe, al revés que el de un gasto. Por lo mismo, a quien debe esa entrada se le cobra completa. Si es la misma persona, no se descuenta y se le cobra solo la parte propia; si el resto no es de nadie en particular, también, porque a cada uno se le paga por separado.
 - **No toda cuenta con alguien es un gasto o un ingreso**, como un saldo a favor que quedó del mes anterior. Por eso un ajuste es una línea con signo que solo existe en el resumen del contacto: no suma a los totales del mes ni se copia al siguiente. Los ajustes de un contacto desactivado se pueden corregir y borrar, pero no agregar.
 
 ## El resumen del mes
