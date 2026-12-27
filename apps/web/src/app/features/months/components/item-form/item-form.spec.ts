@@ -4,6 +4,7 @@ import { signal } from "@angular/core";
 import { render, screen, waitFor } from "@testing-library/angular";
 import userEvent from "@testing-library/user-event";
 
+import { provideAppLocale } from "../../../../core/locale/app-locale";
 import { type TransactionItem } from "../../../../core/models";
 import { ViewportService } from "../../../../core/services/viewport";
 import { ItemForm } from "./item-form";
@@ -19,7 +20,10 @@ const jumbo: TransactionItem = {
 };
 
 describe("ItemForm", () => {
-	async function renderForm(item: TransactionItem | null = null) {
+	async function renderForm(
+		item: TransactionItem | null = null,
+		income: { isIncome?: boolean; restOwnerName?: string } = {}
+	) {
 		const outputs = {
 			saved: vi.fn(),
 			removed: vi.fn(),
@@ -27,12 +31,13 @@ describe("ItemForm", () => {
 		};
 		await render(ItemForm, {
 			providers: [
+				provideAppLocale(),
 				{
 					provide: ViewportService,
 					useValue: { isMobile: signal(false) }
 				}
 			],
-			inputs: { item, defaultDate: "2026-12-08" },
+			inputs: { item, defaultDate: "2026-12-08", ...income },
 			on: outputs
 		});
 		return outputs;
@@ -115,5 +120,55 @@ describe("ItemForm", () => {
 
 		expect(removed).toHaveBeenCalledOnce();
 		expect(cancelled).toHaveBeenCalledOnce();
+	});
+
+	it("asks how much of an income item is mine only when part of it is someone else's", async () => {
+		const user = userEvent.setup();
+		const { saved } = await renderForm(null, {
+			isIncome: true,
+			restOwnerName: "Ana"
+		});
+
+		expect(
+			screen.queryByRole("radiogroup", { name: "Dividir el ítem" })
+		).not.toBeInTheDocument();
+		await user.type(screen.getByLabelText("Descripción del ítem"), "Logo");
+		await user.type(screen.getByLabelText("Monto del ítem"), "100000");
+		await user.click(
+			screen.getByRole("switch", {
+				name: "Parte de este ítem es de otra persona"
+			})
+		);
+		await user.click(screen.getByRole("button", { name: "Agregar ítem" }));
+		expect(screen.getByLabelText("¿Cuánto es tuyo?")).toHaveFocus();
+		await user.type(screen.getByLabelText("¿Cuánto es tuyo?"), "60");
+		expect(
+			screen.getByText("Te quedas con $60.000 · $40.000 son de Ana")
+		).toBeInTheDocument();
+		await user.keyboard("{Enter}");
+
+		expect(saved).toHaveBeenCalledExactlyOnceWith({
+			description: "Logo",
+			amount: 100000,
+			date: "2026-12-08",
+			shareType: "percent",
+			shareValue: 60
+		});
+	});
+
+	it("clears the split of an income item when it is turned off", async () => {
+		const user = userEvent.setup();
+		const { saved } = await renderForm(jumbo, { isIncome: true });
+
+		await user.click(
+			screen.getByRole("switch", {
+				name: "Parte de este ítem es de otra persona"
+			})
+		);
+		await user.click(screen.getByRole("button", { name: "Guardar ítem" }));
+
+		expect(saved).toHaveBeenCalledExactlyOnceWith(
+			expect.objectContaining({ shareType: null, shareValue: null })
+		);
 	});
 });

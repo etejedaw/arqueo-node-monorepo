@@ -43,7 +43,9 @@ import {
 	lacksLetterOrDigit
 } from "../../../../shared/utils/description-rules";
 import { shownError } from "../../../../shared/utils/field-error";
-import { shareBody, shareValueError } from "../../share-choice";
+import { incomeSplitText } from "../../contact-label";
+import { previewShare, shareBody, shareValueError } from "../../share-choice";
+import { IncomeShare } from "../income-share/income-share";
 import { type ItemFormModel, type ItemSplit } from "./item-form.model";
 
 const SPLIT_OPTIONS: readonly UiSegmentedOption<ItemSplit>[] = [
@@ -84,6 +86,7 @@ function modelFrom(
 	selector: "app-item-form",
 	imports: [
 		FormField,
+		IncomeShare,
 		UiButton,
 		UiDatePicker,
 		UiFieldError,
@@ -99,6 +102,8 @@ export class ItemForm {
 	readonly item = input<TransactionItem | null>(null);
 	readonly defaultDate = input.required<string>();
 	readonly busy = input(false);
+	readonly isIncome = input(false);
+	readonly restOwnerName = input<string | null>(null);
 	readonly saved = output<CreateTransactionItemBody>();
 	readonly removed = output<void>();
 	readonly cancelled = output<void>();
@@ -122,6 +127,7 @@ export class ItemForm {
 	private readonly datePicker = viewChild.required(UiDatePicker);
 	private readonly splitValueInput =
 		viewChild<ElementRef<HTMLInputElement>>("splitValueInput");
+	private readonly incomeShare = viewChild(IncomeShare);
 
 	protected readonly model = linkedSignal<ItemFormModel>(() =>
 		modelFrom(this.item(), this.defaultDate())
@@ -164,6 +170,24 @@ export class ItemForm {
 	protected readonly splitLabel = computed(() =>
 		this.model().split === "percent" ? "Mi porcentaje" : "Mi monto"
 	);
+
+	protected readonly shareType = computed(() =>
+		splitType(this.model().split)
+	);
+	protected readonly incomePreview = computed(() => {
+		const amount = parseAmountText(this.model().amount);
+		if (!amount) {
+			return null;
+		}
+		const myShare = previewShare(
+			amount,
+			this.shareType(),
+			this.model().splitValue
+		);
+		return myShare === null
+			? null
+			: incomeSplitText(amount, myShare, this.restOwnerName());
+	});
 
 	constructor() {
 		afterNextRender({
@@ -237,6 +261,7 @@ export class ItemForm {
 			this.datePicker().focus();
 		} else {
 			this.splitValueInput()?.nativeElement.focus();
+			this.incomeShare()?.focus();
 		}
 	}
 }

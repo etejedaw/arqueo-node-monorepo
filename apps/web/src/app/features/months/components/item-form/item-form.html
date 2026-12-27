@@ -70,6 +70,22 @@
 		</div>
 	</div>
 
+	@if (isIncome()) {
+	<div class="grid gap-2">
+		<app-income-share
+			label="Parte de este ítem es de otra persona"
+			[shareType]="shareType()"
+			[valueField]="itemForm.splitValue"
+			(shareTypeChange)="chooseSplit($event ?? 'none')"
+			(keydown.enter)="onEnter($event)"
+		/>
+		@if (shareType() !== null) {
+		<p class="m-0 text-compact text-fg-secondary" aria-live="polite">
+			{{ incomePreview() }}
+		</p>
+		}
+	</div>
+	} @else {
 	<div>
 		<span uiFieldLabel>Dividir</span>
 		<ui-segmented-control
@@ -104,6 +120,7 @@
 		</div>
 		}
 	</div>
+	}
 
 	<div class="flex flex-wrap items-center gap-2">
 		@if (isEditing()) { @if (confirmingRemove()) {
