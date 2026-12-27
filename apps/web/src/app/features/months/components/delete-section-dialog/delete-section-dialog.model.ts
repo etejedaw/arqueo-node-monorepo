@@ -4,6 +4,7 @@ export interface DeleteSectionData {
 	month: MonthRef;
 	section: Section;
 	rowCount: number;
+	total: number;
 }
 
 export interface DeleteSectionResult {

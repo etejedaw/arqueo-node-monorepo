@@ -12,6 +12,7 @@ import { ToastService } from "../../../../core/services/toast";
 import { apiErrorCode } from "../../../../core/utils/api-error";
 import { reportHttpFailure } from "../../../../core/utils/http-failure";
 import { UiButton, UiDialog } from "../../../../shared/ui";
+import { formatMoney } from "../../../../shared/utils/money";
 import { monthName } from "../../../../shared/utils/month-calendar";
 import { SectionsService } from "../../sections";
 import {
@@ -20,6 +21,7 @@ import {
 } from "./delete-section-dialog.model";
 
 const NOT_FOUND_STATUS = 404;
+const OTHER_MONTHS_KEPT = "Los otros meses no cambian.";
 const DELETE_FAILED_MESSAGE =
 	"No se pudo eliminar la sección. Inténtalo de nuevo.";
 
@@ -38,29 +40,23 @@ const DELETE_FAILED_MESSAGE =
 			(closed)="dismiss()"
 		>
 			<ng-container dialogFooter>
-				@if (hasRows()) {
-					<button uiButton type="button" (click)="dismiss()">
-						Entendido
-					</button>
-				} @else {
-					<button
-						uiButton
-						variant="ghost"
-						type="button"
-						(click)="dismiss()"
-					>
-						Cancelar
-					</button>
-					<button
-						uiButton
-						variant="danger"
-						type="button"
-						[attr.aria-busy]="isDeleting() || null"
-						(click)="confirm()"
-					>
-						{{ isDeleting() ? "Eliminando…" : "Eliminar sección" }}
-					</button>
-				}
+				<button
+					uiButton
+					variant="ghost"
+					type="button"
+					(click)="dismiss()"
+				>
+					Cancelar
+				</button>
+				<button
+					uiButton
+					variant="danger"
+					type="button"
+					[attr.aria-busy]="isDeleting() || null"
+					(click)="confirm()"
+				>
+					{{ confirmLabel() }}
+				</button>
 			</ng-container>
 		</ui-dialog>
 	`,
@@ -79,11 +75,29 @@ export class DeleteSectionDialog {
 	protected readonly isDeleting = signal(false);
 	protected readonly hasRows = signal(this.data.rowCount > 0);
 
-	protected readonly subheading = computed(() => {
-		if (this.hasRows()) {
-			return `Todavía tiene asientos en ${monthName(this.data.month)}. Hay que vaciarla primero: mueve sus asientos a otra sección o elimínalos, y después vuelve a eliminarla.`;
+	protected readonly confirmLabel = computed(() => {
+		if (this.isDeleting()) {
+			return "Eliminando…";
 		}
-		return `Se quita solo de ${monthName(this.data.month)} ${this.data.month.year}. Los otros meses la conservan y crearla de nuevo con el mismo nombre la reconecta con su historia.`;
+		return this.hasRows()
+			? "Eliminar sección y asientos"
+			: "Eliminar sección";
+	});
+
+	protected readonly subheading = computed(() => {
+		const { month, rowCount, total } = this.data;
+		const name = monthName(month);
+		if (!this.hasRows()) {
+			return `Se quita solo de ${name} ${month.year}. Los otros meses la conservan y crearla de nuevo con el mismo nombre la reconecta con su historia.`;
+		}
+		if (rowCount === 0) {
+			return `Ahora tiene asientos en ${name}, que se eliminarán también. ${OTHER_MONTHS_KEPT}`;
+		}
+		const rows =
+			rowCount === 1
+				? "Se eliminará también su asiento"
+				: `Se eliminarán también sus ${rowCount} asientos`;
+		return `${rows} de ${name}, por ${formatMoney(total)}. ${OTHER_MONTHS_KEPT}`;
 	});
 
 	protected confirm() {
@@ -91,23 +105,27 @@ export class DeleteSectionDialog {
 			return;
 		}
 		this.isDeleting.set(true);
-		this.sections.remove(this.data.month, this.data.section.id).subscribe({
-			next: () => this.dialogRef.close({ deleted: true }),
-			error: (error: unknown) => {
-				this.isDeleting.set(false);
-				if (apiErrorCode(error) === "SECTION_NOT_EMPTY") {
-					this.hasRows.set(true);
-					return;
+		this.sections
+			.remove(this.data.month, this.data.section.id, {
+				withTransactions: this.hasRows()
+			})
+			.subscribe({
+				next: () => this.dialogRef.close({ deleted: true }),
+				error: (error: unknown) => {
+					this.isDeleting.set(false);
+					if (apiErrorCode(error) === "SECTION_NOT_EMPTY") {
+						this.hasRows.set(true);
+						return;
+					}
+					reportHttpFailure(this.toast, error, DELETE_FAILED_MESSAGE);
+					if (
+						error instanceof HttpErrorResponse &&
+						error.status === NOT_FOUND_STATUS
+					) {
+						this.dialogRef.close({ deleted: true });
+					}
 				}
-				reportHttpFailure(this.toast, error, DELETE_FAILED_MESSAGE);
-				if (
-					error instanceof HttpErrorResponse &&
-					error.status === NOT_FOUND_STATUS
-				) {
-					this.dialogRef.close({ deleted: true });
-				}
-			}
-		});
+			});
 	}
 
 	protected dismiss() {

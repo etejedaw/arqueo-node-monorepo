@@ -36,7 +36,10 @@ import {
 	type DeleteSectionResult
 } from "../components/delete-section-dialog/delete-section-dialog.model";
 import { LedgerPage } from "../components/ledger-page/ledger-page";
-import { type LedgerSectionAction } from "../components/ledger-page/ledger-page.model";
+import {
+	type LedgerSectionAction,
+	type LedgerSectionMove
+} from "../components/ledger-page/ledger-page.model";
 import { MissingMonth } from "../components/missing-month/missing-month";
 import { MonthHero } from "../components/month-hero/month-hero";
 import { MonthSkeleton } from "../components/month-skeleton/month-skeleton";
@@ -200,10 +203,15 @@ export class MonthPage {
 				data: {
 					month: this.month(),
 					section: card.section,
-					rowCount: card.summary.rowCount
+					rowCount: card.summary.rowCount,
+					total: card.summary.total
 				}
 			})
 			.afterClosed.subscribe(result => this.reloadIf(result?.deleted));
+	}
+
+	protected onSectionMoved({ sectionId, toIndex }: LedgerSectionMove) {
+		this.data.moveSection(sectionId, toIndex);
 	}
 
 	protected retry() {

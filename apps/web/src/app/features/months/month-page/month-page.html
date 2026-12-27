@@ -28,7 +28,7 @@
 </div>
 
 <div
-	class="grid overflow-hidden rounded-page border border-line-hover bg-surface shadow-card max-sm:mb-24 lg:grid-cols-2"
+	class="grid overflow-hidden rounded-page border border-line-hover bg-surface shadow-card max-sm:mb-24 grid-cols-1 lg:grid-cols-2"
 >
 	<app-ledger-page
 		[class]="pageClass('income')"
@@ -38,6 +38,7 @@
 		(rowOpened)="openRow($event)"
 		(rowAdded)="openNewRow($event)"
 		(sectionAction)="onSectionAction($event)"
+		(sectionMoved)="onSectionMoved($event)"
 		(sectionAdded)="openNewSection($event)"
 	/>
 	<app-ledger-page
@@ -49,6 +50,7 @@
 		(rowOpened)="openRow($event)"
 		(rowAdded)="openNewRow($event)"
 		(sectionAction)="onSectionAction($event)"
+		(sectionMoved)="onSectionMoved($event)"
 		(sectionAdded)="openNewSection($event)"
 	/>
 </div>

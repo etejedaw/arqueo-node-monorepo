@@ -206,6 +206,7 @@ describe("Months interaction", () => {
 	let createdItems: unknown[];
 	let createdSections: unknown[];
 	let deletedSections: string[];
+	let savedOrders: string[][];
 	let createdPeriods: unknown[];
 
 	function newId(prefix: string) {
@@ -314,6 +315,16 @@ describe("Months interaction", () => {
 			month.sections.push(created);
 			return req.flush(created, { status: 201, statusText: "Created" });
 		}
+		if (method === "PUT" && id === "order") {
+			savedOrders.push(body.sectionIds);
+			month.sections = (body.sectionIds as string[]).map(
+				(sectionId, sortOrder) => ({
+					...month.sections.find(({ id }) => id === sectionId)!,
+					sortOrder
+				})
+			);
+			return req.flush(month.sections);
+		}
 		const target = month.sections.find(candidate => candidate.id === id);
 		if (!target) {
 			return failure(
@@ -328,7 +339,12 @@ describe("Months interaction", () => {
 			return req.flush(target);
 		}
 		if (method === "DELETE") {
-			if (month.rows.some(candidate => candidate.sectionId === id)) {
+			const withRows =
+				req.request.params.get("withTransactions") === "true";
+			if (
+				!withRows &&
+				month.rows.some(candidate => candidate.sectionId === id)
+			) {
 				return failure(
 					req,
 					409,
@@ -337,6 +353,9 @@ describe("Months interaction", () => {
 				);
 			}
 			deletedSections.push(target.name);
+			month.rows = month.rows.filter(
+				candidate => candidate.sectionId !== id
+			);
 			month.sections = month.sections.filter(
 				candidate => candidate.id !== id
 			);
@@ -569,6 +588,7 @@ describe("Months interaction", () => {
 		createdItems = [];
 		createdSections = [];
 		deletedSections = [];
+		savedOrders = [];
 		createdPeriods = [];
 		codes = [
 			{ code: "trabajo", name: "Trabajo" },
@@ -961,30 +981,6 @@ describe("Months interaction", () => {
 		expect(deletedSections).toEqual(["mascotas"]);
 	});
 
-	it("explains that a section with entries has to be emptied before deleting it", async () => {
-		const user = userEvent.setup();
-		await renderDecember();
-
-		await user.click(
-			screen.getByRole("button", { name: "Acciones de Personales" })
-		);
-		await user.click(
-			await screen.findByRole("menuitem", { name: "Eliminar sección" })
-		);
-
-		const confirm = dialog("Eliminar Personales");
-		expect(
-			confirm.getByText(/Hay que vaciarla primero/)
-		).toBeInTheDocument();
-		expect(
-			confirm.queryByRole("button", { name: "Eliminar sección" })
-		).not.toBeInTheDocument();
-		await user.click(confirm.getByRole("button", { name: "Entendido" }));
-		await waitFor(() =>
-			expect(screen.queryByRole("dialog")).not.toBeInTheDocument()
-		);
-	});
-
 	it("creates a month that does not exist yet and shows it", async () => {
 		const user = userEvent.setup();
 		await renderMonths("/months/2027/2");
@@ -1032,5 +1028,122 @@ describe("Months interaction", () => {
 			expect(TestBed.inject(Router).url).toBe("/months/2027/2")
 		);
 		expect(createdPeriods).toEqual([{ year: 2027, month: 2 }]);
+	});
+
+	describe("ordering and deleting sections", () => {
+		const ORDER_URL = `${BASE}/periods/2026/12/sections/order`;
+
+		function expenseSections() {
+			return within(screen.getByRole("region", { name: "Salidas" }))
+				.getAllByRole("article")
+				.map(article =>
+					within(article).getByRole("heading").textContent.trim()
+				);
+		}
+
+		async function chooseAction(name: string, action: string) {
+			const user = userEvent.setup();
+			await user.click(
+				screen.getByRole("button", { name: `Acciones de ${name}` })
+			);
+			await user.click(
+				await screen.findByRole("menuitem", { name: action })
+			);
+		}
+
+		it("moves a section at once, saves the order of both pages and keeps the focus", async () => {
+			await renderDecember();
+
+			await chooseAction("Personales", "Subir");
+
+			await waitFor(() =>
+				expect(expenseSections()).toEqual(["Personales", "Hogar"])
+			);
+			expect(savedOrders).toEqual([]);
+			await waitFor(() =>
+				expect(
+					screen.getByRole("button", {
+						name: "Acciones de Personales"
+					})
+				).toHaveFocus()
+			);
+			await untilVisible(() =>
+				expect(savedOrders).toEqual([
+					["s-work", "s-personal", "s-home"]
+				])
+			);
+			expect(expenseSections()).toEqual(["Personales", "Hogar"]);
+		});
+
+		it("saves a move made while another one is being saved, after it", async () => {
+			const user = userEvent.setup();
+			await renderDecember();
+			const handle = () =>
+				screen.getByRole("button", { name: "Mover Personales" });
+
+			handle().focus();
+			await user.keyboard("{ArrowUp}");
+			await waitFor(() =>
+				expect(expenseSections()).toEqual(["Personales", "Hogar"])
+			);
+			expect(handle()).toHaveFocus();
+			await user.keyboard("{ArrowDown}");
+			await waitFor(() =>
+				expect(expenseSections()).toEqual(["Hogar", "Personales"])
+			);
+			expect(httpTesting.match(ORDER_URL).map(answer)).toHaveLength(1);
+
+			await untilVisible(() =>
+				expect(savedOrders).toEqual([
+					["s-work", "s-personal", "s-home"],
+					["s-work", "s-home", "s-personal"]
+				])
+			);
+			expect(expenseSections()).toEqual(["Hogar", "Personales"]);
+		});
+
+		it("puts the section back and says so when the order cannot be saved", async () => {
+			await renderDecember();
+
+			await chooseAction("Personales", "Subir");
+			await waitFor(() =>
+				expect(expenseSections()).toEqual(["Personales", "Hogar"])
+			);
+			httpTesting
+				.expectOne(ORDER_URL)
+				.flush(null, { status: 500, statusText: "Error" });
+
+			await waitFor(() =>
+				expect(expenseSections()).toEqual(["Hogar", "Personales"])
+			);
+			expect(
+				await screen.findByText(
+					"No se pudo guardar el orden de las secciones. Inténtalo de nuevo."
+				)
+			).toBeInTheDocument();
+		});
+
+		it("deletes a section with its entries after warning how many and how much", async () => {
+			const user = userEvent.setup();
+			await renderDecember();
+
+			await chooseAction("Hogar", "Eliminar sección");
+			const confirm = dialog("Eliminar Hogar");
+			expect(
+				confirm.getByText(
+					"Se eliminarán también sus 3 asientos de diciembre, por $773.040. Los otros meses no cambian."
+				)
+			).toBeInTheDocument();
+			await user.click(
+				confirm.getByRole("button", {
+					name: "Eliminar sección y asientos"
+				})
+			);
+
+			await untilVisible(() =>
+				expect(expenseSections()).toEqual(["Personales"])
+			);
+			expect(deletedSections).toEqual(["Hogar"]);
+		});
 	});
 });
