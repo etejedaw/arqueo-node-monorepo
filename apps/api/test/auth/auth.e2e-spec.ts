@@ -33,6 +33,13 @@ const MAX_BCRYPT_BYTES = 72;
 const MAX_EMAIL_LOCAL_PART_LENGTH = 64;
 const OVERSIZED_BODY_PASSWORD_LENGTH = 200_000;
 const PARALLEL_LOGINS = 6;
+const MAX_FAILED_ATTEMPTS_PER_EMAIL_AND_IP = 3;
+const LOCK_DURATION_SECONDS = 3_600;
+const TOO_MANY_REQUESTS_BODY = {
+	statusCode: 429,
+	code: "TOO_MANY_REQUESTS",
+	message: "Too many attempts. Wait a moment and try again"
+};
 const ISSUED_BEFORE_THE_CHANGE_MS = 60_000;
 const INVALID_EMAILS = [
 	"",
@@ -362,6 +369,141 @@ describe("POST /v1/auth/login", () => {
 		});
 	});
 
+	describe("lockout by failed attempts", () => {
+		it("answers 429 with Retry-After for the rest of the hour to the right password after three wrong ones", async () => {
+			await createAda();
+			const failures = await failLogin(
+				ADA_EMAIL,
+				MAX_FAILED_ATTEMPTS_PER_EMAIL_AND_IP
+			);
+
+			const response = await loginRequest({
+				email: ADA_EMAIL,
+				password: DEFAULT_PASSWORD
+			});
+
+			expect(failures.map(({ status }) => status)).toEqual([
+				401, 401, 401
+			]);
+			expect(response.status).toBe(429);
+			expect(response.body).toEqual(TOO_MANY_REQUESTS_BODY);
+			expect(Number(response.headers["retry-after"])).toBeGreaterThan(
+				LOCK_DURATION_SECONDS - 60
+			);
+			expect(Number(response.headers["retry-after"])).toBeLessThanOrEqual(
+				LOCK_DURATION_SECONDS
+			);
+		});
+
+		it("lets the right password in after two wrong ones", async () => {
+			await createAda();
+			await failLogin(
+				ADA_EMAIL,
+				MAX_FAILED_ATTEMPTS_PER_EMAIL_AND_IP - 1
+			);
+
+			const response = await loginRequest({
+				email: ADA_EMAIL,
+				password: DEFAULT_PASSWORD
+			});
+
+			expect(response.status).toBe(200);
+		});
+
+		it("locks an email without an account the same way as one with an account", async () => {
+			await createAda();
+			await failLogin(ADA_EMAIL, MAX_FAILED_ATTEMPTS_PER_EMAIL_AND_IP);
+			await failLogin(
+				"nobody@arqueo.local",
+				MAX_FAILED_ATTEMPTS_PER_EMAIL_AND_IP
+			);
+
+			const existing = await loginRequest({
+				email: ADA_EMAIL,
+				password: DEFAULT_PASSWORD
+			});
+			const unknown = await loginRequest({
+				email: "nobody@arqueo.local",
+				password: DEFAULT_PASSWORD
+			});
+
+			expect(unknown.status).toBe(429);
+			expect(unknown.body).toEqual(existing.body);
+			expect(keysOf(unknown.headers)).toContain("retry-after");
+		});
+
+		it("counts the email after trimming and lowercasing it", async () => {
+			await createAda();
+			await failLogin("  ADA@Arqueo.Local ", 1);
+			await failLogin("Ada@arqueo.local", 1);
+			await failLogin(ADA_EMAIL, 1);
+
+			const response = await loginRequest({
+				email: ADA_EMAIL,
+				password: DEFAULT_PASSWORD
+			});
+
+			expect(response.status).toBe(429);
+		});
+
+		it("starts counting again after a correct login", async () => {
+			await createAda();
+			await failLogin(
+				ADA_EMAIL,
+				MAX_FAILED_ATTEMPTS_PER_EMAIL_AND_IP - 1
+			);
+			const loggedIn = await loginRequest({
+				email: ADA_EMAIL,
+				password: DEFAULT_PASSWORD
+			});
+
+			const failures = await failLogin(
+				ADA_EMAIL,
+				MAX_FAILED_ATTEMPTS_PER_EMAIL_AND_IP - 1
+			);
+			const again = await loginRequest({
+				email: ADA_EMAIL,
+				password: DEFAULT_PASSWORD
+			});
+
+			expect(loggedIn.status).toBe(200);
+			expect(failures.map(({ status }) => status)).toEqual([401, 401]);
+			expect(again.status).toBe(200);
+		});
+
+		it("does not lock another email from the same client", async () => {
+			await createAda();
+			const grace = await createUserWithPassword(DEFAULT_PASSWORD, {
+				email: "grace@arqueo.local"
+			});
+			await failLogin(ADA_EMAIL, MAX_FAILED_ATTEMPTS_PER_EMAIL_AND_IP);
+
+			const response = await loginRequest({
+				email: grace.email,
+				password: DEFAULT_PASSWORD
+			});
+
+			expect(response.status).toBe(200);
+		});
+
+		it("does not count a body that fails validation", async () => {
+			await createAda();
+			for (
+				let attempt = 0;
+				attempt < MAX_FAILED_ATTEMPTS_PER_EMAIL_AND_IP;
+				attempt++
+			)
+				await loginRequest({ email: ADA_EMAIL, password: "" });
+
+			const response = await loginRequest({
+				email: ADA_EMAIL,
+				password: DEFAULT_PASSWORD
+			});
+
+			expect(response.status).toBe(200);
+		});
+	});
+
 	describe("invalid body", () => {
 		it("answers 422 when email and password are both missing", async () => {
 			const response = await loginRequest({});
@@ -470,7 +612,7 @@ describe("POST /v1/auth/login", () => {
 
 describe("POST /v1/auth/login with unexpected input", () => {
 	describe("double clicks and repeated logins", () => {
-		it("answers 200 to several logins of the same user in parallel", async () => {
+		it("answers 200 to as many parallel logins of the same user as the attempt limit and 429 to those that find every attempt taken", async () => {
 			await createAda();
 
 			const responses = await Promise.all(
@@ -481,11 +623,46 @@ describe("POST /v1/auth/login with unexpected input", () => {
 					})
 				)
 			);
+			const succeeded = responses.filter(({ status }) => status === 200);
 
-			for (const response of responses) {
-				expect(response.status).toBe(200);
+			expect(succeeded.length).toBeGreaterThanOrEqual(
+				MAX_FAILED_ATTEMPTS_PER_EMAIL_AND_IP
+			);
+			for (const response of succeeded)
 				expect(keysOf(response.body)).toEqual(["accessToken"]);
+			for (const response of responses.filter(
+				({ status }) => status !== 200
+			)) {
+				expect(response.status).toBe(429);
+				expect(response.body).toEqual(TOO_MANY_REQUESTS_BODY);
 			}
+		});
+
+		it("verifies no more wrong passwords than the attempt limit when they arrive in a burst", async () => {
+			await createAda();
+
+			const responses = await Promise.all(
+				Array.from({ length: PARALLEL_LOGINS }, () =>
+					loginRequest({
+						email: ADA_EMAIL,
+						password: "wrong-password"
+					})
+				)
+			);
+			const afterBurst = await loginRequest({
+				email: ADA_EMAIL,
+				password: DEFAULT_PASSWORD
+			});
+
+			expect(
+				responses.filter(({ status }) => status === 401)
+			).toHaveLength(MAX_FAILED_ATTEMPTS_PER_EMAIL_AND_IP);
+			expect(
+				responses.filter(({ status }) => status === 429)
+			).toHaveLength(
+				PARALLEL_LOGINS - MAX_FAILED_ATTEMPTS_PER_EMAIL_AND_IP
+			);
+			expect(afterBurst.status).toBe(429);
 		});
 
 		it("answers 200 to the same login sent twice in a row", async () => {
@@ -1623,6 +1800,16 @@ describe("permissions guard", () => {
 		expectError(response, 401, "UNAUTHORIZED");
 	});
 });
+
+async function failLogin(email: string, times: number): Promise<Response[]> {
+	const responses: Response[] = [];
+	for (let attempt = 0; attempt < times; attempt++)
+		responses.push(
+			await loginRequest({ email, password: "wrong-password" })
+		);
+
+	return responses;
+}
 
 async function resetPasswordAsAdmin(userId: string): Promise<string> {
 	const admin = await createUserWithSession({ isAdmin: true });

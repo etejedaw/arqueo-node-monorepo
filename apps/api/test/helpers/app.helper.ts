@@ -9,6 +9,7 @@ import { DataSource } from "typeorm";
 
 import { AppModule } from "../../src/app.module";
 import { configureApp } from "../../src/app.setup";
+import { LockoutsService } from "../../src/auth/lockouts/lockouts.service";
 import { truncateAllTables } from "./database.helper";
 
 const LOCALHOST = "127.0.0.1";
@@ -55,12 +56,17 @@ export function useTestApp(options: TestAppOptions = {}): void {
 
 	beforeEach(async () => {
 		await truncateAllTables(testApp().get(DataSource));
+		forgetLoginAttempts();
 	});
 
 	afterAll(async () => {
 		await currentApp?.close();
 		currentApp = undefined;
 	});
+}
+
+function forgetLoginAttempts(): void {
+	Object.assign(testApp().get(LockoutsService), new LockoutsService());
 }
 
 export function testApp(): INestApplication<App> {
