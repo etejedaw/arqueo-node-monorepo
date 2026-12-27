@@ -15,6 +15,7 @@ import { TransactionDebtorsService } from "../../src/transactions/transaction-de
 import {
 	InstallmentAlreadySetError,
 	InvalidDebtorError,
+	InvalidPaidError,
 	InvalidShareError,
 	TransactionAlreadyInSeriesError,
 	TransactionAmountFromItemsError,
@@ -84,6 +85,8 @@ const SECTION: TransactionSection = {
 	shareValue: 50,
 	recurringByDefault: false
 };
+
+const INCOME_SECTION: TransactionSection = { ...SECTION, type: "income" };
 
 function buildTransaction(overrides: Partial<Transaction> = {}): Transaction {
 	return Object.assign(new Transaction(), {
@@ -589,6 +592,15 @@ describe("TransactionsService", () => {
 			});
 		});
 
+		it("rejects an income created as paid", async () => {
+			manager.findOne.mockResolvedValue(INCOME_SECTION);
+
+			await expect(
+				service.create(PERIOD, { ...input, paid: true })
+			).rejects.toBeInstanceOf(InvalidPaidError);
+			expect(manager.save).not.toHaveBeenCalled();
+		});
+
 		it("lets the sections service answer when the section is not in that month", async () => {
 			const notFound = givenSectionMissing();
 
@@ -829,6 +841,46 @@ describe("TransactionsService", () => {
 			expect(savedTransaction()).toMatchObject({
 				paid: true,
 				paidAt: NOW
+			});
+		});
+
+		it("rejects marking an income as paid", async () => {
+			givenLocked();
+			manager.findOneOrFail.mockResolvedValue(INCOME_SECTION);
+
+			await expect(
+				service.update(PERIOD, TRANSACTION_ID, { paid: true })
+			).rejects.toBeInstanceOf(InvalidPaidError);
+			expect(manager.save).not.toHaveBeenCalled();
+		});
+
+		it("clears the payment of a paid row moved to an income section", async () => {
+			givenLocked({ paid: true, paidAt: PAID_AT });
+			givenStored({ sectionId: OTHER_SECTION_ID });
+			manager.findOneOrFail.mockResolvedValue(INCOME_SECTION);
+
+			await service.update(PERIOD, TRANSACTION_ID, {
+				sectionId: OTHER_SECTION_ID
+			});
+
+			expect(savedTransaction()).toMatchObject({
+				sectionId: OTHER_SECTION_ID,
+				paid: false,
+				paidAt: null
+			});
+		});
+
+		it("keeps the payment of a paid row moved to another expense section", async () => {
+			givenLocked({ paid: true, paidAt: PAID_AT });
+			givenStored({ sectionId: OTHER_SECTION_ID });
+
+			await service.update(PERIOD, TRANSACTION_ID, {
+				sectionId: OTHER_SECTION_ID
+			});
+
+			expect(savedTransaction()).toMatchObject({
+				paid: true,
+				paidAt: PAID_AT
 			});
 		});
 

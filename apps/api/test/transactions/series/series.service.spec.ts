@@ -8,6 +8,7 @@ import { SeriesDebtorChangedError } from "../../../src/transactions/series/serie
 import { SeriesService } from "../../../src/transactions/series/series.service";
 import { SplitsService } from "../../../src/transactions/splits/splits.service";
 
+const PAID_AT = new Date("2026-08-20T15:30:00.000Z");
 const USER_ID = "3f1c2a9e-6b1d-4c3e-9a7f-2d5e8b0c4a11";
 const SEPTEMBER = {
 	id: "7a1d5c2e-0b3f-4e8a-9c64-1f2d3e4a5b6c",
@@ -840,6 +841,45 @@ describe("SeriesService", () => {
 				[NOVEMBER_HOGAR, "Arriendo"]
 			]);
 		});
+
+		it.each([
+			{ type: "income", paid: false, paidAt: null },
+			{ type: "expense", paid: true, paidAt: PAID_AT }
+		])(
+			"leaves paid as $paid in a paid row moved to an $type section",
+			async ({ type, paid, paidAt }) => {
+				const row = buildRow({
+					id: "b1",
+					sectionId: OCTOBER_HOGAR,
+					paid: true,
+					paidAt: PAID_AT
+				});
+				givenQueries([
+					{ id: "b1", periodId: OCTOBER.id, year: 2026, month: 10 }
+				]);
+				manager.find.mockResolvedValue([
+					{
+						id: "otra-octubre",
+						periodId: OCTOBER.id,
+						code: "otra",
+						type
+					}
+				]);
+
+				await service.applyToFollowing(
+					manager as never,
+					[row],
+					{},
+					"otra"
+				);
+
+				expect(row).toMatchObject({
+					sectionId: "otra-octubre",
+					paid,
+					paidAt
+				});
+			}
+		);
 
 		it("replaces the split of the changed rows when it changes", async () => {
 			const rows = [buildRow(octoberRow), buildRow(novemberRow)];

@@ -5,10 +5,12 @@ import { DomainError } from "../../src/common/errors/domain.error";
 import {
 	InstallmentAlreadySetError,
 	InvalidDebtorError,
+	InvalidPaidError,
 	InvalidShareError,
 	TransactionAlreadyInSeriesError,
 	TransactionAmountFromItemsError,
 	TransactionAmountOutOfRangeError,
+	TransactionHasOwnAmountError,
 	TransactionItemNotFoundError,
 	TransactionNotFoundError,
 	TransactionSeriesChangedError,
@@ -39,6 +41,12 @@ describe("transactions errors", () => {
 			code: "TRANSACTION_AMOUNT_FROM_ITEMS",
 			message:
 				"The amount of a transaction with items is the sum of its items"
+		},
+		{
+			error: new TransactionHasOwnAmountError(TRANSACTION_ID),
+			statusCode: 409,
+			code: "TRANSACTION_HAS_OWN_AMOUNT",
+			message: "A transaction with its own amount cannot have items"
 		},
 		{
 			error: new TransactionAmountOutOfRangeError(TRANSACTION_ID),
@@ -128,6 +136,23 @@ describe("transactions errors", () => {
 		});
 	});
 
+	it("answers a paid income as a validation error on its field", () => {
+		const { status, json } = catchWith(
+			new TransactionsErrorsFilter(),
+			new InvalidPaidError()
+		);
+
+		expect(status).toHaveBeenCalledWith(422);
+		expect(json).toHaveBeenCalledWith({
+			statusCode: 422,
+			code: "VALIDATION_FAILED",
+			message: "Check the data you entered",
+			details: [
+				{ field: "paid", messages: ["Can only be set on an expense"] }
+			]
+		});
+	});
+
 	it("catches exactly the errors of the transactions module", () => {
 		expect(
 			Reflect.getMetadata(
@@ -138,10 +163,12 @@ describe("transactions errors", () => {
 			TransactionNotFoundError,
 			TransactionItemNotFoundError,
 			TransactionAmountFromItemsError,
+			TransactionHasOwnAmountError,
 			TransactionAmountOutOfRangeError,
 			TransactionShareOutOfRangeError,
 			InvalidShareError,
 			InvalidDebtorError,
+			InvalidPaidError,
 			InstallmentAlreadySetError,
 			TransactionAlreadyInSeriesError
 		]);

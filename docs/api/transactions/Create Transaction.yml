@@ -1,149 +1,150 @@
 info:
-  name: Create Transaction
-  type: http
-  seq: 2
+    name: Create Transaction
+    type: http
+    seq: 2
 
 http:
-  method: POST
-  url: "{{BASE_URL}}/periods/{{YEAR}}/{{MONTH}}/transactions?scope=this"
-  params:
-    - name: scope
-      value: this
-      type: query
-  body:
-    type: json
-    data: |-
-      {
-        "sectionId": "{{SECTION_ID}}",
-        "description": "Arriendo",
-        "amount": 950000,
-        "shareType": "percent",
-        "shareValue": 50,
-        "paid": false,
-        "notes": "Depto de Providencia",
-        "sortOrder": 0,
-        "recurring": true
-      }
-  auth: inherit
+    method: POST
+    url: "{{BASE_URL}}/periods/{{YEAR}}/{{MONTH}}/transactions?scope=this"
+    params:
+        - name: scope
+          value: this
+          type: query
+    body:
+        type: json
+        data: |-
+            {
+              "sectionId": "{{SECTION_ID}}",
+              "description": "Arriendo",
+              "amount": 950000,
+              "shareType": "percent",
+              "shareValue": 50,
+              "paid": false,
+              "notes": "Depto de Providencia",
+              "sortOrder": 0,
+              "recurring": true
+            }
+    auth: inherit
 
 runtime:
-  scripts:
-    - type: after-response
-      code: |-
-        bru.setVar("TRANSACTION_ID", res.body.id)
+    scripts:
+        - type: after-response
+          code: |-
+              bru.setVar("TRANSACTION_ID", res.body.id)
 
 settings:
-  encodeUrl: true
-  timeout: 0
-  followRedirects: true
-  maxRedirects: 5
-  forwardAuthorizationHeader: true
+    encodeUrl: true
+    timeout: 0
+    followRedirects: true
+    maxRedirects: 5
+    forwardAuthorizationHeader: true
 
 docs: |-
-  # Create Transaction
+    # Create Transaction
 
-  Crea una fila en un mes, dentro de una de sus secciones. Una fila nace sin ítems: se le agregan con `Create Transaction Item`.
+    Crea una fila en un mes, dentro de una de sus secciones. Una fila nace sin ítems: si su `amount` es 0, se le agregan con `Create Transaction Item`.
 
-  Con `recurring: true` la fila nace en una serie recurrente nueva, y con `installment` en una serie de cuotas nueva. Si no viene `recurring`, la fila toma el `recurringByDefault` de su sección: en una sección que lo tiene en `true`, nace recurrente. Con `scope=following` la fila se crea también en cada mes siguiente que ya existe, en la sección con el mismo código, sin pagar y sin ítems; en una cuota, con el número que le toca por la distancia en meses, hasta el total. En cada uno de esos meses la fila va al final de su sección, sea cual sea el `sortOrder` de la fila creada.
+    Con `recurring: true` la fila nace en una serie recurrente nueva, y con `installment` en una serie de cuotas nueva. Si no viene `recurring`, la fila toma el `recurringByDefault` de su sección: en una sección que lo tiene en `true`, nace recurrente. Con `scope=following` la fila se crea también en cada mes siguiente que ya existe, en la sección con el mismo código, sin pagar y sin ítems; en una cuota, con el número que le toca por la distancia en meses, hasta el total. En cada uno de esos meses la fila va al final de su sección, sea cual sea el `sortOrder` de la fila creada.
 
-  **Auth:** Bearer token
+    **Auth:** Bearer token
 
-  El token lo hereda de la carpeta, que usa la variable `{{TOKEN}}` que guarda `Login` en su script `after-response`: hay que loguearse antes.
+    El token lo hereda de la carpeta, que usa la variable `{{TOKEN}}` que guarda `Login` en su script `after-response`: hay que loguearse antes.
 
-  Lleva `@Auth("transactions:create")`: `JwtAuthGuard` exige sesión y después `PermissionsGuard` exige el permiso `transactions:create`. El rol `user` y el rol `admin` lo tienen, a través de `transactions:manage`.
+    Lleva `@Auth("transactions:create")`: `JwtAuthGuard` exige sesión y después `PermissionsGuard` exige el permiso `transactions:create`. El rol `user` y el rol `admin` lo tienen, a través de `transactions:manage`.
 
-  ## Path params
-  - `year` (int) — año del mes, de 2000 a 2100. En la colección es `{{YEAR}}`, que setea `Create Period`.
-  - `month` (int) — mes, de 1 a 12. En la colección es `{{MONTH}}`, que setea `Create Period`.
+    ## Path params
+    - `year` (int) — año del mes, de 2000 a 2100. En la colección es `{{YEAR}}`, que setea `Create Period`.
+    - `month` (int) — mes, de 1 a 12. En la colección es `{{MONTH}}`, que setea `Create Period`.
 
-  ## Query
-  - `scope` (`this` | `following`, opcional, por defecto `this`) — en una fila de una serie, si el cambio es solo de este mes o también de los meses siguientes del usuario que ya existen. En una fila sin serie no cambia nada. En la colección va `this`.
+    ## Query
+    - `scope` (`this` | `following`, opcional, por defecto `this`) — en una fila de una serie, si el cambio es solo de este mes o también de los meses siguientes del usuario que ya existen. En una fila sin serie no cambia nada. En la colección va `this`.
 
-  ## Request body
-  ```json
-  {
-    "sectionId": "{{SECTION_ID}}",
-    "description": "Arriendo",
-    "amount": 950000,
-    "shareType": "percent",
-    "shareValue": 50,
-    "paid": false,
-    "notes": "Depto de Providencia",
-    "sortOrder": 0,
-    "recurring": true
-  }
-  ```
-
-  - `sectionId` (uuid, obligatorio) — sección de ese mes. En la colección es `{{SECTION_ID}}`, que setea `Create Section`.
-  - `description` (string, obligatorio) — con trim, no vacío, con al menos una letra o número, máximo 200 caracteres.
-  - `amount` (int con signo, obligatorio) — entre `-Number.MAX_SAFE_INTEGER` y `Number.MAX_SAFE_INTEGER`.
-  - `shareType` (`percent` | `fixed` | `null`, opcional) — `null` usa la parte de la sección en una de egreso; en una de ingreso la fila cuenta completa.
-  - `shareValue` (int de 0 a `Number.MAX_SAFE_INTEGER` | `null`, opcional) — `null` junto con `shareType`; con `percent` va de 0 a 100.
-  - `paid` (boolean, opcional, por defecto `false`) — con `true` el servidor guarda en `paidAt` el momento de la creación.
-  - `notes` (string | `null`, opcional) — con trim, máximo 2000 caracteres.
-  - `sortOrder` (int de 0 a 2147483647, opcional). Si no viene, la fila va al final de su sección en ese mes: el `sortOrder` más alto de sus filas más 1, o 0 si la sección está vacía, sin pasar de 2147483647.
-  - `recurring` (boolean, opcional) — con `true` la fila nace en una serie recurrente nueva y con `false` sin serie, aunque la sección sea recurrente por defecto. Si no viene, vale el `recurringByDefault` de la sección (ver `Create Section`). `recurring: true` no se combina con `installment`; si llega `installment` sin `recurring`, la cuota manda sobre el default de la sección.
-  - `installment` (`{ number, total }`, opcional) — la fila nace en una serie de cuotas nueva con ese total, como la cuota `number`. Ambos enteros, `1 ≤ number ≤ total ≤ 2147483647`, sin otras claves; se puede partir en una cuota intermedia (`{ "number": 7, "total": 8 }`). Si `number` es el total, la serie nace cerrada.
-  - `paidAt`, `seriesId` e `installmentNumber` no se reciben: los pone el servidor. La serie la crea siempre el servidor.
-
-  - `contactId` (uuid o `null`, opcional) — contacto activo que paga o debe la fila.
-  - `splitContactId` (uuid o `null`, opcional) — contacto activo que recibe el resto de la fila en vez del contacto por defecto de su sección. En una sección de ingreso es la persona a la que le corresponde ese resto: se le resta en su resumen, y el contacto por defecto de la sección no tiene efecto.
-  - `debtor` (`{ contactId, amount, sectionId }` o `null`, opcional) — solo en una cuota: el contacto que devuelve parte de ella. `amount` es un entero mayor que 0 y `sectionId` una sección de ingreso del mismo mes. Crea en esa sección una fila gemela ("Ripley Prici") con el mismo número de cuota, en su propia serie, y con `scope=following` también en los meses siguientes.
-
-  ## Response 201
-  ```json
-  {
-    "id": "<uuid>",
-    "sectionId": "<uuid>",
-    "description": "Arriendo",
-    "amount": 950000,
-    "shareType": null,
-    "shareValue": null,
-    "myShare": 475000,
-    "paid": true,
-    "paidAt": "2026-09-05T22:10:00.000Z",
-    "sortOrder": 0,
-    "notes": null,
-    "series": {
-      "id": "<uuid>",
-      "kind": "recurring",
-      "endedAt": null
-    },
-    "installment": null,
-    "contactId": null,
-    "splitContactId": null,
-    "debtor": null,
-    "items": [],
-    "propagation": {
-      "applied": [
-        { "year": 2026, "month": 10 },
-        { "year": 2026, "month": 11 }
-      ],
-      "skipped": [{ "year": 2026, "month": 12 }]
+    ## Request body
+    ```json
+    {
+      "sectionId": "{{SECTION_ID}}",
+      "description": "Arriendo",
+      "amount": 950000,
+      "shareType": "percent",
+      "shareValue": 50,
+      "paid": false,
+      "notes": "Depto de Providencia",
+      "sortOrder": 0,
+      "recurring": true
     }
-  }
-  ```
+    ```
 
-  - `series` es la serie de la fila (`id`, `kind` `recurring` | `installment` y `endedAt`, `null` mientras siga abierta), o `null` si la fila no es de ninguna.
-  - `installment` es `{ number, total }` en una cuota (el número de esta fila y el total de la serie), o `null`. La `description` guarda solo el nombre: el texto "(3/12)" lo arma quien lo muestra.
-  - `contactId` es el contacto que paga o debe la fila y `splitContactId` el que recibe su resto en vez del contacto por defecto de la sección, o `null`.
-  - `debtor` es `{ contactId, amount, sectionId }` en una cuota con deudor: los datos de su fila gemela de este mes. `sectionId` es `null` si el mes no tiene fila gemela. En las demás filas es `null`.
-  - `propagation` dice a qué meses siguientes llegó el cambio: `applied` lista los meses donde se creó o cambió la fila de la serie y `skipped` los que se saltaron porque no tienen la sección con el mismo código, cada uno como `{ year, month }`, del más antiguo al más reciente. Es `null` cuando el cambio no pasó a otros meses: `scope=this` o una fila sin serie.
+    - `sectionId` (uuid, obligatorio) — sección de ese mes. En la colección es `{{SECTION_ID}}`, que setea `Create Section`.
+    - `description` (string, obligatorio) — con trim, no vacío, con al menos una letra o número, máximo 200 caracteres.
+    - `amount` (int con signo, obligatorio) — entre `-Number.MAX_SAFE_INTEGER` y `Number.MAX_SAFE_INTEGER`.
+    - `shareType` (`percent` | `fixed` | `null`, opcional) — `null` usa la parte de la sección en una de egreso; en una de ingreso la fila cuenta completa.
+    - `shareValue` (int de 0 a `Number.MAX_SAFE_INTEGER` | `null`, opcional) — `null` junto con `shareType`; con `percent` va de 0 a 100.
+    - `paid` (boolean, opcional, por defecto `false`) — con `true` el servidor guarda en `paidAt` el momento de la creación. Solo se acepta `true` en una sección de egreso.
+    - `notes` (string | `null`, opcional) — con trim, máximo 2000 caracteres.
+    - `sortOrder` (int de 0 a 2147483647, opcional). Si no viene, la fila va al final de su sección en ese mes: el `sortOrder` más alto de sus filas más 1, o 0 si la sección está vacía, sin pasar de 2147483647.
+    - `recurring` (boolean, opcional) — con `true` la fila nace en una serie recurrente nueva y con `false` sin serie, aunque la sección sea recurrente por defecto. Si no viene, vale el `recurringByDefault` de la sección (ver `Create Section`). `recurring: true` no se combina con `installment`; si llega `installment` sin `recurring`, la cuota manda sobre el default de la sección.
+    - `installment` (`{ number, total }`, opcional) — la fila nace en una serie de cuotas nueva con ese total, como la cuota `number`. Ambos enteros, `1 ≤ number ≤ total ≤ 2147483647`, sin otras claves; se puede partir en una cuota intermedia (`{ "number": 7, "total": 8 }`). Si `number` es el total, la serie nace cerrada.
+    - `paidAt`, `seriesId` e `installmentNumber` no se reciben: los pone el servidor. La serie la crea siempre el servidor.
 
-  Un script `after-response` guarda `id` en la variable `{{TRANSACTION_ID}}`, que usan `Update Transaction`, `Delete Transaction` y los requests de ítems.
+    - `contactId` (uuid o `null`, opcional) — contacto activo que paga o debe la fila.
+    - `splitContactId` (uuid o `null`, opcional) — contacto activo que recibe el resto de la fila en vez del contacto por defecto de su sección. En una sección de ingreso es la persona a la que le corresponde ese resto: se le resta en su resumen, y el contacto por defecto de la sección no tiene efecto.
+    - `debtor` (`{ contactId, amount, sectionId }` o `null`, opcional) — solo en una cuota: el contacto que devuelve parte de ella. `amount` es un entero mayor que 0 y `sectionId` una sección de ingreso del mismo mes. Crea en esa sección una fila gemela ("Ripley Prici") con el mismo número de cuota, en su propia serie, y con `scope=following` también en los meses siguientes.
 
-  ## Errors
-  - `401 UNAUTHORIZED` — falta el header `Authorization`, el esquema no es `Bearer`, el token está mal formado, expiró o se firmó con otro secreto, el usuario del token fue desactivado o borrado, o el token se emitió antes del último cambio de contraseña del usuario. Todos los casos responden igual.
-  - `403 FORBIDDEN` — el usuario del token no tiene el permiso requerido.
-  - `400 BAD_REQUEST` — `year` o `month` no son enteros escritos en decimal (`abc`, `9.5`, `0x9` o `9e0`).
-  - `400 INVALID_PERIOD` — `year` o `month` están fuera de rango (`year` de 2000 a 2100, `month` de 1 a 12).
-  - `404 PERIOD_NOT_FOUND` — no existe el mes, o es de otro usuario.
-  - `404 SECTION_NOT_FOUND` — `sectionId` no es una sección de ese mes.
-  - `400 BAD_REQUEST` — el body no es JSON válido; lo rechaza el body parser de Express antes de validar el DTO.
-  - `404 CONTACT_NOT_FOUND` — un contacto de `contactId`, `splitContactId` o `debtor` no existe, es de otro usuario o está desactivado.
-  - `404 SECTION_NOT_FOUND` — `debtor.sectionId` no es una sección de ese mes.
-  - `422 VALIDATION_FAILED` en `debtor` — la fila no es una cuota, o `debtor.sectionId` es una sección de egreso.
-  - `422 VALIDATION_FAILED` — body inválido según el DTO: `sectionId`, `description` o `amount` ausentes, `sectionId` que no es uuid, `description` vacía, sin letras ni números o de más de 200 caracteres, `amount` no entero o fuera de rango, `shareType` fuera de `percent` y `fixed`, `shareValue` negativo o no entero, `paid` no booleano, `notes` de más de 2000 caracteres, `sortOrder` negativo, no entero o mayor que 2147483647, `recurring` no booleano, `installment` que no es `{ number, total }` con enteros válidos, `recurring: true` junto con `installment`, campos extra no permitidos (incluidos `paidAt`, `seriesId` e `installmentNumber`), `scope` fuera de `this` y `following`, o query params distintos de `scope`. Responde `details: [{ field, messages }]` con un solo mensaje en inglés por campo.
-  - `415 UNSUPPORTED_MEDIA_TYPE` — el request trae body y su `Content-Type` no es `application/json` (con o sin `charset`).
-  - `422 INVALID_SHARE` — `shareType` y `shareValue` no vienen los dos con valor o los dos en `null`, o con `percent` el `shareValue` es mayor que 100.
-  - `429 TOO_MANY_REQUESTS` — más de 300 requests por minuto desde la misma IP, sumando todas las rutas. Trae el header `Retry-After` con los segundos que faltan.
+    ## Response 201
+    ```json
+    {
+      "id": "<uuid>",
+      "sectionId": "<uuid>",
+      "description": "Arriendo",
+      "amount": 950000,
+      "shareType": null,
+      "shareValue": null,
+      "myShare": 475000,
+      "paid": true,
+      "paidAt": "2026-09-05T22:10:00.000Z",
+      "sortOrder": 0,
+      "notes": null,
+      "series": {
+        "id": "<uuid>",
+        "kind": "recurring",
+        "endedAt": null
+      },
+      "installment": null,
+      "contactId": null,
+      "splitContactId": null,
+      "debtor": null,
+      "items": [],
+      "propagation": {
+        "applied": [
+          { "year": 2026, "month": 10 },
+          { "year": 2026, "month": 11 }
+        ],
+        "skipped": [{ "year": 2026, "month": 12 }]
+      }
+    }
+    ```
+
+    - `series` es la serie de la fila (`id`, `kind` `recurring` | `installment` y `endedAt`, `null` mientras siga abierta), o `null` si la fila no es de ninguna.
+    - `installment` es `{ number, total }` en una cuota (el número de esta fila y el total de la serie), o `null`. La `description` guarda solo el nombre: el texto "(3/12)" lo arma quien lo muestra.
+    - `contactId` es el contacto que paga o debe la fila y `splitContactId` el que recibe su resto en vez del contacto por defecto de la sección, o `null`.
+    - `debtor` es `{ contactId, amount, sectionId }` en una cuota con deudor: los datos de su fila gemela de este mes. `sectionId` es `null` si el mes no tiene fila gemela. En las demás filas es `null`.
+    - `propagation` dice a qué meses siguientes llegó el cambio: `applied` lista los meses donde se creó o cambió la fila de la serie y `skipped` los que se saltaron porque no tienen la sección con el mismo código, cada uno como `{ year, month }`, del más antiguo al más reciente. Es `null` cuando el cambio no pasó a otros meses: `scope=this` o una fila sin serie.
+
+    Un script `after-response` guarda `id` en la variable `{{TRANSACTION_ID}}`, que usan `Update Transaction`, `Delete Transaction` y los requests de ítems.
+
+    ## Errors
+    - `401 UNAUTHORIZED` — falta el header `Authorization`, el esquema no es `Bearer`, el token está mal formado, expiró o se firmó con otro secreto, el usuario del token fue desactivado o borrado, o el token se emitió antes del último cambio de contraseña del usuario. Todos los casos responden igual.
+    - `403 FORBIDDEN` — el usuario del token no tiene el permiso requerido.
+    - `400 BAD_REQUEST` — `year` o `month` no son enteros escritos en decimal (`abc`, `9.5`, `0x9` o `9e0`).
+    - `400 INVALID_PERIOD` — `year` o `month` están fuera de rango (`year` de 2000 a 2100, `month` de 1 a 12).
+    - `404 PERIOD_NOT_FOUND` — no existe el mes, o es de otro usuario.
+    - `404 SECTION_NOT_FOUND` — `sectionId` no es una sección de ese mes.
+    - `400 BAD_REQUEST` — el body no es JSON válido; lo rechaza el body parser de Express antes de validar el DTO.
+    - `404 CONTACT_NOT_FOUND` — un contacto de `contactId`, `splitContactId` o `debtor` no existe, es de otro usuario o está desactivado.
+    - `404 SECTION_NOT_FOUND` — `debtor.sectionId` no es una sección de ese mes.
+    - `422 VALIDATION_FAILED` en `debtor` — la fila no es una cuota, o `debtor.sectionId` es una sección de egreso.
+    - `422 VALIDATION_FAILED` en `paid` — se manda `paid: true` en una fila de una sección de ingreso.
+    - `422 VALIDATION_FAILED` — body inválido según el DTO: `sectionId`, `description` o `amount` ausentes, `sectionId` que no es uuid, `description` vacía, sin letras ni números o de más de 200 caracteres, `amount` no entero o fuera de rango, `shareType` fuera de `percent` y `fixed`, `shareValue` negativo o no entero, `paid` no booleano, `notes` de más de 2000 caracteres, `sortOrder` negativo, no entero o mayor que 2147483647, `recurring` no booleano, `installment` que no es `{ number, total }` con enteros válidos, `recurring: true` junto con `installment`, campos extra no permitidos (incluidos `paidAt`, `seriesId` e `installmentNumber`), `scope` fuera de `this` y `following`, o query params distintos de `scope`. Responde `details: [{ field, messages }]` con un solo mensaje en inglés por campo.
+    - `415 UNSUPPORTED_MEDIA_TYPE` — el request trae body y su `Content-Type` no es `application/json` (con o sin `charset`).
+    - `422 INVALID_SHARE` — `shareType` y `shareValue` no vienen los dos con valor o los dos en `null`, o con `percent` el `shareValue` es mayor que 100.
+    - `429 TOO_MANY_REQUESTS` — más de 300 requests por minuto desde la misma IP, sumando todas las rutas. Trae el header `Retry-After` con los segundos que faltan.

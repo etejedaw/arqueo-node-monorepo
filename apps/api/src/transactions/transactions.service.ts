@@ -39,6 +39,7 @@ import { TransactionDebtorsService } from "./transaction-debtors.service";
 import { MAX_SERIES_ATTEMPTS, MAX_SORT_ORDER } from "./transactions.constants";
 import {
 	InvalidDebtorError,
+	InvalidPaidError,
 	InvalidShareError,
 	TransactionAmountFromItemsError,
 	TransactionNotFoundError,
@@ -171,6 +172,8 @@ export class TransactionsService {
 					period.id,
 					fields.sectionId
 				);
+				if (fields.paid && section.type === "income")
+					throw new InvalidPaidError();
 				const series = kind
 					? await this.seriesService.create(
 							manager,
@@ -558,6 +561,12 @@ export class TransactionsService {
 				period.id,
 				transaction.sectionId
 			);
+		await this.keepPaidOnExpenses(
+			manager,
+			transaction,
+			changes.paid,
+			sectionId
+		);
 		if (transaction.paid !== paid)
 			transaction.paidAt = transaction.paid ? new Date() : null;
 		await this.assertAssignable(
@@ -573,6 +582,22 @@ export class TransactionsService {
 				transaction.id,
 				splitContactId
 			);
+	}
+
+	private async keepPaidOnExpenses(
+		manager: EntityManager,
+		transaction: Transaction,
+		requestedPaid: boolean | undefined,
+		previousSectionId: string
+	): Promise<void> {
+		const movesSection = transaction.sectionId !== previousSectionId;
+		if (!transaction.paid || (!requestedPaid && !movesSection)) return;
+
+		const { type } = await this.findSection(manager, transaction.sectionId);
+		if (type !== "income") return;
+		if (requestedPaid) throw new InvalidPaidError();
+
+		transaction.paid = false;
 	}
 
 	private async changeSplit(
@@ -794,12 +819,16 @@ export class TransactionsService {
 		manager: EntityManager,
 		sectionId: string
 	): Promise<string> {
-		const section = await manager.findOneOrFail<TransactionSection>(
-			"Section",
-			{ where: { id: sectionId } }
-		);
+		return (await this.findSection(manager, sectionId)).code;
+	}
 
-		return section.code;
+	private async findSection(
+		manager: EntityManager,
+		sectionId: string
+	): Promise<TransactionSection> {
+		return await manager.findOneOrFail<TransactionSection>("Section", {
+			where: { id: sectionId }
+		});
 	}
 
 	private async assertWithoutItems(

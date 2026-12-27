@@ -281,7 +281,7 @@ export class SeriesService {
 	): Promise<Propagation> {
 		if (months.length === 0) return emptyPropagation();
 
-		const sectionIdByPeriod = await this.lockSectionsByCode(
+		const sectionByPeriod = await this.lockSectionsByCode(
 			manager,
 			sectionCode,
 			months.map(month => month.id)
@@ -300,7 +300,7 @@ export class SeriesService {
 			if (exceedsInstallments(installmentNumber, series.installmentTotal))
 				continue;
 
-			const sectionId = sectionIdByPeriod.get(month.id);
+			const sectionId = sectionByPeriod.get(month.id)?.id;
 			if (!sectionId) {
 				propagation.skipped.push(toYearMonth(month));
 				continue;
@@ -339,9 +339,9 @@ export class SeriesService {
 		sectionCode: string | null
 	): Promise<Propagation> {
 		const months = await this.findRowMonths(manager, rows);
-		const sectionIdByPeriod =
+		const sectionByPeriod =
 			sectionCode === null
-				? new Map<string, string>()
+				? new Map<string, SeriesSection>()
 				: await this.lockSectionsByCode(
 						manager,
 						sectionCode,
@@ -358,8 +358,8 @@ export class SeriesService {
 			const row = rows.find(({ id }) => id === month.id);
 			if (!row) continue;
 
-			const sectionId = sectionIdByPeriod.get(month.periodId);
-			if (sectionCode !== null && !sectionId) {
+			const section = sectionByPeriod.get(month.periodId);
+			if (sectionCode !== null && !section) {
 				propagation.skipped.push(toYearMonth(month));
 				continue;
 			}
@@ -367,7 +367,11 @@ export class SeriesService {
 			Object.assign(row, fields);
 			if (amount !== undefined && !rowsWithItems.has(row.id))
 				row.amount = amount;
-			if (sectionId) row.sectionId = sectionId;
+			if (section) row.sectionId = section.id;
+			if (section?.type === "income") {
+				row.paid = false;
+				row.paidAt = null;
+			}
 			changed.push(row);
 			propagation.applied.push(toYearMonth(month));
 		}
@@ -493,7 +497,7 @@ export class SeriesService {
 		manager: EntityManager,
 		code: string,
 		periodIds: string[]
-	): Promise<Map<string, string>> {
+	): Promise<Map<string, SeriesSection>> {
 		if (periodIds.length === 0) return new Map();
 
 		const sections = await manager.find<SeriesSection>("Section", {
@@ -502,7 +506,7 @@ export class SeriesService {
 			lock: { mode: "pessimistic_read" }
 		});
 
-		return new Map(sections.map(section => [section.periodId, section.id]));
+		return new Map(sections.map(section => [section.periodId, section]));
 	}
 
 	private async findRowsWithItems(

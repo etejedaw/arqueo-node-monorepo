@@ -30,6 +30,14 @@ export class TransactionAmountFromItemsError extends DomainError {
 	}
 }
 
+export class TransactionHasOwnAmountError extends DomainError {
+	readonly code = "TRANSACTION_HAS_OWN_AMOUNT";
+
+	constructor(readonly transactionId: string) {
+		super("A transaction with its own amount cannot have items");
+	}
+}
+
 export class TransactionAmountOutOfRangeError extends DomainError {
 	readonly code = "TRANSACTION_AMOUNT_OUT_OF_RANGE";
 
@@ -67,6 +75,17 @@ export class InvalidDebtorError extends DomainError {
 	}
 }
 
+export class InvalidPaidError extends DomainError {
+	readonly code = "VALIDATION_FAILED";
+	readonly details: FieldError[] = [
+		{ field: "paid", messages: ["Can only be set on an expense"] }
+	];
+
+	constructor() {
+		super(VALIDATION_FAILED_MESSAGE);
+	}
+}
+
 export class InstallmentAlreadySetError extends DomainError {
 	readonly code = "INSTALLMENT_ALREADY_SET";
 
@@ -96,10 +115,12 @@ export const TransactionsErrorsFilter = createErrorsFilter([
 	[TransactionNotFoundError, HttpStatus.NOT_FOUND],
 	[TransactionItemNotFoundError, HttpStatus.NOT_FOUND],
 	[TransactionAmountFromItemsError, HttpStatus.CONFLICT],
+	[TransactionHasOwnAmountError, HttpStatus.CONFLICT],
 	[TransactionAmountOutOfRangeError, HttpStatus.UNPROCESSABLE_ENTITY],
 	[TransactionShareOutOfRangeError, HttpStatus.UNPROCESSABLE_ENTITY],
 	[InvalidShareError, HttpStatus.UNPROCESSABLE_ENTITY],
 	[InvalidDebtorError, HttpStatus.UNPROCESSABLE_ENTITY],
+	[InvalidPaidError, HttpStatus.UNPROCESSABLE_ENTITY],
 	[InstallmentAlreadySetError, HttpStatus.CONFLICT],
 	[TransactionAlreadyInSeriesError, HttpStatus.CONFLICT]
 ]);
