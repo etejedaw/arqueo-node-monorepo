@@ -12,7 +12,7 @@ import { UiButton, UiSkeleton } from "../../../../shared/ui";
 import {
 	MoneyPipe,
 	SignedMoneyPipe
-} from "../../../../shared/utils/money.pipe";
+} from "../../../../shared/utils/money-pipe";
 import {
 	monthContactsPath,
 	monthName

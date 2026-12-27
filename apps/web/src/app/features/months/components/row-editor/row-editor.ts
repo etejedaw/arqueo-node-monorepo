@@ -55,9 +55,9 @@ import {
 	lacksLetterOrDigit
 } from "../../../../shared/utils/description-rules";
 import { shownError } from "../../../../shared/utils/field-error";
-import { ItemDatePipe } from "../../../../shared/utils/item-date.pipe";
+import { ItemDatePipe } from "../../../../shared/utils/item-date-pipe";
 import { formatMoney } from "../../../../shared/utils/money";
-import { MoneyPipe } from "../../../../shared/utils/money.pipe";
+import { MoneyPipe } from "../../../../shared/utils/money-pipe";
 import {
 	defaultDayIn,
 	monthLabel

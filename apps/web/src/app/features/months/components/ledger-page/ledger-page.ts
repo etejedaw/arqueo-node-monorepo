@@ -22,7 +22,7 @@ import { UiButton } from "../../../../shared/ui";
 import {
 	MoneyPipe,
 	SignedMoneyPipe
-} from "../../../../shared/utils/money.pipe";
+} from "../../../../shared/utils/money-pipe";
 import { type PaidToggle } from "../../inject-paid-toggle";
 import { type MonthColumn } from "../../month-view.model";
 import { SectionCard } from "../section-card/section-card";

@@ -8,7 +8,7 @@ import { rxResource } from "@angular/core/rxjs-interop";
 import { RouterLink } from "@angular/router";
 
 import { UiEmptyState, UiEyebrow, UiSkeleton } from "../../../shared/ui";
-import { MoneyPipe } from "../../../shared/utils/money.pipe";
+import { MoneyPipe } from "../../../shared/utils/money-pipe";
 import {
 	monthContactsPath,
 	monthLabel,

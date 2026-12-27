@@ -15,8 +15,8 @@ import { provideServiceWorker } from "@angular/service-worker";
 import { firstValueFrom } from "rxjs";
 
 import { routes } from "./app.routes";
-import { authInterceptor } from "./core/interceptors/auth.interceptor";
-import { errorInterceptor } from "./core/interceptors/error.interceptor";
+import { authInterceptor } from "./core/interceptors/auth-interceptor";
+import { errorInterceptor } from "./core/interceptors/error-interceptor";
 import { provideAppLocale } from "./core/locale/app-locale";
 import { AuthService } from "./core/services/auth";
 

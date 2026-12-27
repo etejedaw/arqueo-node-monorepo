@@ -1,7 +1,7 @@
 import { type Routes } from "@angular/router";
 
-import { authGuard } from "./core/guards/auth.guard";
-import { guestGuard } from "./core/guards/guest.guard";
+import { authGuard } from "./core/guards/auth-guard";
+import { guestGuard } from "./core/guards/guest-guard";
 import {
 	contactSummaryTitle,
 	isContactPath,

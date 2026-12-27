@@ -15,7 +15,7 @@ import {
 	formatMoney,
 	formatPercentOfIncome
 } from "../../../../shared/utils/money";
-import { MoneyPipe } from "../../../../shared/utils/money.pipe";
+import { MoneyPipe } from "../../../../shared/utils/money-pipe";
 import { restLabel } from "../../contact-label";
 import { type PaidToggle } from "../../inject-paid-toggle";
 import { type SectionCard as SectionCardData } from "../../month-view.model";

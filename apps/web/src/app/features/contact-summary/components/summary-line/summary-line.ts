@@ -1,8 +1,8 @@
 import { ChangeDetectionStrategy, Component, input } from "@angular/core";
 
 import { type ContactSummaryLine } from "../../../../core/models";
-import { ItemDatePipe } from "../../../../shared/utils/item-date.pipe";
-import { MoneyPipe } from "../../../../shared/utils/money.pipe";
+import { ItemDatePipe } from "../../../../shared/utils/item-date-pipe";
+import { MoneyPipe } from "../../../../shared/utils/money-pipe";
 
 @Component({
 	selector: "app-summary-line",

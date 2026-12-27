@@ -10,7 +10,7 @@ import { ActivatedRoute, RouterLink } from "@angular/router";
 import { type ContactSummaryAdjustment } from "../../../core/models";
 import { DialogService } from "../../../core/services/dialog";
 import { UiEyebrow } from "../../../shared/ui";
-import { MoneyPipe, SignedMoneyPipe } from "../../../shared/utils/money.pipe";
+import { MoneyPipe, SignedMoneyPipe } from "../../../shared/utils/money-pipe";
 import {
 	monthContactsPath,
 	monthLabel

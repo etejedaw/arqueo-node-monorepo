@@ -14,7 +14,7 @@ import { Subject } from "rxjs";
 import { environment } from "../../../environments/environment";
 import { AuthService } from "../services/auth";
 import { ToastService } from "../services/toast";
-import { errorInterceptor } from "./error.interceptor";
+import { errorInterceptor } from "./error-interceptor";
 
 const api = environment.apiUrl;
 

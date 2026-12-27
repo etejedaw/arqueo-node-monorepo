@@ -10,8 +10,8 @@ import {
 } from "@angular/router";
 
 import { AuthService } from "../services/auth";
-import { authGuard } from "./auth.guard";
-import { guestGuard } from "./guest.guard";
+import { authGuard } from "./auth-guard";
+import { guestGuard } from "./guest-guard";
 
 describe("route guards", () => {
 	const isLoggedIn = signal(false);
