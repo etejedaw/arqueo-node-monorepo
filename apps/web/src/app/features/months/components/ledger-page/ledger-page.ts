@@ -1,9 +1,20 @@
 import {
+	CdkDrag,
+	type CdkDragDrop,
+	CdkDragPreview,
+	CdkDropList
+} from "@angular/cdk/drag-drop";
+import {
+	afterNextRender,
 	ChangeDetectionStrategy,
 	Component,
 	computed,
+	inject,
+	Injector,
 	input,
-	output
+	output,
+	signal,
+	viewChildren
 } from "@angular/core";
 
 import { type SectionType, type Transaction } from "../../../../core/models";
@@ -15,7 +26,11 @@ import {
 import { type PaidToggle } from "../../inject-paid-toggle";
 import { type MonthColumn } from "../../month-view.model";
 import { SectionCard } from "../section-card/section-card";
-import { type LedgerSectionAction } from "./ledger-page.model";
+import { type SectionMoveRequest } from "../section-card/section-card.model";
+import {
+	type LedgerSectionAction,
+	type LedgerSectionMove
+} from "./ledger-page.model";
 
 const PAGE_COPY = {
 	income: {
@@ -23,6 +38,7 @@ const PAGE_COPY = {
 		side: "Deber",
 		total: "Total entradas",
 		empty: "Todavía no hay secciones de entrada.",
+		hint: "Una sección agrupa entradas parecidas y el dinero se anota dentro, como asiento: por ejemplo, “Trabajo” con un asiento “Sueldo”.",
 		add: "Nueva sección de entrada"
 	},
 	expense: {
@@ -30,13 +46,22 @@ const PAGE_COPY = {
 		side: "Haber",
 		total: "Total salidas",
 		empty: "Todavía no hay secciones de salida.",
+		hint: "Una sección agrupa salidas parecidas y el dinero se anota dentro, como asiento: por ejemplo, “Hogar” con un asiento “Arriendo”.",
 		add: "Nueva sección de salida"
 	}
 } as const satisfies Record<SectionType, Record<string, string>>;
 
 @Component({
 	selector: "app-ledger-page",
-	imports: [MoneyPipe, SectionCard, SignedMoneyPipe, UiButton],
+	imports: [
+		CdkDrag,
+		CdkDragPreview,
+		CdkDropList,
+		MoneyPipe,
+		SectionCard,
+		SignedMoneyPipe,
+		UiButton
+	],
 	template: `
 		<section
 			class="flex h-full flex-col gap-8 px-5 pt-6 pb-5 lg:gap-[34px] lg:px-12 lg:pt-11 lg:pb-10"
@@ -55,20 +80,54 @@ const PAGE_COPY = {
 				>
 			</div>
 
-			@for (card of column().cards; track card.section.id) {
-				<app-section-card
-					[card]="card"
-					[paid]="paid()"
-					(rowOpened)="rowOpened.emit($event)"
-					(rowAdded)="rowAdded.emit(card.section.id)"
-					(action)="sectionAction.emit({ card, action: $event })"
-				/>
-			} @empty {
+			<p role="status" class="sr-only">{{ announcement() }}</p>
+
+			@if (column().cards.length > 0) {
+				<div
+					cdkDropList
+					cdkDropListLockAxis="y"
+					class="flex flex-col gap-8 lg:gap-[34px]"
+					(cdkDropListDropped)="onDropped($event)"
+				>
+					@for (card of column().cards; track card.section.id) {
+						<app-section-card
+							cdkDrag
+							class="[&.cdk-drag-placeholder]:opacity-40 motion-safe:[.cdk-drop-list-dragging_&]:transition-transform"
+							[cdkDragDisabled]="column().cards.length === 1"
+							[card]="card"
+							[paid]="paid()"
+							[canMoveUp]="!$first"
+							[canMoveDown]="!$last"
+							(rowOpened)="rowOpened.emit($event)"
+							(rowAdded)="rowAdded.emit(card.section.id)"
+							(action)="
+								sectionAction.emit({ card, action: $event })
+							"
+							(moveRequested)="onMoveRequested($index, $event)"
+						>
+							<ng-template cdkDragPreview
+								><div>
+									<div
+										class="flex min-h-[44px] max-w-[260px] items-center rounded-card border border-line-hover bg-surface px-5 text-row font-semibold text-fg shadow-popover"
+									>
+										<span class="truncate">{{
+											card.section.name
+										}}</span>
+									</div>
+								</div></ng-template
+							>
+						</app-section-card>
+					}
+				</div>
+			} @else {
 				<div
 					class="flex flex-col items-start gap-2 rounded-card border border-dashed border-line-hover px-5 py-6"
 				>
-					<p class="m-0 text-compact text-fg-secondary">
+					<p class="m-0 text-compact font-medium">
 						{{ copy().empty }}
+					</p>
+					<p class="m-0 text-compact text-fg-secondary">
+						{{ copy().hint }}
 					</p>
 					<button
 						uiButton
@@ -93,20 +152,9 @@ const PAGE_COPY = {
 				[class.grid-cols-2]="shownBalance !== null"
 			>
 				<div
-					class="flex rounded-card bg-tint px-5 py-[18px]"
-					[class]="
-						shownBalance === null
-							? 'items-center justify-between gap-3'
-							: 'flex-col items-start gap-1.5'
-					"
+					class="flex flex-col items-start gap-1.5 rounded-card bg-tint px-5 py-[18px]"
 				>
-					<dt
-						[class]="
-							shownBalance === null
-								? 'font-semibold'
-								: 'text-compact font-medium text-fg-muted'
-						"
-					>
+					<dt class="text-compact font-medium text-fg-muted">
 						{{ copy().total }}
 					</dt>
 					<dd
@@ -144,10 +192,50 @@ export class LedgerPage {
 	readonly rowOpened = output<Transaction>();
 	readonly rowAdded = output<string>();
 	readonly sectionAction = output<LedgerSectionAction>();
+	readonly sectionMoved = output<LedgerSectionMove>();
 	readonly sectionAdded = output<SectionType>();
+
+	private readonly injector = inject(Injector);
+	private readonly cards = viewChildren(SectionCard);
+
+	protected readonly announcement = signal("");
 
 	protected readonly copy = computed(() => PAGE_COPY[this.column().type]);
 	protected readonly headingId = computed(
 		() => `${this.column().type}-heading`
 	);
+
+	protected onDropped({ previousIndex, currentIndex }: CdkDragDrop<unknown>) {
+		if (previousIndex !== currentIndex) {
+			this.move(previousIndex, currentIndex);
+		}
+	}
+
+	protected onMoveRequested(
+		index: number,
+		{ move, control }: SectionMoveRequest
+	) {
+		const sectionId = this.move(
+			index,
+			move === "moveUp" ? index - 1 : index + 1
+		);
+		afterNextRender(
+			() =>
+				this.cards()
+					.find(({ card }) => card().section.id === sectionId)
+					?.focusMoveControl(control),
+			{ injector: this.injector }
+		);
+	}
+
+	private move(fromIndex: number, toIndex: number): string {
+		const { cards } = this.column();
+		const { id, name } = cards[fromIndex].section;
+		this.announcement.set(
+			`${name}: posición ${toIndex + 1} de ${cards.length} en ${this.copy().heading}`
+		);
+		this.sectionMoved.emit({ sectionId: id, toIndex });
+
+		return id;
+	}
 }

@@ -1,6 +1,8 @@
 import "@testing-library/jest-dom/vitest";
 
-import { render, screen, within } from "@testing-library/angular";
+import { CdkDropList } from "@angular/cdk/drag-drop";
+import { By } from "@angular/platform-browser";
+import { render, screen, waitFor, within } from "@testing-library/angular";
 import userEvent from "@testing-library/user-event";
 
 import { provideAppLocale } from "../../../../core/locale/app-locale";
@@ -61,14 +63,15 @@ describe("LedgerPage", () => {
 			rowOpened: vi.fn(),
 			rowAdded: vi.fn(),
 			sectionAction: vi.fn(),
+			sectionMoved: vi.fn(),
 			sectionAdded: vi.fn()
 		};
-		await render(LedgerPage, {
+		const { fixture } = await render(LedgerPage, {
 			providers: [provideAppLocale()],
 			inputs: { ...inputs, balance: inputs.balance ?? null, paid },
 			on: outputs
 		});
-		return outputs;
+		return { ...outputs, fixture };
 	}
 
 	it("titles the income page as the debit side and totals it", async () => {
@@ -153,5 +156,94 @@ describe("LedgerPage", () => {
 		);
 
 		expect(outputs.sectionAdded).toHaveBeenCalledExactlyOnceWith("income");
+	});
+
+	it("explains what a section is while the page has none", async () => {
+		await renderPage({ column: { type: "income", cards: [] }, total: 0 });
+
+		expect(
+			screen.getByText(/“Trabajo” con un asiento “Sueldo”/)
+		).toBeInTheDocument();
+	});
+
+	describe("moving sections", () => {
+		const threeSections: MonthColumn = {
+			type: "expense",
+			cards: ["Hogar", "Mascotas", "Viajes"].map(name => ({
+				section: sectionFixture({ id: `s-${name}`, name }),
+				summary: summarySectionFixture({ id: `s-${name}`, name }),
+				rows: [],
+				contactNames: new Map()
+			}))
+		};
+
+		it("moves one step from the menu, announces it and keeps the focus", async () => {
+			const user = userEvent.setup();
+			const { sectionMoved } = await renderPage({
+				column: threeSections,
+				total: 0
+			});
+			const trigger = screen.getByRole("button", {
+				name: "Acciones de Mascotas"
+			});
+
+			await user.click(trigger);
+			await user.click(
+				await screen.findByRole("menuitem", { name: "Subir" })
+			);
+
+			expect(sectionMoved).toHaveBeenCalledExactlyOnceWith({
+				sectionId: "s-Mascotas",
+				toIndex: 0
+			});
+			expect(screen.getByRole("status")).toHaveTextContent(
+				"Mascotas: posición 1 de 3 en Salidas"
+			);
+			await waitFor(() => expect(trigger).toHaveFocus());
+		});
+
+		it("moves one step with the arrows of the handle", async () => {
+			const user = userEvent.setup();
+			const { sectionMoved } = await renderPage({
+				column: threeSections,
+				total: 0
+			});
+			const handle = screen.getByRole("button", {
+				name: "Mover Mascotas"
+			});
+
+			handle.focus();
+			await user.keyboard("{ArrowDown}");
+
+			expect(sectionMoved).toHaveBeenCalledExactlyOnceWith({
+				sectionId: "s-Mascotas",
+				toIndex: 2
+			});
+			expect(handle).toHaveFocus();
+		});
+
+		it("moves a dropped section and ignores a drop in its own place", async () => {
+			const { sectionMoved, fixture } = await renderPage({
+				column: threeSections,
+				total: 0
+			});
+			const list = fixture.debugElement
+				.query(By.directive(CdkDropList))
+				.injector.get(CdkDropList);
+			const drop = (previousIndex: number, currentIndex: number) =>
+				list.dropped.emit({
+					previousIndex,
+					currentIndex
+				} as Parameters<typeof list.dropped.emit>[0]);
+
+			drop(1, 1);
+			expect(sectionMoved).not.toHaveBeenCalled();
+			drop(2, 0);
+
+			expect(sectionMoved).toHaveBeenCalledExactlyOnceWith({
+				sectionId: "s-Viajes",
+				toIndex: 0
+			});
+		});
 	});
 });
