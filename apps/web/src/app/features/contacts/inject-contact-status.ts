@@ -39,7 +39,7 @@ export function injectContactStatus(options: ContactStatusOptions) {
 				toast.success(
 					isActive
 						? `Desactivaste a ${contact.name}. Sigue en los meses donde ya estaba.`
-						: `Reactivaste a ${contact.name}. Ya puedes asignarle filas.`
+						: `Reactivaste a ${contact.name}. Ya puedes asignarle asientos.`
 				);
 				options.settled();
 			},

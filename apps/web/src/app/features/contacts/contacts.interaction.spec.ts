@@ -258,6 +258,9 @@ describe("Contacts interaction", () => {
 			url: `${BASE}/c-prici/reactivate`,
 			body: null
 		});
+		expect(
+			await screen.findByText(/Ya puedes asignarle asientos/)
+		).toBeInTheDocument();
 	});
 
 	it("reloads the list when a contact no longer exists", async () => {

@@ -15,7 +15,6 @@ import {
 	type UiActionMenuItem,
 	UiButton,
 	UiEmptyState,
-	UiEyebrow,
 	UiIconButton,
 	UiSegmentedControl,
 	type UiSegmentedOption,
@@ -44,7 +43,6 @@ const DEACTIVATED_ACTIONS: readonly UiActionMenuItem[] = [
 		UiActionMenu,
 		UiButton,
 		UiEmptyState,
-		UiEyebrow,
 		UiIconButton,
 		UiSegmentedControl,
 		UiSkeleton
