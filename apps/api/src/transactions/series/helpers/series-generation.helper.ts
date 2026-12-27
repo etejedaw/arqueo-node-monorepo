@@ -58,14 +58,17 @@ export function seriesRowCopy(
 	row: Transaction,
 	sectionId: string,
 	installmentNumber: number | null,
-	sortOrder: number
+	sortOrder: number,
+	hasItems: boolean
 ): SeriesRowCopy {
+	const startsEmpty = hasItems && installmentNumber === null;
+
 	return {
 		sectionId,
 		seriesId: row.seriesId,
 		installmentNumber,
 		description: row.description,
-		amount: row.amount,
+		amount: startsEmpty ? 0 : row.amount,
 		shareType: row.shareType,
 		shareValue: row.shareValue,
 		sortOrder,

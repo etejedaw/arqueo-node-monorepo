@@ -1,73 +1,73 @@
 info:
-  name: Create Period
-  type: http
-  seq: 1
+    name: Create Period
+    type: http
+    seq: 1
 
 http:
-  method: POST
-  url: "{{BASE_URL}}/periods"
-  body:
-    type: json
-    data: |-
-      {
-        "year": 2026,
-        "month": 9
-      }
-  auth: inherit
+    method: POST
+    url: "{{BASE_URL}}/periods"
+    body:
+        type: json
+        data: |-
+            {
+              "year": 2026,
+              "month": 9
+            }
+    auth: inherit
 
 runtime:
-  scripts:
-    - type: after-response
-      code: |-
-        bru.setVar("YEAR", res.body.year)
-        bru.setVar("MONTH", res.body.month)
+    scripts:
+        - type: after-response
+          code: |-
+              bru.setVar("YEAR", res.body.year)
+              bru.setVar("MONTH", res.body.month)
 
 settings:
-  encodeUrl: true
-  timeout: 0
-  followRedirects: true
-  maxRedirects: 5
-  forwardAuthorizationHeader: true
+    encodeUrl: true
+    timeout: 0
+    followRedirects: true
+    maxRedirects: 5
+    forwardAuthorizationHeader: true
 
 docs: |-
-  # Create Period
+    # Create Period
 
-  Crea un mes y copia las secciones del último mes anterior; si no hay, del siguiente más cercano; si no hay ninguno, el mes nace vacío. El orden se conserva: las secciones copiadas quedan con `sortOrder` 0, 1, 2… en el orden que tenían en su mes de origen. El `defaultContactId` de una sección se copia solo si el contacto sigue activo.
+    Crea un mes y copia las secciones del último mes anterior; si no hay, del siguiente más cercano; si no hay ninguno, el mes nace vacío. El orden se conserva: las secciones copiadas quedan con `sortOrder` 0, 1, 2… en el orden que tenían en su mes de origen. El `defaultContactId` de una sección se copia solo si el contacto sigue activo.
 
-  Después de copiar las secciones, en la misma transacción, arrastra las series: por cada serie del usuario con alguna fila en un mes anterior, toma su fila más reciente anterior al mes nuevo y la crea en él, en la sección con el mismo código, sin pagar y sin ítems. Se arrastra si la serie está abierta o si tiene filas en un mes posterior (un mes intermedio también la recibe), y en una cuota, solo si el número que le toca por la distancia en meses no pasa del total; crear la última cuota cierra la serie. Si el mes nuevo no tiene la sección, esa serie se salta en silencio. Un mes anterior a todos los existentes nace sin filas. Las filas arrastradas quedan, dentro de cada sección, con `sortOrder` 0, 1, 2… según el orden de la fila de la que se copia cada una. `contactId` y `splitContactId` se copian aunque el contacto esté desactivado, y la fila gemela de un deudor se arrastra como cualquier otra.
+    Después de copiar las secciones, en la misma transacción, arrastra las series: por cada serie del usuario con alguna fila en un mes anterior, toma su fila más reciente anterior al mes nuevo y la crea en él, en la sección con el mismo código, sin pagar y sin ítems. Una fila recurrente que tiene ítems se arrastra con `amount` 0; una cuota con ítems conserva su monto. Se arrastra si la serie está abierta o si tiene filas en un mes posterior (un mes intermedio también la recibe), y en una cuota, solo si el número que le toca por la distancia en meses no pasa del total; crear la última cuota cierra la serie. Si el mes nuevo no tiene la sección, esa serie se salta en silencio. Un mes anterior a todos los existentes nace sin filas. Las filas arrastradas quedan, dentro de cada sección, con `sortOrder` 0, 1, 2… según el orden de la fila de la que se copia cada una. `contactId` y `splitContactId` se copian aunque el contacto esté desactivado, y la fila gemela de un deudor se arrastra como cualquier otra.
 
-  **Auth:** Bearer token
+    **Auth:** Bearer token
 
-  El token lo hereda de la carpeta, que usa la variable `{{TOKEN}}` que guarda `Login` en su script `after-response`: hay que loguearse antes.
+    El token lo hereda de la carpeta, que usa la variable `{{TOKEN}}` que guarda `Login` en su script `after-response`: hay que loguearse antes.
 
-  Lleva `@Auth("periods:create")`: `JwtAuthGuard` exige sesión y después `PermissionsGuard` exige el permiso `periods:create`. El rol `user` y el rol `admin` lo tienen, a través de `periods:manage`.
+    Lleva `@Auth("periods:create")`: `JwtAuthGuard` exige sesión y después `PermissionsGuard` exige el permiso `periods:create`. El rol `user` y el rol `admin` lo tienen, a través de `periods:manage`.
 
-  ## Request body
-  ```json
-  {
-    "year": 2026,
-    "month": 9
-  }
-  ```
+    ## Request body
+    ```json
+    {
+      "year": 2026,
+      "month": 9
+    }
+    ```
 
-  Ambos campos son obligatorios: `year` es un entero de 2000 a 2100 y `month` un entero de 1 a 12.
+    Ambos campos son obligatorios: `year` es un entero de 2000 a 2100 y `month` un entero de 1 a 12.
 
-  ## Response 201
-  ```json
-  {
-    "id": "<uuid>",
-    "year": 2026,
-    "month": 9
-  }
-  ```
+    ## Response 201
+    ```json
+    {
+      "id": "<uuid>",
+      "year": 2026,
+      "month": 9
+    }
+    ```
 
-  Un script `after-response` guarda `year` y `month` en las variables `{{YEAR}}` y `{{MONTH}}`, que usan los demás endpoints de `periods` y `sections`. Conviene correrlo primero.
+    Un script `after-response` guarda `year` y `month` en las variables `{{YEAR}}` y `{{MONTH}}`, que usan los demás endpoints de `periods` y `sections`. Conviene correrlo primero.
 
-  ## Errors
-  - `401 UNAUTHORIZED` — falta el header `Authorization`, el esquema no es `Bearer`, el token está mal formado, expiró o se firmó con otro secreto, el usuario del token fue desactivado o borrado, o el token se emitió antes del último cambio de contraseña del usuario. Todos los casos responden igual.
-  - `403 FORBIDDEN` — el usuario del token no tiene el permiso requerido.
-  - `400 BAD_REQUEST` — el body no es JSON válido; lo rechaza el body parser de Express antes de validar el DTO.
-  - `409 PERIOD_ALREADY_EXISTS` — el mes ya existe para el usuario.
-  - `422 VALIDATION_FAILED` — body inválido según el DTO: `year` o `month` ausentes, no enteros o fuera de rango, o campos extra no permitidos. Responde `details: [{ field, messages }]` con un solo mensaje en inglés por campo.
-  - `415 UNSUPPORTED_MEDIA_TYPE` — el request trae body y su `Content-Type` no es `application/json` (con o sin `charset`).
-  - `429 TOO_MANY_REQUESTS` — más de 300 requests por minuto desde la misma IP, sumando todas las rutas. Trae el header `Retry-After` con los segundos que faltan.
+    ## Errors
+    - `401 UNAUTHORIZED` — falta el header `Authorization`, el esquema no es `Bearer`, el token está mal formado, expiró o se firmó con otro secreto, el usuario del token fue desactivado o borrado, o el token se emitió antes del último cambio de contraseña del usuario. Todos los casos responden igual.
+    - `403 FORBIDDEN` — el usuario del token no tiene el permiso requerido.
+    - `400 BAD_REQUEST` — el body no es JSON válido; lo rechaza el body parser de Express antes de validar el DTO.
+    - `409 PERIOD_ALREADY_EXISTS` — el mes ya existe para el usuario.
+    - `422 VALIDATION_FAILED` — body inválido según el DTO: `year` o `month` ausentes, no enteros o fuera de rango, o campos extra no permitidos. Responde `details: [{ field, messages }]` con un solo mensaje en inglés por campo.
+    - `415 UNSUPPORTED_MEDIA_TYPE` — el request trae body y su `Content-Type` no es `application/json` (con o sin `charset`).
+    - `429 TOO_MANY_REQUESTS` — más de 300 requests por minuto desde la misma IP, sumando todas las rutas. Trae el header `Retry-After` con los segundos que faltan.

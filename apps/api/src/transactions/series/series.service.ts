@@ -224,6 +224,7 @@ export class SeriesService {
 			order: { sortOrder: "ASC", createdAt: "ASC", id: "ASC" }
 		});
 
+		const rowsWithItems = await this.findRowsWithItems(manager, sources);
 		const copies: Transaction[] = [];
 		const completed: TransactionSeries[] = [];
 		const nextSortOrderBySection = new Map<string, number>();
@@ -252,7 +253,8 @@ export class SeriesService {
 						source,
 						sectionId,
 						installmentNumber,
-						sortOrder
+						sortOrder,
+						rowsWithItems.has(source.id)
 					)
 				)
 			);
@@ -277,11 +279,14 @@ export class SeriesService {
 		months: TransactionPeriod[],
 		sectionCode: string
 	): Promise<Propagation> {
+		if (months.length === 0) return emptyPropagation();
+
 		const sectionIdByPeriod = await this.lockSectionsByCode(
 			manager,
 			sectionCode,
 			months.map(month => month.id)
 		);
+		const rowsWithItems = await this.findRowsWithItems(manager, [row]);
 		const position = {
 			...toYearMonth(period),
 			installmentNumber: row.installmentNumber
@@ -312,7 +317,8 @@ export class SeriesService {
 						row,
 						sectionId,
 						installmentNumber,
-						sortOrderAfter(lastSortOrder, MAX_SORT_ORDER)
+						sortOrderAfter(lastSortOrder, MAX_SORT_ORDER),
+						rowsWithItems.has(row.id)
 					)
 				)
 			);

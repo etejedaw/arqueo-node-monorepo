@@ -193,7 +193,7 @@ describe("series generation", () => {
 				split: { id: "s1", contactId: "c2" }
 			});
 
-			expect(seriesRowCopy(row, SECTION_ID, 4, 7)).toEqual({
+			expect(seriesRowCopy(row, SECTION_ID, 4, 7, false)).toEqual({
 				sectionId: SECTION_ID,
 				seriesId: SERIES_ID,
 				installmentNumber: 4,
@@ -208,6 +208,22 @@ describe("series generation", () => {
 				contactId: "c1",
 				split: { contactId: "c2" }
 			});
+		});
+
+		it.each([
+			["starts empty a recurring row made of items", null, true, 0],
+			["keeps the amount of a recurring row", null, false, 45_990],
+			["keeps the amount of an installment with items", 4, true, 45_990]
+		])("%s", (_label, installmentNumber, hasItems, amount) => {
+			const row = Object.assign(new Transaction(), {
+				seriesId: SERIES_ID,
+				amount: 45_990
+			});
+
+			expect(
+				seriesRowCopy(row, SECTION_ID, installmentNumber, 0, hasItems)
+					.amount
+			).toBe(amount);
 		});
 	});
 });

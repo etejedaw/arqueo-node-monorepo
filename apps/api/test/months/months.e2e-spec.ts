@@ -2128,12 +2128,12 @@ describe("GET /api/v1/periods/:year/:month/summary", () => {
 });
 
 describe("POST /api/v1/periods carrying the series", () => {
-	it("carries an open recurring row into the new month, unpaid, without items and in the copied section with the same code", async () => {
+	it("carries an open recurring row into the new month, unpaid and in the copied section with the same code", async () => {
 		const { user, authorization } = await createUserWithSession();
 		const august = await createPeriod(user.id, 2026, 8);
 		const hogar = await createSection(august.id, { code: "hogar" });
 		const series = await createSeries(user.id);
-		const row = await createTransaction(hogar.id, {
+		await createTransaction(hogar.id, {
 			seriesId: series.id,
 			description: "Arriendo",
 			amount: 950_000,
@@ -2144,7 +2144,6 @@ describe("POST /api/v1/periods carrying the series", () => {
 			paid: true,
 			paidAt: new Date("2026-08-05T15:00:00.000Z")
 		});
-		await createTransactionItem(row.id);
 
 		const response = await create(authorization, { year: 2026, month: 9 });
 
@@ -2171,6 +2170,41 @@ describe("POST /api/v1/periods carrying the series", () => {
 			items: 0
 		});
 		expect((await seriesById(series.id))?.endedAt).toBeNull();
+		await expectSeriesInvariants();
+	});
+
+	it("carries a recurring row made of items empty, and an installment with items with its amount", async () => {
+		const { user, authorization } = await createUserWithSession();
+		const august = await createPeriod(user.id, 2026, 8);
+		const hogar = await createSection(august.id, { code: "hogar" });
+		const recurring = await createSeries(user.id);
+		const installments = await createSeries(user.id, {
+			kind: "installment",
+			installmentTotal: 6
+		});
+		const shared = await createTransaction(hogar.id, {
+			seriesId: recurring.id,
+			amount: 45_990
+		});
+		const purchase = await createTransaction(hogar.id, {
+			seriesId: installments.id,
+			installmentNumber: 2,
+			amount: 45_990
+		});
+		await createTransactionItem(shared.id);
+		await createTransactionItem(purchase.id);
+
+		const response = await create(authorization, { year: 2026, month: 9 });
+
+		expect(response.status).toBe(201);
+		expect(await storedSeriesRows(recurring.id)).toEqual([
+			expect.objectContaining({ month: 8, amount: 45_990, items: 1 }),
+			expect.objectContaining({ month: 9, amount: 0, items: 0 })
+		]);
+		expect(await storedSeriesRows(installments.id)).toEqual([
+			expect.objectContaining({ month: 8, amount: 45_990, items: 1 }),
+			expect.objectContaining({ month: 9, amount: 45_990, items: 0 })
+		]);
 		await expectSeriesInvariants();
 	});
 

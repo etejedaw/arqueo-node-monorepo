@@ -5744,6 +5744,32 @@ describe("PATCH /api/v1/periods/:year/:month/transactions/:id in a series", () =
 	});
 
 	describe("recurring and installment", () => {
+		it("copies a row made of items empty into the following months when it starts to repeat", async () => {
+			const { authorization, sectionIds } = await setupSeriesMonths();
+			const row = await createTransaction(sectionIds[MONTH], {
+				amount: 45_990
+			});
+			await createTransactionItem(row.id);
+
+			const response = await patchInSeries(
+				authorization,
+				row.id,
+				{ recurring: true },
+				"following"
+			);
+
+			expect(response.status).toBe(200);
+			expect(
+				(await storedSeriesRows(seriesIdOf(response))).map(
+					({ month, amount, items }) => [month, amount, items]
+				)
+			).toEqual([
+				[9, 45_990, 1],
+				[10, 0, 0],
+				[11, 0, 0]
+			]);
+		});
+
 		it("starts a recurring series for a row without series and copies it with scope=following", async () => {
 			const { authorization, sectionIds } = await setupSeriesMonths();
 			const row = await createTransaction(sectionIds[MONTH], {
@@ -7299,7 +7325,7 @@ describe("Series journey over HTTP", () => {
 		expect(
 			await rowsNamed(authorization, 2026, 11, "Arriendo")
 		).toMatchObject([
-			{ amount: 950_000, paid: false, items: [], notes: "Depto" }
+			{ amount: 0, paid: false, items: [], notes: "Depto" }
 		]);
 		expect(await rowsNamed(authorization, 2026, 11, "CMR")).toMatchObject([
 			{ installment: { number: 17, total: 18 } }
@@ -7379,7 +7405,7 @@ describe("Series journey over HTTP", () => {
 		).toMatchObject([{ amount: 1_000_000 }]);
 		expect(
 			await rowsNamed(authorization, 2026, 12, "Arriendo")
-		).toMatchObject([{ amount: 950_000 }]);
+		).toMatchObject([{ amount: 0 }]);
 
 		const vivienda = { name: "Vivienda", type: "expense" };
 		const januaryVivienda = await postSection(
