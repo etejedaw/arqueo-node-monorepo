@@ -85,6 +85,11 @@ describe("Database migrations", () => {
 					type: "timestamp with time zone",
 					nullable: "YES"
 				},
+				{
+					name: "session_expires_at",
+					type: "timestamp with time zone",
+					nullable: "NO"
+				},
 				{ name: "token_hash", type: "text", nullable: "NO" },
 				{
 					name: "updated_at",

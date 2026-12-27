@@ -6,6 +6,7 @@ import { AddPasswordChangedAtToUsers1797882748188 } from "../../../src/database/
 import { AddRecurringByDefaultToSections1798232054744 } from "../../../src/database/migrations/1798232054744-AddRecurringByDefaultToSections";
 import { CreateTransactionSeries1798232426526 } from "../../../src/database/migrations/1798232426526-CreateTransactionSeries";
 import { AddContacts1798275353673 } from "../../../src/database/migrations/1798275353673-AddContacts";
+import { AddSessionExpiresAtToRefreshTokens1798354275825 } from "../../../src/database/migrations/1798354275825-AddSessionExpiresAtToRefreshTokens";
 import { SnakeNamingStrategy } from "../../../src/database/snake-naming.strategy";
 
 describe("databaseConfig", () => {
@@ -87,7 +88,8 @@ describe("databaseConfig", () => {
 			AddPasswordChangedAtToUsers1797882748188,
 			AddRecurringByDefaultToSections1798232054744,
 			CreateTransactionSeries1798232426526,
-			AddContacts1798275353673
+			AddContacts1798275353673,
+			AddSessionExpiresAtToRefreshTokens1798354275825
 		]);
 	});
 
