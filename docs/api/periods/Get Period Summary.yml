@@ -73,4 +73,4 @@ docs: |-
   - `400 INVALID_PERIOD` — `year` o `month` están fuera de rango (`year` de 2000 a 2100, `month` de 1 a 12).
   - `404 PERIOD_NOT_FOUND` — no existe el mes (mensaje `The month does not exist`), o es de otro usuario.
   - `422 SUMMARY_OUT_OF_RANGE` — alguno de los montos de la respuesta (los totales y la parte propia de cada sección, `income`, `expenses`, `balance` o `pendingExpenses`) pasa de ±`Number.MAX_SAFE_INTEGER`. Mensaje: `A total in the month summary is out of the allowed range`.
-  - `429 TOO_MANY_REQUESTS` — `ThrottlerGuard` global, más de 100 requests por minuto.
+  - `429 TOO_MANY_REQUESTS` — más de 300 requests por minuto desde la misma IP, sumando todas las rutas. Trae el header `Retry-After` con los segundos que faltan.

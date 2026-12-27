@@ -89,4 +89,4 @@ docs: |-
   - `400 BAD_REQUEST` — el body no es JSON válido; lo rechaza el body parser de Express antes de validar el DTO.
   - `422 VALIDATION_FAILED` — body inválido según el DTO: email con formato incorrecto, `password` vacío o ausente, o campos extra no permitidos. Responde `details: [{ field, messages }]` con un solo mensaje en inglés por campo.
   - `415 UNSUPPORTED_MEDIA_TYPE` — el request trae body y su `Content-Type` no es `application/json` (con o sin `charset`), por ejemplo un formulario.
-  - `429 TOO_MANY_REQUESTS` — `ThrottlerGuard` global, más de 100 requests por minuto.
+  - `429 TOO_MANY_REQUESTS` — más de 5 intentos por minuto desde la misma IP, que la bloquean 15 minutos aunque después mande la contraseña correcta; o más de 300 requests por minuto desde la misma IP, sumando todas las rutas. Trae el header `Retry-After` con los segundos que faltan (`900` al bloquearse el login).

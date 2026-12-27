@@ -47,4 +47,4 @@ docs: |-
   - `400 INVALID_PERIOD` — `year` o `month` están fuera de rango (`year` de 2000 a 2100, `month` de 1 a 12).
   - `404 PERIOD_NOT_FOUND` — no existe el mes, o es de otro usuario.
   - `422 SUMMARY_OUT_OF_RANGE` — una línea, un subtotal o el total pasa de ±`Number.MAX_SAFE_INTEGER`.
-  - `429 TOO_MANY_REQUESTS` — `ThrottlerGuard` global, más de 100 requests por minuto.
+  - `429 TOO_MANY_REQUESTS` — más de 300 requests por minuto desde la misma IP, sumando todas las rutas. Trae el header `Retry-After` con los segundos que faltan.

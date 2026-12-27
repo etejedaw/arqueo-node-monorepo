@@ -35,4 +35,4 @@ docs: |-
   Es idempotente: sin cookie, con un token que no existe o repitiendo el logout, responde `204` y limpia la cookie igual. Un usuario desactivado también puede cerrar su sesión.
 
   ## Errors
-  - `429 TOO_MANY_REQUESTS` — `ThrottlerGuard` global, más de 100 requests por minuto.
+  - `429 TOO_MANY_REQUESTS` — más de 300 requests por minuto desde la misma IP, sumando todas las rutas. Trae el header `Retry-After` con los segundos que faltan.

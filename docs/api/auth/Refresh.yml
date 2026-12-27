@@ -53,4 +53,4 @@ docs: |-
   ## Errors
   - `401 INVALID_REFRESH_TOKEN` — falta la cookie, viene vacía o no es texto, el token no existe (nunca se emitió o se cerró con `Logout`), venció, el usuario fue desactivado o borrado, el token se creó antes del último cambio de contraseña, o es un reuso pasada la ventana de gracia. Todos responden igual y limpian la cookie (`Set-Cookie: refresh_token=; Path=/v1/auth; Expires=Thu, 01 Jan 1970 00:00:00 GMT; ...`).
   - `409 REFRESH_TOKEN_ALREADY_ROTATED` — el token ya se rotó hace menos de 30 segundos. No limpia la cookie ni cierra sesiones.
-  - `429 TOO_MANY_REQUESTS` — `ThrottlerGuard` global, más de 100 requests por minuto.
+  - `429 TOO_MANY_REQUESTS` — más de 30 refresh por minuto del mismo usuario, dueño del token de la cookie, desde cualquier IP; sin cookie o con un token que no existe, más de 30 por minuto desde la misma IP. También al pasar los 300 requests por minuto desde la misma IP, sumando todas las rutas. Trae el header `Retry-After` con los segundos que faltan. No limpia la cookie.
