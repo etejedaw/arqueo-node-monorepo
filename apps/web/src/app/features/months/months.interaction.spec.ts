@@ -957,7 +957,6 @@ describe("Months interaction", () => {
 				shareValue: 100,
 				countsInTotal: true,
 				recurringByDefault: false,
-				sortOrder: 3,
 				code: "mascotas"
 			}
 		]);
@@ -1144,6 +1143,38 @@ describe("Months interaction", () => {
 				expect(expenseSections()).toEqual(["Personales"])
 			);
 			expect(deletedSections).toEqual(["Hogar"]);
+		});
+	});
+
+	describe("section form", () => {
+		it("creates an entry section with only what applies to it", async () => {
+			const user = userEvent.setup();
+			await renderDecember();
+
+			await user.click(
+				screen.getByRole("button", { name: "Nueva sección" })
+			);
+			answerPending();
+			const editor = dialog("Nueva sección");
+			await user.click(editor.getByRole("radio", { name: "Entrada" }));
+			await user.type(editor.getByLabelText("Nombre"), "Arriendos");
+			await user.click(
+				editor.getByRole("button", { name: "Crear sección" })
+			);
+
+			await untilVisible(() =>
+				expect(
+					screen.getByRole("article", { name: /^Arriendos/ })
+				).toBeInTheDocument()
+			);
+			expect(createdSections).toEqual([
+				{
+					name: "Arriendos",
+					type: "income",
+					countsInTotal: true,
+					recurringByDefault: false
+				}
+			]);
 		});
 	});
 });

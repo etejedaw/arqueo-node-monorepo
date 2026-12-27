@@ -20,16 +20,15 @@ function data(extra: Partial<SectionEditorData> = {}): SectionEditorData {
 }
 
 describe("section form", () => {
-	it("starts a new section of the asked type after the last one", () => {
+	it("starts a new section of the asked type, whole and not counted elsewhere", () => {
 		expect(initialSectionModel(data())).toEqual({
 			name: "",
 			type: "income",
 			shareType: "percent",
 			shareValue: "100",
-			countsInTotal: true,
+			alreadyCounted: false,
 			recurringByDefault: false,
 			description: "",
-			sortOrder: "5",
 			defaultContactId: ""
 		});
 	});
@@ -63,12 +62,9 @@ describe("section form", () => {
 		expect(createSectionBody(model, match, "connect")).toEqual({
 			name: "Casa",
 			type: "income",
-			shareType: "percent",
-			shareValue: 100,
 			countsInTotal: true,
 			recurringByDefault: false,
 			description: "Gastos fijos",
-			sortOrder: 5,
 			code: "hogar"
 		});
 		expect(createSectionBody(model, match, "separate")).toMatchObject({
@@ -109,7 +105,7 @@ describe("section form", () => {
 		const model = {
 			...initialSectionModel(data({ section })),
 			shareValue: "50",
-			countsInTotal: false,
+			alreadyCounted: true,
 			description: ""
 		};
 
@@ -122,5 +118,65 @@ describe("section form", () => {
 		expect(
 			updateSectionBody(initialSectionModel(data({ section })), section)
 		).toEqual({});
+	});
+
+	it("creates an income section without what only applies to expenses", () => {
+		const expense = {
+			...initialSectionModel(data({ type: "expense" })),
+			name: "Trabajo",
+			shareType: "fixed" as const,
+			shareValue: "50000",
+			alreadyCounted: true,
+			defaultContactId: "c-prici"
+		};
+
+		expect(createSectionBody(expense, null, "connect")).toEqual({
+			name: "Trabajo",
+			type: "expense",
+			shareType: "fixed",
+			shareValue: 50000,
+			countsInTotal: false,
+			recurringByDefault: false,
+			defaultContactId: "c-prici"
+		});
+		expect(
+			createSectionBody({ ...expense, type: "income" }, null, "connect")
+		).toEqual({
+			name: "Trabajo",
+			type: "income",
+			countsInTotal: true,
+			recurringByDefault: false
+		});
+	});
+
+	it("makes the share of an edited income section whole and removes its contact", () => {
+		const section = sectionFixture({
+			type: "income",
+			shareType: "fixed",
+			shareValue: 100,
+			defaultContactId: "c-prici"
+		});
+
+		expect(
+			updateSectionBody(initialSectionModel(data({ section })), section)
+		).toEqual({
+			shareType: "percent",
+			shareValue: 100,
+			defaultContactId: null
+		});
+	});
+
+	it("keeps an income section out of the total until it is changed", () => {
+		const section = sectionFixture({
+			type: "income",
+			countsInTotal: false
+		});
+		const model = initialSectionModel(data({ section }));
+
+		expect(model.alreadyCounted).toBe(true);
+		expect(updateSectionBody(model, section)).toEqual({});
+		expect(
+			updateSectionBody({ ...model, alreadyCounted: false }, section)
+		).toEqual({ countsInTotal: true });
 	});
 });
