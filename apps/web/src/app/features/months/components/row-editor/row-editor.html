@@ -78,7 +78,7 @@
 			}
 		</div>
 
-		@if (isEditing() || startsWithItems()) {
+		@if (offersItems()) {
 		<section aria-labelledby="row-items-heading" class="grid gap-2">
 			<div class="flex items-baseline justify-between gap-2">
 				<h3
@@ -182,42 +182,62 @@
 			}
 		</fieldset>
 		} @if (isIncome()) {
-		<div class="grid gap-3">
+		<div>
+			<span uiFieldLabel>¿Quién te lo tiene que pagar?</span>
+			<app-contact-picker
+				label="¿Quién te lo tiene que pagar?"
+				emptyLabel="Nadie"
+				[choices]="contacts"
+				[assignedId]="row()?.contactId ?? null"
+				[value]="model().contactId"
+				(valueChange)="chooseContact($event)"
+			/>
+		</div>
+		<div>
 			@if (incomeShareFromItems()) {
 			<p class="m-0 text-xs text-fg-muted">
 				Si parte de este dinero es de otra persona, anótalo en cada
 				ítem.
 			</p>
 			} @else {
-			<app-income-share
-				label="Parte de este dinero es de otra persona"
-				[shareType]="shareType()"
-				[valueField]="rowForm.shareValue"
-				(shareTypeChange)="chooseShareMode($event ?? 'section')"
+			<span uiFieldLabel>¿Es todo tuyo?</span>
+			<ui-chip-group
+				mode="single"
+				label="¿Es todo tuyo?"
+				[allowEmpty]="false"
+				[options]="ownershipOptions"
+				[value]="[ownership()]"
+				(valueChange)="chooseOwnership($event)"
 			/>
 			} @if (offersRestOwner()) {
-			<div>
-				<span uiFieldLabel>¿De quién es el resto?</span>
-				<app-contact-picker
-					label="¿De quién es el resto?"
-					emptyLabel="Nadie en particular"
-					[choices]="contacts"
-					[assignedId]="row()?.splitContactId ?? null"
-					[value]="model().splitContactId"
-					(valueChange)="chooseSplitContact($event)"
+			<div class="mt-3 grid gap-4 rounded-card bg-tint p-4">
+				@if (!incomeShareFromItems()) {
+				<app-income-share-value
+					label="Tu parte"
+					[unit]="incomeUnit()"
+					[valueField]="rowForm.shareValue"
+					(unitChange)="chooseShareMode($event)"
 				/>
-				<p class="m-0 mt-1.5 text-xs text-fg-muted">
-					{{ restOwnerHint() }}
-				</p>
+				}
+				<div>
+					<span uiFieldLabel>{{ restOwnerLabel() }}</span>
+					<app-contact-picker
+						[label]="restOwnerLabel()"
+						emptyLabel="Otra persona"
+						emptyLast
+						[choices]="contacts"
+						[assignedId]="row()?.splitContactId ?? null"
+						[value]="model().splitContactId"
+						(valueChange)="chooseSplitContact($event)"
+					/>
+				</div>
 			</div>
-			<p
-				class="m-0 text-compact text-fg-secondary tabular-nums"
-				aria-live="polite"
-			>
-				{{ incomePreview() }}
-			</p>
 			}
 		</div>
+		<app-income-outcome
+			[parts]="incomeParts()"
+			[pendingText]="incomePendingText()"
+		/>
 		} @else if (!amountFromItems()) {
 		<div>
 			<span uiFieldLabel>Mi parte</span>
@@ -269,22 +289,7 @@
 				Lo que no es mi parte se suma a su resumen del mes.
 			</p>
 		</div>
-		} @if (isIncome()) {
-		<div>
-			<span uiFieldLabel>¿Alguien te debe este dinero?</span>
-			<app-contact-picker
-				label="¿Alguien te debe este dinero?"
-				emptyLabel="Nadie"
-				[choices]="contacts"
-				[assignedId]="row()?.contactId ?? null"
-				[value]="model().contactId"
-				(valueChange)="chooseContact($event)"
-			/>
-			<p class="m-0 mt-1.5 text-xs text-fg-muted">
-				{{ debtorOfIncomeHint() }}
-			</p>
-		</div>
-		} @else {
+		} @if (!isIncome()) {
 		<div>
 			<span uiFieldLabel>Quién me debe mi parte</span>
 			<app-contact-picker

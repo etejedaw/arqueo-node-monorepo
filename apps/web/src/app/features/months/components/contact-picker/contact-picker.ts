@@ -1,4 +1,5 @@
 import {
+	booleanAttribute,
 	ChangeDetectionStrategy,
 	Component,
 	computed,
@@ -71,6 +72,7 @@ export class ContactPicker {
 	readonly label = input.required<string>();
 	readonly choices = input.required<ContactChoices>();
 	readonly emptyLabel = input("");
+	readonly emptyLast = input(false, { transform: booleanAttribute });
 	readonly assignedId = input<string | null>(null);
 	readonly inheritedId = input<string | null>(null);
 	readonly value = model.required<string>();
@@ -90,14 +92,15 @@ export class ContactPicker {
 	protected readonly hasContactOptions = computed(
 		() => this.contactOptions().length > 0
 	);
-	protected readonly options = computed((): readonly UiChipOption[] =>
-		this.emptyLabel()
-			? [
-					{ value: "", label: this.emptyLabel() },
-					...this.contactOptions()
-				]
-			: this.contactOptions()
-	);
+	protected readonly options = computed((): readonly UiChipOption[] => {
+		if (!this.emptyLabel()) {
+			return this.contactOptions();
+		}
+		const empty: UiChipOption = { value: "", label: this.emptyLabel() };
+		return this.emptyLast()
+			? [...this.contactOptions(), empty]
+			: [empty, ...this.contactOptions()];
+	});
 
 	protected choose([id]: readonly string[]) {
 		this.value.set(id);

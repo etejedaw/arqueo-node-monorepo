@@ -12,7 +12,11 @@ import { ContactPicker } from "./contact-picker";
 describe("ContactPicker", () => {
 	async function renderPicker(
 		contacts: Contact[] | null,
-		inputs: { hasFailed?: boolean; emptyLabel?: string } = {}
+		inputs: {
+			hasFailed?: boolean;
+			emptyLabel?: string;
+			emptyLast?: boolean;
+		} = {}
 	) {
 		const choices: ContactChoices = {
 			all: signal(contacts),
@@ -26,6 +30,7 @@ describe("ContactPicker", () => {
 				label: "Contacto",
 				value: "",
 				emptyLabel: inputs.emptyLabel ?? "Nadie",
+				emptyLast: inputs.emptyLast ?? false,
 				choices
 			}
 		});
@@ -46,6 +51,17 @@ describe("ContactPicker", () => {
 		await user.click(screen.getByRole("radio", { name: "Prici" }));
 
 		expect(valueChange).toHaveBeenCalledExactlyOnceWith("c-prici");
+	});
+
+	it("offers the empty option at the end when asked to", async () => {
+		await renderPicker([contactFixture()], {
+			emptyLabel: "Otra persona",
+			emptyLast: true
+		});
+
+		expect(
+			screen.getAllByRole("radio").map(chip => chip.textContent?.trim())
+		).toEqual(["Prici", "Otra persona"]);
 	});
 
 	it("explains where to create contacts when there are none", async () => {

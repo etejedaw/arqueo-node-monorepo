@@ -481,6 +481,14 @@ describe("Months interaction", () => {
 			return failure(req, 404, "TRANSACTION_NOT_FOUND", "Not found");
 		}
 		if (method === "POST") {
+			if (target.amount !== 0 && target.items.length === 0) {
+				return failure(
+					req,
+					409,
+					"TRANSACTION_HAS_OWN_AMOUNT",
+					"Has an amount"
+				);
+			}
 			createdItems.push(body);
 			target.items.push({
 				id: newId("i"),
@@ -495,9 +503,10 @@ describe("Months interaction", () => {
 		} else {
 			throw new Error(`Unexpected item request: ${method}`);
 		}
-		target.amount = target.items.length
-			? target.items.reduce((sum, item) => sum + item.amount, 0)
-			: target.amount;
+		target.amount = target.items.reduce(
+			(sum, item) => sum + item.amount,
+			0
+		);
 		if (method === "DELETE") {
 			return req.flush(null, { status: 204, statusText: "No Content" });
 		}
@@ -879,14 +888,31 @@ describe("Months interaction", () => {
 		]);
 	});
 
-	it("adds a dated item to an entry and makes its amount the sum of the items", async () => {
+	it("adds a dated item to an entry once its amount is zero and makes its amount the sum of the items", async () => {
 		const user = userEvent.setup();
 		await renderDecember();
 
-		const editor = await openEditor(
+		const amountEditor = await openEditor(
 			user,
 			/^Ver Supermercado, \$98\.050(,|$)/
 		);
+		expect(
+			amountEditor.queryByRole("button", { name: "Agregar ítem" })
+		).not.toBeInTheDocument();
+		await user.clear(amountEditor.getByLabelText("Monto"));
+		await user.type(amountEditor.getByLabelText("Monto"), "0");
+		await user.click(
+			amountEditor.getByRole("button", { name: "Guardar cambios" })
+		);
+		await untilVisible(() =>
+			expect(
+				screen.getByRole("button", {
+					name: /^Ver Supermercado, \$0(,|$)/
+				})
+			).toBeInTheDocument()
+		);
+
+		const editor = await openEditor(user, /^Ver Supermercado, \$0(,|$)/);
 		await user.click(editor.getByRole("button", { name: "Agregar ítem" }));
 		await user.type(editor.getByLabelText("Descripción del ítem"), "Jumbo");
 		await user.type(editor.getByLabelText("Monto del ítem"), "45990");
@@ -1221,22 +1247,22 @@ describe("Months interaction", () => {
 			await user.type(editor.getByLabelText("Monto"), "400000");
 			await user.type(editor.getByLabelText("Descripción"), "Freelance");
 			await user.click(
-				editor.getByRole("switch", {
-					name: "Parte de este dinero es de otra persona"
+				editor.getByRole("radio", {
+					name: "No, una parte es de otra persona"
 				})
 			);
-			await user.type(editor.getByLabelText("¿Cuánto es tuyo?"), "60");
+			await user.type(editor.getByLabelText("Tu parte"), "60");
 			await untilVisible(() =>
 				expect(
 					editor.getByRole("radiogroup", {
-						name: "¿De quién es el resto?"
+						name: "Los otros $160.000 son de"
 					})
 				).toBeInTheDocument()
 			);
 			await user.click(
 				within(
 					editor.getByRole("radiogroup", {
-						name: "¿De quién es el resto?"
+						name: "Los otros $160.000 son de"
 					})
 				).getByRole("radio", { name: "Juan" })
 			);

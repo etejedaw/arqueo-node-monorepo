@@ -7,6 +7,7 @@ import {
 	ElementRef,
 	inject,
 	Injector,
+	linkedSignal,
 	signal,
 	viewChild
 } from "@angular/core";
@@ -25,6 +26,7 @@ import {
 	type PropagatedTransaction,
 	type Section,
 	type SectionType,
+	type ShareType,
 	type Transaction,
 	type TransactionItem,
 	type TransactionScope
@@ -62,14 +64,15 @@ import {
 	defaultDayIn,
 	monthLabel
 } from "../../../../shared/utils/month-calendar";
-import { incomeSplitText } from "../../contact-label";
 import { injectContactChoices } from "../../inject-contact-choices";
 import { propagationNotice } from "../../propagation-notice";
 import { leavesRest, previewShare, shareValueError } from "../../share-choice";
 import { TransactionItemsService } from "../../transaction-items";
 import { TransactionsService } from "../../transactions";
 import { ContactPicker } from "../contact-picker/contact-picker";
-import { IncomeShare } from "../income-share/income-share";
+import { IncomeOutcome } from "../income-outcome/income-outcome";
+import { type IncomeParts } from "../income-outcome/income-outcome.model";
+import { IncomeShareValue } from "../income-share-value/income-share-value";
 import { ItemForm } from "../item-form/item-form";
 import {
 	type EditedItem,
@@ -77,6 +80,7 @@ import {
 	type RowEditorData,
 	type RowEditorResult,
 	type RowFormModel,
+	type RowOwnership,
 	type RowRepeat,
 	type RowShareMode
 } from "./row-editor.model";
@@ -103,6 +107,13 @@ const ITEM_FAILED_MESSAGE = "No se pudo guardar el ítem. Inténtalo de nuevo.";
 const AMOUNT_SOURCE_OPTIONS: readonly UiSegmentedOption<RowAmountSource>[] = [
 	{ value: "single", label: "Un solo monto" },
 	{ value: "items", label: "Suma de ítems" }
+];
+
+const DEFAULT_INCOME_UNIT: ShareType = "percent";
+
+const OWNERSHIP_OPTIONS: readonly (UiChipOption & { value: RowOwnership })[] = [
+	{ value: "whole", label: "Sí, todo" },
+	{ value: "shared", label: "No, una parte es de otra persona" }
 ];
 
 const REPEAT_OPTIONS: readonly UiSegmentedOption<RowRepeat>[] = [
@@ -132,7 +143,8 @@ function shareLabelOf(section: Section | undefined): string {
 	imports: [
 		ContactPicker,
 		FormField,
-		IncomeShare,
+		IncomeOutcome,
+		IncomeShareValue,
 		ItemDatePipe,
 		ItemForm,
 		MoneyPipe,
@@ -170,7 +182,7 @@ export class RowEditor {
 		viewChild.required<ElementRef<HTMLInputElement>>("descriptionInput");
 	private readonly shareValueInput =
 		viewChild<ElementRef<HTMLInputElement>>("shareValueInput");
-	private readonly incomeShare = viewChild(IncomeShare);
+	private readonly incomeShareValue = viewChild(IncomeShareValue);
 	private readonly itemForm = viewChild(ItemForm);
 	private readonly deleteButton = viewChild("deleteButton", {
 		read: ElementRef<HTMLButtonElement>
@@ -189,6 +201,7 @@ export class RowEditor {
 
 	protected readonly shownError = shownError;
 	protected readonly amountSourceOptions = AMOUNT_SOURCE_OPTIONS;
+	protected readonly ownershipOptions = OWNERSHIP_OPTIONS;
 	protected readonly repeatOptions = REPEAT_OPTIONS;
 	protected readonly scopeOptions = SCOPE_OPTIONS;
 	protected readonly fixedSection = this.data.row
@@ -224,6 +237,18 @@ export class RowEditor {
 
 	protected readonly amountFromItems = computed(
 		() => this.hasItems() || (this.startsWithItems() && !this.isEditing())
+	);
+
+	private readonly startsFromZero = computed(
+		() => this.row()?.amount === 0 && !parseAmountText(this.model().amount)
+	);
+
+	protected readonly offersItems = computed(
+		() =>
+			this.hasItems() ||
+			this.startsWithItems() ||
+			this.editedItem() !== null ||
+			this.startsFromZero()
 	);
 
 	protected readonly itemsAmount = computed(() =>
@@ -356,9 +381,19 @@ export class RowEditor {
 		() => this.isIncome() && this.amountFromItems()
 	);
 
-	protected readonly shareType = computed(() =>
+	private readonly shareType = computed(() =>
 		shareTypeOf(this.model().shareMode)
 	);
+
+	protected readonly ownership = computed((): RowOwnership =>
+		this.shareType() === null ? "whole" : "shared"
+	);
+
+	protected readonly incomeUnit = linkedSignal<ShareType | null, ShareType>({
+		source: this.shareType,
+		computation: (type, previous) =>
+			type ?? previous?.value ?? DEFAULT_INCOME_UNIT
+	});
 
 	private readonly hasRest = computed(() => {
 		if (this.hasItems()) {
@@ -402,49 +437,43 @@ export class RowEditor {
 		this.contacts.nameOf(this.model().splitContactId)
 	);
 
-	protected readonly restOwnerHint = computed(() => {
-		const { contactId, splitContactId } = this.model();
-		return splitContactId && splitContactId === contactId
-			? "También te debe este dinero: en su resumen del mes solo se suma tu parte."
-			: "Opcional. Si eliges a alguien, en su resumen del mes se anota que le debes su parte.";
-	});
-
-	protected readonly debtorOfIncomeHint = computed(() => {
-		const { contactId, splitContactId } = this.model();
-		if (!this.offersRestOwner() || !contactId) {
-			return "Elige a la persona que te lo tiene que pagar: se suma a lo que te debe en su resumen del mes.";
-		}
-		return splitContactId && splitContactId !== contactId
-			? "En su resumen del mes se le cobra el monto completo: la otra parte la entregas tú."
-			: "En su resumen del mes se le cobra solo tu parte.";
-	});
-
-	protected readonly incomePreview = computed(() => {
-		if (this.hasItems()) {
-			const myShare = this.shownItems().reduce(
-				(total, item) => total + item.myShare,
-				0
-			);
-			return this.hasRest()
-				? incomeSplitText(
-						this.itemsAmount(),
-						myShare,
-						this.restOwnerName()
-					)
-				: null;
-		}
-		const amount = parseAmountText(this.model().amount);
-		if (!amount) {
+	protected readonly incomeParts = computed((): IncomeParts | null => {
+		const amount = this.amountFromItems()
+			? this.itemsAmount()
+			: parseAmountText(this.model().amount);
+		const myShare = this.amountFromItems()
+			? this.shownItems().reduce((total, item) => total + item.myShare, 0)
+			: previewShare(
+					amount ?? 0,
+					this.shareType(),
+					this.model().shareValue
+				);
+		if (amount === null || myShare === null) {
 			return null;
 		}
-		const myShare = previewShare(
+		const { contactId, splitContactId } = this.model();
+		return {
 			amount,
-			this.shareType(),
-			this.model().shareValue
-		);
-		return myShare === null
-			? null
-			: incomeSplitText(amount, myShare, this.restOwnerName());
+			myShare,
+			debtorId: contactId,
+			debtorName: this.contacts.nameOf(contactId),
+			restOwnerId: this.offersRestOwner() ? splitContactId : "",
+			restOwnerName: this.restOwnerName()
+		};
+	});
+
+	protected readonly incomePendingText = computed(() =>
+		parseAmountText(this.model().amount) === null
+			? "Escribe el monto para ver cómo queda."
+			: "Escribe tu parte para ver cómo queda."
+	);
+
+	protected readonly restOwnerLabel = computed(() => {
+		const parts = this.incomeParts();
+		const rest = parts ? parts.amount - parts.myShare : 0;
+		return rest === 0
+			? "Lo demás es de"
+			: `Los otros ${formatMoney(rest)} son de`;
 	});
 
 	protected readonly inheritedSplitLabel = computed(() => {
@@ -597,6 +626,12 @@ export class RowEditor {
 
 	protected chooseShareMode(mode: RowShareMode) {
 		this.rowForm.shareMode().value.set(mode);
+	}
+
+	protected chooseOwnership([ownership]: readonly string[]) {
+		this.chooseShareMode(
+			ownership === "shared" ? this.incomeUnit() : "section"
+		);
 	}
 
 	protected chooseRepeat(repeat: RowRepeat) {
@@ -929,7 +964,7 @@ export class RowEditor {
 			this.descriptionInput().nativeElement.focus();
 		} else if (field.shareValue().invalid()) {
 			this.shareValueInput()?.nativeElement.focus();
-			this.incomeShare()?.focus();
+			this.incomeShareValue()?.focus();
 		} else if (
 			field.installmentNumber().invalid() ||
 			field.installmentTotal().invalid()

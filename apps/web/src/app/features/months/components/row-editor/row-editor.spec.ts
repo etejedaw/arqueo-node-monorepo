@@ -32,8 +32,10 @@ const ripley: Transaction = rowFixture({
 });
 const REST_PICKER = "Contacto al que va el resto";
 const OWNER_PICKER = "Contacto que me debe mi parte";
-const INCOME_SWITCH = "Parte de este dinero es de otra persona";
-const INCOME_REST_PICKER = "¿De quién es el resto?";
+const INCOME_DEBTOR_PICKER = "¿Quién te lo tiene que pagar?";
+const INCOME_OWNERSHIP = "¿Es todo tuyo?";
+const INCOME_SHARED = "No, una parte es de otra persona";
+const INCOME_REST_PICKER = /^(Los otros|Lo demás)/;
 const DEBTOR_PICKER = "Contacto que devuelve parte de la cuota";
 const DEBTOR_SWITCH = "Alguien me devuelve parte de la cuota";
 
@@ -84,7 +86,20 @@ describe("RowEditor", () => {
 		return httpTesting;
 	}
 
-	async function pickerOf(name: string) {
+	function outcomeLines() {
+		const outcome = within(
+			screen.getByRole("group", { name: "Cómo queda" })
+		);
+		const amounts = outcome.queryAllByRole("definition");
+		return outcome
+			.queryAllByRole("term")
+			.map(
+				(term, index) =>
+					`${term.textContent?.trim()} ${amounts[index].textContent?.trim()}`
+			);
+	}
+
+	async function pickerOf(name: string | RegExp) {
 		return within(await screen.findByRole("radiogroup", { name }));
 	}
 
@@ -265,6 +280,28 @@ describe("RowEditor", () => {
 				await screen.findByRole("button", { name: "Sí, eliminar ítem" })
 			);
 			expect(screen.getByLabelText("Total")).toHaveTextContent("$0");
+		});
+
+		it("does not offer items in an entry with its own amount", async () => {
+			await renderEditor(rowFixture());
+
+			expect(
+				screen.queryByRole("button", { name: "Agregar ítem" })
+			).not.toBeInTheDocument();
+		});
+
+		it("offers items in an entry in zero until an amount is written", async () => {
+			const user = userEvent.setup();
+			await renderEditor(rowFixture({ amount: 0, myShare: 0 }));
+
+			expect(
+				screen.getByRole("button", { name: "Agregar ítem" })
+			).toBeInTheDocument();
+			await user.clear(screen.getByLabelText("Monto"));
+			await user.type(screen.getByLabelText("Monto"), "5000");
+			expect(
+				screen.queryByRole("button", { name: "Agregar ítem" })
+			).not.toBeInTheDocument();
 		});
 
 		it("creates the entry without items to add them later", async () => {
@@ -557,9 +594,9 @@ describe("RowEditor", () => {
 			screen.queryByRole("radiogroup", { name: REST_PICKER })
 		).not.toBeInTheDocument();
 		expect(
-			screen.getByRole("switch", { name: INCOME_SWITCH })
+			screen.getByRole("radio", { name: INCOME_SHARED })
 		).toHaveAttribute("aria-checked", "true");
-		expect(screen.getByLabelText("¿Cuánto es tuyo?")).toHaveValue("40");
+		expect(screen.getByLabelText("Tu parte")).toHaveValue("40");
 	});
 
 	it("drops the contact of the rest when the row moves to an income section", async () => {
@@ -748,38 +785,38 @@ describe("RowEditor", () => {
 			await user.type(screen.getByLabelText("Monto"), "400000");
 			await user.type(screen.getByLabelText("Descripción"), "Freelance");
 			await user.click(screen.getByRole("radio", { name: "Trabajo" }));
-			const incomeSwitch = screen.getByRole("switch", {
-				name: INCOME_SWITCH
-			});
-			expect(incomeSwitch).toHaveAttribute("aria-checked", "false");
+			expect(
+				screen.getByRole("radio", { name: "Sí, todo" })
+			).toHaveAttribute("aria-checked", "true");
+			expect(outcomeLines()).toEqual(["Queda para ti $400.000"]);
 			expect(
 				screen.queryByRole("radiogroup", { name: "Mi parte" })
 			).not.toBeInTheDocument();
 			expect(
-				screen.getByRole("radiogroup", {
-					name: "¿Alguien te debe este dinero?"
+				await screen.findByRole("radiogroup", {
+					name: INCOME_DEBTOR_PICKER
 				})
 			).toBeInTheDocument();
 
-			await user.click(incomeSwitch);
-			await user.click(screen.getByRole("button", { name: "Agregar" }));
-			expect(screen.getByLabelText("¿Cuánto es tuyo?")).toHaveFocus();
-			await user.type(screen.getByLabelText("¿Cuánto es tuyo?"), "60");
+			await user.click(
+				screen.getByRole("radio", { name: INCOME_SHARED })
+			);
 			expect(
-				screen.getByText(
-					"Te quedas con $240.000 · $160.000 son de otra persona"
-				)
+				screen.getByText("Escribe tu parte para ver cómo queda.")
 			).toBeInTheDocument();
-			const owner = await pickerOf(INCOME_REST_PICKER);
+			await user.click(screen.getByRole("button", { name: "Agregar" }));
+			expect(screen.getByLabelText("Tu parte")).toHaveFocus();
+			await user.type(screen.getByLabelText("Tu parte"), "60");
+			expect(outcomeLines()).toEqual(["Queda para ti $240.000"]);
+			const owner = await pickerOf("Los otros $160.000 son de");
 			expect(
-				owner.getByRole("radio", { name: "Nadie en particular" })
+				owner.getByRole("radio", { name: "Otra persona" })
 			).toHaveAttribute("aria-checked", "true");
 			await user.click(owner.getByRole("radio", { name: "Juan" }));
-			expect(
-				screen.getByText(
-					"Te quedas con $240.000 · $160.000 son de Juan"
-				)
-			).toBeInTheDocument();
+			expect(outcomeLines()).toEqual([
+				"Le debes a Juan $160.000",
+				"Queda para ti $240.000"
+			]);
 			await user.click(screen.getByRole("button", { name: "Agregar" }));
 
 			const request = httpTesting.expectOne(
@@ -797,20 +834,19 @@ describe("RowEditor", () => {
 			request.flush({ ...freelance, propagation: null });
 		});
 
-		it("opens a split income with the switch on and clears the split when it is turned off", async () => {
+		it("opens a split income as shared and clears the split when it is all mine", async () => {
 			const user = userEvent.setup();
 			const httpTesting = await renderEditor(freelance);
 
-			const incomeSwitch = screen.getByRole("switch", {
-				name: INCOME_SWITCH
-			});
-			expect(incomeSwitch).toHaveAttribute("aria-checked", "true");
 			expect(
-				await screen.findByText(
-					"Te quedas con $240.000 · $160.000 son de Juan"
-				)
-			).toBeInTheDocument();
-			await user.click(incomeSwitch);
+				screen.getByRole("radio", { name: INCOME_SHARED })
+			).toHaveAttribute("aria-checked", "true");
+			await pickerOf("Los otros $160.000 son de");
+			expect(outcomeLines()).toEqual([
+				"Le debes a Juan $160.000",
+				"Queda para ti $240.000"
+			]);
+			await user.click(screen.getByRole("radio", { name: "Sí, todo" }));
 
 			expect(
 				screen.queryByRole("radiogroup", { name: INCOME_REST_PICKER })
@@ -829,15 +865,10 @@ describe("RowEditor", () => {
 			await user.click(
 				screen.getByRole("radio", { name: "Monto en pesos" })
 			);
-			await user.clear(screen.getByLabelText("¿Cuánto es tuyo?"));
-			await user.type(
-				screen.getByLabelText("¿Cuánto es tuyo?"),
-				"500000"
-			);
+			await user.clear(screen.getByLabelText("Tu parte"));
+			await user.type(screen.getByLabelText("Tu parte"), "500000");
 
-			expect(
-				screen.getByText("Te quedas con todo: $400.000")
-			).toBeInTheDocument();
+			expect(outcomeLines()).toEqual(["Queda para ti $400.000"]);
 			expect(await save(httpTesting)).toEqual({
 				shareType: "fixed",
 				shareValue: 500000
@@ -858,33 +889,39 @@ describe("RowEditor", () => {
 			).toHaveAttribute("aria-checked", "true");
 		});
 
-		it.each([
-			[
-				"everything",
-				"c-juan",
-				"c-prici",
-				/se le cobra el monto completo/
-			],
-			["only my part", "", "c-prici", /se le cobra solo tu parte/]
-		])(
-			"says that whoever owes the income is asked for %s",
-			async (_case, splitContactId, contactId, hint) => {
-				await renderEditor({
-					...freelance,
-					splitContactId: splitContactId || null,
-					contactId
-				});
+		it("says who owes whom when a contact owes an income shared with another", async () => {
+			const user = userEvent.setup();
+			const httpTesting = await renderEditor(freelance);
 
-				expect(screen.getByText(hint)).toBeInTheDocument();
-			}
-		);
+			await user.click(
+				(await pickerOf(INCOME_DEBTOR_PICKER)).getByRole("radio", {
+					name: "Prici"
+				})
+			);
 
-		it("explains that nothing is owed when the same contact owes the income", async () => {
-			await renderEditor({ ...freelance, contactId: "c-juan" });
+			expect(outcomeLines()).toEqual([
+				"Prici te debe $400.000",
+				"Le debes a Juan $160.000",
+				"Queda para ti $240.000"
+			]);
+			expect(await save(httpTesting)).toEqual({ contactId: "c-prici" });
+		});
+
+		it("remembers the unit of my part after saying that it is all mine", async () => {
+			const user = userEvent.setup();
+			await renderEditor(freelance);
+
+			await user.click(
+				screen.getByRole("radio", { name: "Monto en pesos" })
+			);
+			await user.click(screen.getByRole("radio", { name: "Sí, todo" }));
+			await user.click(
+				screen.getByRole("radio", { name: INCOME_SHARED })
+			);
 
 			expect(
-				screen.getByText(/También te debe este dinero/)
-			).toBeInTheDocument();
+				screen.getByRole("radio", { name: "Monto en pesos" })
+			).toHaveAttribute("aria-checked", "true");
 		});
 
 		it("takes the split from the items and only asks whose the rest is", async () => {
@@ -898,18 +935,17 @@ describe("RowEditor", () => {
 			});
 
 			expect(
-				screen.queryByRole("switch", { name: INCOME_SWITCH })
+				screen.queryByRole("radiogroup", { name: INCOME_OWNERSHIP })
 			).not.toBeInTheDocument();
 			await user.click(
 				(await pickerOf(INCOME_REST_PICKER)).getByRole("radio", {
 					name: "Juan"
 				})
 			);
-			expect(
-				screen.getByText(
-					"Te quedas con $240.000 · $160.000 son de Juan"
-				)
-			).toBeInTheDocument();
+			expect(outcomeLines()).toEqual([
+				"Le debes a Juan $160.000",
+				"Queda para ti $240.000"
+			]);
 			expect(await save(httpTesting)).toEqual({
 				splitContactId: "c-juan"
 			});
