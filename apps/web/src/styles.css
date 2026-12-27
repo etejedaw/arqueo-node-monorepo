@@ -91,6 +91,7 @@
 :root {
 	--topbar-height: 4rem;
 	--bottom-nav-height: 64px;
+	--bottom-nav-offset: 0px;
 	--page-max-width: 80rem;
 	--page-pad-x: 1rem;
 	--page-pad-y: 1rem;
@@ -102,6 +103,12 @@
 		var(--color-line-hover)
 	);
 	--transition: 150ms ease;
+}
+
+@media (max-width: 639px) {
+	:root:has(app-layout) {
+		--bottom-nav-offset: var(--bottom-nav-height);
+	}
 }
 
 html,
