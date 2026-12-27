@@ -6,8 +6,9 @@ import authConfig from "../common/config/auth.config";
 import { HashingModule } from "../common/hashing/hashing.module";
 import { UsersModule } from "../users/users.module";
 import { AuthController } from "./auth.controller";
-import { AuthErrorsFilter } from "./auth.errors";
+import { AuthErrorsFilter, LoginLockedErrorFilter } from "./auth.errors";
 import { AuthService } from "./auth.service";
+import { LockoutsModule } from "./lockouts/lockouts.module";
 import { SessionsModule } from "./sessions/sessions.module";
 
 @Module({
@@ -15,12 +16,14 @@ import { SessionsModule } from "./sessions/sessions.module";
 		UsersModule,
 		HashingModule,
 		JwtModule.registerAsync({ ...authConfig.asProvider(), global: true }),
-		SessionsModule
+		SessionsModule,
+		LockoutsModule
 	],
 	controllers: [AuthController],
 	providers: [
 		AuthService,
-		{ provide: APP_FILTER, useClass: AuthErrorsFilter }
+		{ provide: APP_FILTER, useClass: AuthErrorsFilter },
+		{ provide: APP_FILTER, useClass: LoginLockedErrorFilter }
 	],
 	exports: [AuthService]
 })

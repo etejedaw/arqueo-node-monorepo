@@ -1,39 +1,71 @@
-import { Injectable } from "@nestjs/common";
+import { randomBytes } from "node:crypto";
+
+import { Injectable, OnModuleInit } from "@nestjs/common";
 import { JwtService } from "@nestjs/jwt";
 
 import { HashingService } from "../common/hashing/hashing.service";
 import { UserNotFoundError } from "../users/users.errors";
 import { UsersService } from "../users/users.service";
-import { InvalidCredentialsError } from "./auth.errors";
+import { InvalidCredentialsError, LoginLockedError } from "./auth.errors";
 import { LoginUserDto } from "./dto/login-user.dto";
 import { AuthTokens } from "./interfaces/auth-tokens.interface";
 import { JwtPayload } from "./interfaces/jwt-payload.interface";
+import { LockoutsService } from "./lockouts/lockouts.service";
 import { InvalidRefreshTokenError } from "./sessions/sessions.errors";
 import { SessionsService } from "./sessions/sessions.service";
 
+const DUMMY_PASSWORD_BYTES = 32;
+
+const UNKNOWN_IP = "";
+
 @Injectable()
-export class AuthService {
+export class AuthService implements OnModuleInit {
+	private dummyPasswordHash: string;
+
 	constructor(
 		private readonly usersService: UsersService,
 		private readonly hashingService: HashingService,
 		private readonly jwtService: JwtService,
-		private readonly sessionsService: SessionsService
+		private readonly sessionsService: SessionsService,
+		private readonly lockoutsService: LockoutsService
 	) {}
 
-	async login(loginUserDto: LoginUserDto): Promise<AuthTokens> {
-		const user = await this.usersService.findByEmail(loginUserDto.email);
-		if (!user) throw new InvalidCredentialsError();
-
-		const matchPassword = await this.hashingService.verify(
-			loginUserDto.password,
-			user.password
+	async onModuleInit(): Promise<void> {
+		this.dummyPasswordHash = await this.hashingService.hash(
+			randomBytes(DUMMY_PASSWORD_BYTES).toString("base64url")
 		);
-		if (!matchPassword) throw new InvalidCredentialsError();
+	}
 
-		return {
-			accessToken: await this.signAccessToken(user.id),
-			refreshToken: await this.sessionsService.create(user.id)
-		};
+	async login(
+		loginUserDto: LoginUserDto,
+		ip = UNKNOWN_IP
+	): Promise<AuthTokens> {
+		const { email, password } = loginUserDto;
+		if (!(await this.lockoutsService.tryReserveAttempt(email, ip)))
+			throw new LoginLockedError(
+				await this.lockoutsService.lockedUntil(email, ip)
+			);
+
+		try {
+			const user = await this.usersService.findByEmail(email);
+			const matchPassword = await this.hashingService.verify(
+				password,
+				user?.password ?? this.dummyPasswordHash
+			);
+			if (!user || !matchPassword) {
+				await this.lockoutsService.recordFailure(email, ip);
+				throw new InvalidCredentialsError();
+			}
+
+			await this.lockoutsService.reset(email, ip);
+
+			return {
+				accessToken: await this.signAccessToken(user.id),
+				refreshToken: await this.sessionsService.create(user.id)
+			};
+		} finally {
+			await this.lockoutsService.releaseAttempt(email, ip);
+		}
 	}
 
 	async refresh(refreshToken: string | undefined): Promise<AuthTokens> {
