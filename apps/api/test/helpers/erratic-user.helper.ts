@@ -131,6 +131,8 @@ const SMALL_AMOUNT_LIMIT = 9;
 const FIXED_SHARE_LIMIT = 150_000;
 const STALE_TARGET_PROBABILITY = 0.1;
 const INVALID_SHARE_PROBABILITY = 0.1;
+const ROW_FOR_ITEMS_PROBABILITY = 0.5;
+const OWN_AMOUNT_TARGET_PROBABILITY = 0.1;
 const SHARE_TYPES: readonly ShareType[] = ["percent", "fixed"];
 const EMPTY_SHARE: Share = { shareType: null, shareValue: null };
 const DESCRIPTIONS = [
@@ -181,6 +183,7 @@ const ROW_NOT_FOUND = "404 TRANSACTION_NOT_FOUND";
 const ITEM_NOT_FOUND = "404 TRANSACTION_ITEM_NOT_FOUND";
 const SECTION_NOT_FOUND = "404 SECTION_NOT_FOUND";
 const AMOUNT_FROM_ITEMS = "409 TRANSACTION_AMOUNT_FROM_ITEMS";
+const HAS_OWN_AMOUNT = "409 TRANSACTION_HAS_OWN_AMOUNT";
 const INVALID_SHARE = "422 INVALID_SHARE";
 
 const FAMILY = "\u{1F468}\u200D\u{1F469}\u200D\u{1F467}\u200D\u{1F466}";
@@ -631,6 +634,11 @@ function nextAction(
 
 	const row = random.pick(model.rows);
 	const rowId = staleOr(random, model.goneRowIds, row.id);
+	const itemRowId = staleOr(
+		random,
+		model.goneRowIds,
+		rowForItem(random, model, row).id
+	);
 	switch (kind) {
 		case "patchRow":
 			return {
@@ -641,12 +649,20 @@ function nextAction(
 		case "deleteRow":
 			return { kind, rowId };
 		case "createItem":
-			return { kind, rowId, body: newItemBody(random, model) };
+			return {
+				kind,
+				rowId: itemRowId,
+				body: newItemBody(random, model)
+			};
 		default:
 			break;
 	}
 	if (rowsWithItems.length === 0)
-		return { kind: "createItem", rowId, body: newItemBody(random, model) };
+		return {
+			kind: "createItem",
+			rowId: itemRowId,
+			body: newItemBody(random, model)
+		};
 
 	const owner = random.pick(rowsWithItems);
 	const item = random.pick(owner.items);
@@ -658,6 +674,23 @@ function nextAction(
 	return kind === "patchItem"
 		? { kind, ...target, body: itemPatch(random, model, item) }
 		: { kind: "deleteItem", ...target };
+}
+
+function acceptsItems({ amount, items }: RowState): boolean {
+	return amount === 0 || items.length > 0;
+}
+
+function rowForItem(
+	random: SeededRandom,
+	model: MonthModel,
+	fallback: RowState
+): RowState {
+	const accepting = model.rows.filter(acceptsItems);
+
+	return accepting.length === 0 ||
+		random.chance(OWN_AMOUNT_TARGET_PROBABILITY)
+		? fallback
+		: random.pick(accepting);
 }
 
 function burstOf(
@@ -739,7 +772,9 @@ function newRowBody(
 	return {
 		sectionId: random.pick(month.sections).id,
 		description: label(random, model),
-		amount: randomAmount(random),
+		amount: random.chance(ROW_FOR_ITEMS_PROBABILITY)
+			? 0
+			: randomAmount(random),
 		...share,
 		...(random.chance(0.3) ? { paid: random.chance(0.5) } : {})
 	};
@@ -944,6 +979,7 @@ function expectationFor(
 			const row = liveRow(model, action.rowId);
 			const failures = [
 				...(row ? [] : [ROW_NOT_FOUND]),
+				...(row && !acceptsItems(row) ? [HAS_OWN_AMOUNT] : []),
 				...shareFailures(EMPTY_SHARE, action.body)
 			];
 			if (failures.length > 0 || !row) return { outcomes: failures };
@@ -1047,6 +1083,7 @@ function raceOutcomes(action: ErraticAction, month: ErraticMonth): string[] {
 			return [
 				...(alwaysInvalid ? [] : ["201"]),
 				ROW_NOT_FOUND,
+				HAS_OWN_AMOUNT,
 				...shareOutcomes
 			];
 		case "patchItem":
@@ -1174,7 +1211,7 @@ function addItem(
 
 function removeItem(model: MonthModel, row: RowState, item: ItemState): void {
 	row.items = row.items.filter(({ id }) => id !== item.id);
-	if (row.items.length > 0) row.amount = sumOf(row.items);
+	row.amount = sumOf(row.items);
 	model.goneItems.push({ rowId: row.id, itemId: item.id });
 }
 

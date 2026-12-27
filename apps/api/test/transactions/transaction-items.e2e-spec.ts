@@ -794,10 +794,32 @@ describe("POST /api/v1/periods/:year/:month/transactions/:id/items", () => {
 	});
 
 	describe("the amount of the row", () => {
-		it("replaces a manual amount with the sum of the items", async () => {
+		it.each([500, -500])(
+			"answers 409 TRANSACTION_HAS_OWN_AMOUNT for a row of %p without items and changes nothing",
+			async amount => {
+				const { authorization, transaction } = await setupRow({
+					amount
+				});
+
+				const response = await postItem(
+					authorization,
+					transaction.id,
+					validItem({ amount: 1000 })
+				);
+
+				expectError(response, 409, "TRANSACTION_HAS_OWN_AMOUNT");
+				expect(await itemsOf(transaction.id)).toHaveLength(0);
+				expect((await transactionById(transaction.id))?.amount).toBe(
+					amount
+				);
+			}
+		);
+
+		it("accepts items once the amount of the row is set to zero", async () => {
 			const { authorization, transaction } = await setupRow({
 				amount: 500
 			});
+			await patchRow(authorization, transaction.id, { amount: 0 });
 
 			const response = await postItem(
 				authorization,
@@ -805,8 +827,23 @@ describe("POST /api/v1/periods/:year/:month/transactions/:id/items", () => {
 				validItem({ amount: 1000 })
 			);
 
-			expect((response.body as TransactionBody).amount).toBe(1000);
+			expect(response.status).toBe(201);
 			expect((await transactionById(transaction.id))?.amount).toBe(1000);
+		});
+
+		it("accepts another item when the items of the row add up to zero", async () => {
+			const { authorization, transaction } = await setupRowWithItems([
+				{ amount: 1000 },
+				{ amount: -1000 }
+			]);
+
+			const response = await postItem(
+				authorization,
+				transaction.id,
+				validItem({ amount: 70 })
+			);
+
+			expect((response.body as TransactionBody).amount).toBe(70);
 		});
 
 		it("adds each new item to the sum, with negative amounts", async () => {
@@ -1619,7 +1656,7 @@ describe("POST /api/v1/periods/:year/:month/transactions/:id/items", () => {
 			expectError(response, 404, "TRANSACTION_NOT_FOUND");
 			expect(await itemsOf(other.transaction.id)).toHaveLength(0);
 			expect((await transactionById(other.transaction.id))?.amount).toBe(
-				950_000
+				0
 			);
 		});
 
@@ -1887,9 +1924,7 @@ describe("POST /api/v1/periods/:year/:month/transactions/:id/items with unexpect
 		});
 
 		it("never leaves a row with items and a different amount when the amount of the row is edited while an item is created", async () => {
-			const { authorization, transaction } = await setupRow({
-				amount: 500
-			});
+			const { authorization, transaction } = await setupRow();
 
 			const [created, edited] = await Promise.all([
 				postItem(
@@ -1905,10 +1940,15 @@ describe("POST /api/v1/periods/:year/:month/transactions/:id/items with unexpect
 					.send({ amount: 777 })
 			]);
 
-			expect(created.status).toBe(201);
-			expect([200, 409]).toContain(edited.status);
-			expect(await itemsOf(transaction.id)).toHaveLength(1);
-			await expectAmountEqualsItems(transaction.id);
+			expect([
+				[201, 409],
+				[409, 200]
+			]).toContainEqual([created.status, edited.status]);
+			const items = await itemsOf(transaction.id);
+			expect(items).toHaveLength(created.status === 201 ? 1 : 0);
+			expect((await transactionById(transaction.id))?.amount).toBe(
+				created.status === 201 ? 100 : 777
+			);
 		});
 
 		it("never answers 500 when the row is deleted while an item is being created", async () => {
@@ -3516,7 +3556,7 @@ describe("DELETE /api/v1/periods/:year/:month/transactions/:id/items/:itemId", (
 		expect(row.myShare).toBe(250);
 	});
 
-	it("keeps the amount of the row when the last item is deleted", async () => {
+	it("leaves the row in zero when the last item is deleted", async () => {
 		const { authorization, transaction, items } = await setupRowWithItems([
 			{ amount: 1000 },
 			{ amount: 500 }
@@ -3531,20 +3571,20 @@ describe("DELETE /api/v1/periods/:year/:month/transactions/:id/items/:itemId", (
 
 		expect(last.status).toBe(204);
 		expect(await itemsOf(transaction.id)).toHaveLength(0);
-		expect((await transactionById(transaction.id))?.amount).toBe(500);
+		expect((await transactionById(transaction.id))?.amount).toBe(0);
 		const [row] = (await getTransactions(authorization))
 			.body as TransactionBody[];
-		expect(row).toMatchObject({ amount: 500, items: [], myShare: 500 });
+		expect(row).toMatchObject({ amount: 0, items: [], myShare: 0 });
 	});
 
-	it("keeps the amount of a row with a single item when that item is deleted", async () => {
+	it("leaves a row with a single negative item in zero when that item is deleted", async () => {
 		const { authorization, transaction, items } = await setupRowWithItems([
 			{ amount: -1234 }
 		]);
 
 		await deleteItem(authorization, transaction.id, items[0].id);
 
-		expect((await transactionById(transaction.id))?.amount).toBe(-1234);
+		expect((await transactionById(transaction.id))?.amount).toBe(0);
 	});
 
 	it("lets the amount of the row be edited by hand again after the last item is deleted", async () => {
@@ -3886,7 +3926,7 @@ describe("DELETE /api/v1/periods/:year/:month/transactions/:id/items/:itemId wit
 		expect((await transactionById(transaction.id))?.amount).toBe(400);
 	});
 
-	it("ends with no items and one of the valid conserved amounts when the last two items are deleted at once", async () => {
+	it("ends with no items and in zero when the last two items are deleted at once", async () => {
 		const { authorization, transaction, items } = await setupRowWithItems([
 			{ amount: 100 },
 			{ amount: 200 }
@@ -3899,9 +3939,7 @@ describe("DELETE /api/v1/periods/:year/:month/transactions/:id/items/:itemId wit
 
 		expect(responses.map(({ status }) => status)).toEqual([204, 204]);
 		expect(await itemsOf(transaction.id)).toHaveLength(0);
-		expect([100, 200]).toContain(
-			(await transactionById(transaction.id))?.amount
-		);
+		expect((await transactionById(transaction.id))?.amount).toBe(0);
 	});
 
 	it("deletes the item by its id in uppercase", async () => {
@@ -4087,12 +4125,12 @@ describe("items of an erratic user", () => {
 	});
 
 	describe("regrets", () => {
-		it("keeps the sum when the only item is added and deleted right away, and lets the old amount be written back by hand", async () => {
+		it("goes back to zero when the only item is added and deleted right away, and lets an amount be written by hand", async () => {
 			const month = await createErraticMonth();
 			const row = await postRow(month.authorization, {
 				sectionId: month.sections[0].id,
 				description: "Arriendo",
-				amount: 950_000
+				amount: 0
 			});
 			const rowId = idOf(row);
 
@@ -4107,24 +4145,18 @@ describe("items of an erratic user", () => {
 				(added.body as TransactionBody).items[0].id
 			);
 			const afterDelete = await expectMonthInvariants(month);
-			const restored = await patchRow(month.authorization, rowId, {
+			const edited = await patchRow(month.authorization, rowId, {
 				amount: 950_000
 			});
-			const afterRestore = await expectMonthInvariants(month);
+			const afterEdit = await expectMonthInvariants(month);
 
 			expect(added.status).toBe(201);
 			expect(added.body).toMatchObject({ amount: 45_990 });
 			expect(deleted.status).toBe(204);
-			expect(afterDelete).toEqual([
-				{
-					...(listedRow(row.body) as TransactionBody),
-					amount: 45_990,
-					myShare: 22_995
-				}
-			]);
-			expect(restored.status).toBe(200);
-			expect(listedRow(restored.body)).toEqual(listedRow(row.body));
-			expect(afterRestore).toEqual([listedRow(row.body)]);
+			expect(afterDelete).toEqual([listedRow(row.body)]);
+			expect(edited.status).toBe(200);
+			expect(edited.body).toMatchObject({ amount: 950_000, items: [] });
+			expect(afterEdit).toEqual([listedRow(edited.body)]);
 		});
 
 		it("goes back to the previous sum when an item is added and deleted right away, also after a double click", async () => {
@@ -4389,7 +4421,7 @@ describe("items of an erratic user", () => {
 				const row = await postRow(month.authorization, {
 					sectionId: month.sections[0].id,
 					description: "Compras",
-					amount: 777
+					amount: 0
 				});
 
 				const response = await api()
@@ -4403,9 +4435,7 @@ describe("items of an erratic user", () => {
 				if (expected === null) {
 					expectValidationError(response, ["amount"]);
 					expect(await countOf(TransactionItem)).toBe(0);
-					expect((await transactionById(idOf(row)))?.amount).toBe(
-						777
-					);
+					expect((await transactionById(idOf(row)))?.amount).toBe(0);
 					return;
 				}
 				expect(response.status).toBe(201);
@@ -4603,7 +4633,7 @@ async function setupRow(
 	const transaction = await createTransaction(
 		section.id,
 		Object.assign(
-			{ description: "Arriendo", amount: 950_000 },
+			{ description: "Arriendo", amount: 0 },
 			transactionOverrides
 		)
 	);
@@ -4710,7 +4740,7 @@ async function createRowOverHttp(authorization: string) {
 	return await postRow(authorization, {
 		sectionId: idOf(section),
 		description: "Supermercado",
-		amount: 100_000
+		amount: 0
 	});
 }
 

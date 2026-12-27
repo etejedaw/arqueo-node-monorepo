@@ -1,49 +1,49 @@
 info:
-  name: Delete Transaction Item
-  type: http
-  seq: 7
+    name: Delete Transaction Item
+    type: http
+    seq: 7
 
 http:
-  method: DELETE
-  url: "{{BASE_URL}}/periods/{{YEAR}}/{{MONTH}}/transactions/{{TRANSACTION_ID}}/items/{{ITEM_ID}}"
-  auth: inherit
+    method: DELETE
+    url: "{{BASE_URL}}/periods/{{YEAR}}/{{MONTH}}/transactions/{{TRANSACTION_ID}}/items/{{ITEM_ID}}"
+    auth: inherit
 
 settings:
-  encodeUrl: true
-  timeout: 0
-  followRedirects: true
-  maxRedirects: 5
-  forwardAuthorizationHeader: true
+    encodeUrl: true
+    timeout: 0
+    followRedirects: true
+    maxRedirects: 5
+    forwardAuthorizationHeader: true
 
 docs: |-
-  # Delete Transaction Item
+    # Delete Transaction Item
 
-  Borra un ítem. El `amount` de la fila se recalcula como la suma de los ítems que quedan. Si era el último ítem, la fila conserva su monto (la última suma) y vuelve a poder editarse a mano con `Update Transaction`.
+    Borra un ítem. El `amount` de la fila se recalcula como la suma de los ítems que quedan. Si era el último ítem, la fila queda en 0: puede recibir ítems de nuevo o un monto a mano con `Update Transaction`.
 
-  **Auth:** Bearer token
+    **Auth:** Bearer token
 
-  El token lo hereda de la carpeta, que usa la variable `{{TOKEN}}` que guarda `Login` en su script `after-response`: hay que loguearse antes.
+    El token lo hereda de la carpeta, que usa la variable `{{TOKEN}}` que guarda `Login` en su script `after-response`: hay que loguearse antes.
 
-  Lleva `@Auth("transactions:update")`: `JwtAuthGuard` exige sesión y después `PermissionsGuard` exige el permiso `transactions:update`. El rol `user` y el rol `admin` lo tienen, a través de `transactions:manage`.
+    Lleva `@Auth("transactions:update")`: `JwtAuthGuard` exige sesión y después `PermissionsGuard` exige el permiso `transactions:update`. El rol `user` y el rol `admin` lo tienen, a través de `transactions:manage`.
 
-  ## Path params
-  - `year` (int) — año del mes, de 2000 a 2100. En la colección es `{{YEAR}}`, que setea `Create Period`.
-  - `month` (int) — mes, de 1 a 12. En la colección es `{{MONTH}}`, que setea `Create Period`.
-  - `id` (uuid) — id del movimiento. En la colección es `{{TRANSACTION_ID}}`, que setea `Create Transaction`.
-  - `itemId` (uuid) — id del ítem. En la colección es `{{ITEM_ID}}`, que setea `Create Transaction Item`.
+    ## Path params
+    - `year` (int) — año del mes, de 2000 a 2100. En la colección es `{{YEAR}}`, que setea `Create Period`.
+    - `month` (int) — mes, de 1 a 12. En la colección es `{{MONTH}}`, que setea `Create Period`.
+    - `id` (uuid) — id del movimiento. En la colección es `{{TRANSACTION_ID}}`, que setea `Create Transaction`.
+    - `itemId` (uuid) — id del ítem. En la colección es `{{ITEM_ID}}`, que setea `Create Transaction Item`.
 
-  ## Response 204
-  Sin body.
+    ## Response 204
+    Sin body.
 
-  ## Errors
-  - `401 UNAUTHORIZED` — falta el header `Authorization`, el esquema no es `Bearer`, el token está mal formado, expiró o se firmó con otro secreto, el usuario del token fue desactivado o borrado, o el token se emitió antes del último cambio de contraseña del usuario. Todos los casos responden igual.
-  - `403 FORBIDDEN` — el usuario del token no tiene el permiso requerido.
-  - `400 BAD_REQUEST` — `year` o `month` no son enteros escritos en decimal (`abc`, `9.5`, `0x9` o `9e0`).
-  - `400 INVALID_PERIOD` — `year` o `month` están fuera de rango (`year` de 2000 a 2100, `month` de 1 a 12).
-  - `404 PERIOD_NOT_FOUND` — no existe el mes, o es de otro usuario.
-  - `400 BAD_REQUEST` — `id` o `itemId` no es un uuid válido.
-  - `404 TRANSACTION_NOT_FOUND` — no existe el movimiento en ese mes, o es de otro usuario.
-  - `404 TRANSACTION_ITEM_NOT_FOUND` — el ítem no es de ese movimiento.
-  - `422 TRANSACTION_AMOUNT_OUT_OF_RANGE` — la suma de los ítems que quedan pasa de ±`Number.MAX_SAFE_INTEGER`; el ítem no se borra.
-  - `422 TRANSACTION_SHARE_OUT_OF_RANGE` — la suma de las partes de los ítems que quedan pasaría de ±`Number.MAX_SAFE_INTEGER`; el ítem no se borra.
-  - `429 TOO_MANY_REQUESTS` — más de 300 requests por minuto desde la misma IP, sumando todas las rutas. Trae el header `Retry-After` con los segundos que faltan.
+    ## Errors
+    - `401 UNAUTHORIZED` — falta el header `Authorization`, el esquema no es `Bearer`, el token está mal formado, expiró o se firmó con otro secreto, el usuario del token fue desactivado o borrado, o el token se emitió antes del último cambio de contraseña del usuario. Todos los casos responden igual.
+    - `403 FORBIDDEN` — el usuario del token no tiene el permiso requerido.
+    - `400 BAD_REQUEST` — `year` o `month` no son enteros escritos en decimal (`abc`, `9.5`, `0x9` o `9e0`).
+    - `400 INVALID_PERIOD` — `year` o `month` están fuera de rango (`year` de 2000 a 2100, `month` de 1 a 12).
+    - `404 PERIOD_NOT_FOUND` — no existe el mes, o es de otro usuario.
+    - `400 BAD_REQUEST` — `id` o `itemId` no es un uuid válido.
+    - `404 TRANSACTION_NOT_FOUND` — no existe el movimiento en ese mes, o es de otro usuario.
+    - `404 TRANSACTION_ITEM_NOT_FOUND` — el ítem no es de ese movimiento.
+    - `422 TRANSACTION_AMOUNT_OUT_OF_RANGE` — la suma de los ítems que quedan pasa de ±`Number.MAX_SAFE_INTEGER`; el ítem no se borra.
+    - `422 TRANSACTION_SHARE_OUT_OF_RANGE` — la suma de las partes de los ítems que quedan pasaría de ±`Number.MAX_SAFE_INTEGER`; el ítem no se borra.
+    - `429 TOO_MANY_REQUESTS` — más de 300 requests por minuto desde la misma IP, sumando todas las rutas. Trae el header `Retry-After` con los segundos que faltan.

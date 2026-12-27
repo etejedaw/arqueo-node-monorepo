@@ -14,6 +14,7 @@ import { MAX_AMOUNT } from "./transactions.constants";
 import {
 	InvalidShareError,
 	TransactionAmountOutOfRangeError,
+	TransactionHasOwnAmountError,
 	TransactionItemNotFoundError,
 	TransactionShareOutOfRangeError
 } from "./transactions.errors";
@@ -42,11 +43,12 @@ export class TransactionItemsService {
 		this.assertValidShare({ shareType, shareValue });
 
 		return await this.itemsRepository.manager.transaction(async manager => {
-			await this.transactionsService.lockForUpdate(
+			const transaction = await this.transactionsService.lockForUpdate(
 				manager,
 				periodId,
 				transactionId
 			);
+			await this.assertAcceptsItems(manager, transaction);
 			const item = manager.create(TransactionItem, {
 				...fields,
 				shareType,
@@ -107,6 +109,18 @@ export class TransactionItemsService {
 		});
 	}
 
+	private async assertAcceptsItems(
+		manager: EntityManager,
+		{ id, amount }: Transaction
+	): Promise<void> {
+		if (amount === 0) return;
+
+		const hasItems = await manager.exists(TransactionItem, {
+			where: { transactionId: id }
+		});
+		if (!hasItems) throw new TransactionHasOwnAmountError(id);
+	}
+
 	private async findItem(
 		manager: EntityManager,
 		transactionId: string,
@@ -129,10 +143,7 @@ export class TransactionItemsService {
 			.select("SUM(item.amount)", "total")
 			.where("item.transactionId = :transactionId", { transactionId })
 			.getRawOne<ItemsTotal>();
-		const total = result?.total ?? null;
-		if (total === null) return;
-
-		const amount = BigInt(total);
+		const amount = BigInt(result?.total ?? 0);
 		if (isOutOfRange(amount))
 			throw new TransactionAmountOutOfRangeError(transactionId);
 		await this.assertShareInRange(manager, transactionId);

@@ -629,7 +629,8 @@ const MONTH_DELETED_MEANWHILE_OUTCOMES = [
 	"404 PERIOD_NOT_FOUND",
 	"404 TRANSACTION_NOT_FOUND",
 	"404 SECTION_NOT_FOUND",
-	"409 TRANSACTION_AMOUNT_FROM_ITEMS"
+	"409 TRANSACTION_AMOUNT_FROM_ITEMS",
+	"409 TRANSACTION_HAS_OWN_AMOUNT"
 ];
 
 interface SectionBody {
@@ -1767,6 +1768,22 @@ describe("POST /api/v1/periods/:year/:month/transactions", () => {
 			expect((await transactionById(id))?.paidAt?.toISOString()).toBe(
 				paidAt
 			);
+		});
+
+		it("answers 422 for an income created as paid and stores nothing", async () => {
+			const { authorization, periodId } = await setupSection();
+			const income = await createSection(periodId, {
+				code: "sueldo",
+				type: "income"
+			});
+
+			const response = await postTransaction(
+				authorization,
+				validBody(income.id, { paid: true })
+			);
+
+			expectPaidRejected(response);
+			expect(await countOf(Transaction)).toBe(0);
 		});
 
 		it("leaves paidAt null when it is created as not paid", async () => {
@@ -3415,6 +3432,89 @@ describe("PATCH /api/v1/periods/:year/:month/transactions/:id", () => {
 			expect(
 				(await transactionById(transaction.id))?.paidAt?.toISOString()
 			).toBe("2026-09-05T22:10:00.000Z");
+		});
+
+		it("answers 422 when an income is marked as paid and changes nothing", async () => {
+			const { authorization, periodId } = await setupTransaction();
+			const income = await createSection(periodId, {
+				code: "sueldo",
+				type: "income"
+			});
+			const transaction = await createTransaction(income.id);
+
+			const response = await patchTransaction(
+				authorization,
+				transaction.id,
+				{ paid: true, description: "Otro nombre" }
+			);
+
+			expectPaidRejected(response);
+			expect(await transactionById(transaction.id)).toMatchObject({
+				paid: false,
+				paidAt: null,
+				description: transaction.description
+			});
+		});
+
+		it("clears the payment when a paid row moves to an income section", async () => {
+			const { authorization, periodId, transaction } =
+				await setupTransaction({
+					paid: true,
+					paidAt: new Date("2026-09-05T22:10:00.000Z")
+				});
+			const income = await createSection(periodId, {
+				code: "sueldo",
+				type: "income"
+			});
+
+			const response = await patchTransaction(
+				authorization,
+				transaction.id,
+				{ sectionId: income.id }
+			);
+
+			expect(response.status).toBe(200);
+			expect(response.body).toMatchObject({
+				sectionId: income.id,
+				paid: false,
+				paidAt: null
+			});
+			expect(await transactionById(transaction.id)).toMatchObject({
+				paid: false,
+				paidAt: null
+			});
+		});
+
+		it("clears the payment of the following months when the series moves to an income section", async () => {
+			const { user, authorization, periodId, section } =
+				await setupSection();
+			const october = await createPeriod(user.id, YEAR, 10);
+			const octoberSection = await createSection(october.id, {
+				code: section.code
+			});
+			const income = { code: "sueldo", type: "income" } as const;
+			const target = await createSection(periodId, income);
+			await createSection(october.id, income);
+			const series = await createSeries(user.id);
+			const paid = {
+				seriesId: series.id,
+				paid: true,
+				paidAt: new Date("2026-09-05T22:10:00.000Z")
+			};
+			const current = await createTransaction(section.id, paid);
+			const following = await createTransaction(octoberSection.id, paid);
+
+			const response = await patchTransaction(
+				authorization,
+				`${current.id}?scope=following`,
+				{ sectionId: target.id }
+			);
+
+			expect(response.status).toBe(200);
+			expect(await transactionById(following.id)).toMatchObject({
+				paid: false,
+				paidAt: null
+			});
 		});
 
 		it("keeps paidAt null when paid false is sent again", async () => {
@@ -6298,7 +6398,9 @@ describe("DELETE /api/v1/periods/:year/:month/transactions/:id in a series", () 
 	});
 
 	it("ends with no following row when a DELETE of the following months races with an item added to one of them", async () => {
-		const { authorization, series, rows } = await setupSeriesRows();
+		const { authorization, series, rows } = await setupSeriesRows({
+			amount: 0
+		});
 
 		const [deleted, added] = await Promise.all([
 			deleteInSeries(authorization, rows[MONTH].id, "following"),
@@ -6371,7 +6473,7 @@ describe("Month journey over HTTP", () => {
 		const row = await postTransaction(authorization, {
 			sectionId,
 			description: "Supermercado",
-			amount: 100_000
+			amount: 0
 		});
 		const rowId = idOf(row);
 
@@ -6380,7 +6482,7 @@ describe("Month journey over HTTP", () => {
 		const second = await postItem(authorization, rowId, FARMACIA_ITEM);
 		const afterSecond = await monthRows(authorization);
 
-		expect(row.body).toMatchObject({ amount: 100_000, myShare: 50_000 });
+		expect(row.body).toMatchObject({ amount: 0, myShare: 0 });
 		expect(first.status).toBe(201);
 		expect(first.body).toMatchObject({
 			id: rowId,
@@ -6427,7 +6529,7 @@ describe("Month journey over HTTP", () => {
 		expect(afterSame).toEqual(before);
 	});
 
-	it("keeps the last sum when the items are deleted down to the last one and then lets the amount be edited by hand", async () => {
+	it("keeps the sum in step while items are deleted, ends in zero without them and then lets the amount be edited by hand", async () => {
 		const { authorization, rowId, itemIds } = await startRowWithItems();
 
 		const firstDeleted = await deleteItemOverHttp(
@@ -6458,8 +6560,8 @@ describe("Month journey over HTTP", () => {
 		expect(lastDeleted.status).toBe(204);
 		expect(afterLast).toEqual([
 			expect.objectContaining({
-				amount: 15_990,
-				myShare: 7995,
+				amount: 0,
+				myShare: 0,
 				items: []
 			})
 		]);
@@ -7190,6 +7292,7 @@ describe("Series journey over HTTP", () => {
 		const arriendo = await postTransaction(
 			authorization,
 			validBody(idOf(hogar), {
+				amount: 0,
 				paid: true,
 				notes: "Depto",
 				recurring: true
@@ -7642,7 +7745,7 @@ async function startRowWithItems() {
 	const row = await postTransaction(authorization, {
 		sectionId,
 		description: "Supermercado",
-		amount: 100_000
+		amount: 0
 	});
 	const rowId = idOf(row);
 	const first = await postItem(authorization, rowId, LIDER_ITEM);
@@ -7787,6 +7890,16 @@ function seriesIdOf(response: Response): string {
 	if (!series) throw new Error("The row is not in a series");
 
 	return series.id;
+}
+
+function expectPaidRejected(response: Response): void {
+	expect(response.status).toBe(422);
+	expect(response.body).toMatchObject({
+		code: "VALIDATION_FAILED",
+		details: [
+			{ field: "paid", messages: ["Can only be set on an expense"] }
+		]
+	});
 }
 
 function expectRecentTime(value: string | null): void {

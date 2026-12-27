@@ -2045,6 +2045,9 @@ describe("GET /api/v1/periods/:year/:month/summary", () => {
 
 		it("answers a consistent summary while rows and items are edited", async () => {
 			const { authorization, sections, rows } = await seedMovingMonth();
+			await createTransactionItem(rows[1].id, {
+				amount: rows[1].bit * MOVING_UNIT
+			});
 
 			const responses = await Promise.all([
 				summarize(authorization, 2026, 9),

@@ -8,6 +8,7 @@ import { TransactionItemsService } from "../../src/transactions/transaction-item
 import {
 	InvalidShareError,
 	TransactionAmountOutOfRangeError,
+	TransactionHasOwnAmountError,
 	TransactionItemNotFoundError,
 	TransactionNotFoundError,
 	TransactionShareOutOfRangeError
@@ -34,6 +35,10 @@ function buildItem(overrides: Partial<TransactionItem> = {}): TransactionItem {
 		updatedAt: TIMESTAMP,
 		...overrides
 	});
+}
+
+function buildTransaction(amount: number): Transaction {
+	return Object.assign(new Transaction(), { id: TRANSACTION_ID, amount });
 }
 
 interface SumBuilderMock {
@@ -78,6 +83,7 @@ function createManagerMock() {
 		save: jest.fn((entity: object) => Promise.resolve(entity)),
 		remove: jest.fn(() => Promise.resolve()),
 		update: jest.fn(() => Promise.resolve()),
+		exists: jest.fn(() => Promise.resolve(false)),
 		find: jest.fn(() => Promise.resolve<TransactionItem[]>([]))
 	};
 	manager.transaction.mockImplementation(
@@ -96,11 +102,7 @@ describe("TransactionItemsService", () => {
 	beforeEach(async () => {
 		manager = createManagerMock();
 		transactionsService = {
-			lockForUpdate: jest
-				.fn()
-				.mockResolvedValue(
-					Object.assign(new Transaction(), { id: TRANSACTION_ID })
-				),
+			lockForUpdate: jest.fn().mockResolvedValue(buildTransaction(0)),
 			findOne: jest.fn().mockResolvedValue(ROW_WITH_SHARE)
 		};
 
@@ -238,6 +240,32 @@ describe("TransactionItemsService", () => {
 				expect(manager.transaction).not.toHaveBeenCalled();
 			}
 		);
+
+		it("throws TransactionHasOwnAmountError for a row with an amount and no items", async () => {
+			transactionsService.lockForUpdate.mockResolvedValue(
+				buildTransaction(100000)
+			);
+
+			await expect(
+				service.create(PERIOD_ID, TRANSACTION_ID, input)
+			).rejects.toBeInstanceOf(TransactionHasOwnAmountError);
+			expect(manager.exists).toHaveBeenCalledWith(TransactionItem, {
+				where: { transactionId: TRANSACTION_ID }
+			});
+			expect(manager.save).not.toHaveBeenCalled();
+			expect(manager.update).not.toHaveBeenCalled();
+		});
+
+		it("adds another item to a row that already has items", async () => {
+			transactionsService.lockForUpdate.mockResolvedValue(
+				buildTransaction(100000)
+			);
+			manager.exists.mockResolvedValue(true);
+
+			await service.create(PERIOD_ID, TRANSACTION_ID, input);
+
+			expect(manager.save).toHaveBeenCalledTimes(1);
+		});
 
 		it("inserts nothing when the row is not in that month", async () => {
 			const notFound = new TransactionNotFoundError(TRANSACTION_ID);
@@ -503,21 +531,17 @@ describe("TransactionItemsService", () => {
 			);
 		});
 
-		it("keeps the amount of the row when the last item is removed", async () => {
+		it("leaves the row in zero when the last item is removed", async () => {
 			givenTotal(null);
 
 			await service.remove(PERIOD_ID, TRANSACTION_ID, ITEM_ID);
 
 			expect(manager.remove).toHaveBeenCalledTimes(1);
-			expect(manager.update).not.toHaveBeenCalled();
-		});
-
-		it("keeps the amount of the row when the sum comes back empty", async () => {
-			manager.sumBuilder.getRawOne.mockResolvedValue(undefined);
-
-			await service.remove(PERIOD_ID, TRANSACTION_ID, ITEM_ID);
-
-			expect(manager.update).not.toHaveBeenCalled();
+			expect(manager.update).toHaveBeenCalledWith(
+				Transaction,
+				{ id: TRANSACTION_ID },
+				{ amount: 0 }
+			);
 		});
 
 		it("throws TransactionItemNotFoundError without removing", async () => {
