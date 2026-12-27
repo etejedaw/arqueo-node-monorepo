@@ -18,7 +18,7 @@ RUN npm run build -w apps/web
 
 FROM node:krypton-alpine AS runner
 WORKDIR /usr/app
-ENV NODE_ENV=production
+ENV NODE_ENV=prod
 ENV WEB_DIST_PATH=/usr/app/apps/web/dist/browser
 COPY package.json package-lock.json ./
 COPY apps/api/package.json apps/api/
