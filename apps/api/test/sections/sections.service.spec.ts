@@ -9,7 +9,8 @@ import {
 	InvalidShareError,
 	SectionCodeAlreadyInUseError,
 	SectionNotEmptyError,
-	SectionNotFoundError
+	SectionNotFoundError,
+	SectionOrderOutdatedError
 } from "../../src/sections/sections.errors";
 import { SectionsService } from "../../src/sections/sections.service";
 
@@ -19,6 +20,7 @@ const OTHER_PERIOD_ID = "9b2e6d3f-1c40-4f9b-8d75-2a3e4f5b6c7d";
 const CONTACT_ID = "aa11bb22-cc33-4d44-8e55-ff6677889900";
 const OTHER_CONTACT_ID = "bb22cc33-dd44-4e55-8f66-778899001122";
 const SECTION_ID = "c4d5e6f7-a8b9-4c0d-8e1f-2a3b4c5d6e7f";
+const OTHER_SECTION_ID = "d5e6f7a8-b9c0-4d1e-8f2a-3b4c5d6e7f80";
 const YEAR = 2026;
 const MONTH = 9;
 const TIMESTAMP = new Date("2026-09-01T12:00:00.000Z");
@@ -132,7 +134,10 @@ function createRepositoryMock() {
 describe("SectionsService", () => {
 	let service: SectionsService;
 	let repository: ReturnType<typeof createRepositoryMock>;
-	let periodsService: { findOneForShare: jest.Mock };
+	let periodsService: {
+		findOneForShare: jest.Mock;
+		findOneForUpdate: jest.Mock;
+	};
 	let contactsService: {
 		findActiveForShare: jest.Mock;
 		lockAssignable: jest.Mock;
@@ -141,7 +146,8 @@ describe("SectionsService", () => {
 	beforeEach(async () => {
 		repository = createRepositoryMock();
 		periodsService = {
-			findOneForShare: jest.fn().mockResolvedValue({ id: PERIOD_ID })
+			findOneForShare: jest.fn().mockResolvedValue({ id: PERIOD_ID }),
+			findOneForUpdate: jest.fn().mockResolvedValue({ id: PERIOD_ID })
 		};
 
 		contactsService = {
@@ -538,14 +544,95 @@ describe("SectionsService", () => {
 		});
 	});
 
+	describe("reorder", () => {
+		const first = () => buildSection({ sortOrder: 7 });
+		const second = () =>
+			buildSection({ id: OTHER_SECTION_ID, sortOrder: 7 });
+
+		it("locks the month and then its sections, ordered by id", async () => {
+			repository.find.mockResolvedValue([first(), second()]);
+
+			await service.reorder(USER_ID, YEAR, MONTH, {
+				sectionIds: [SECTION_ID, OTHER_SECTION_ID]
+			});
+
+			expect(periodsService.findOneForUpdate).toHaveBeenCalledWith(
+				USER_ID,
+				YEAR,
+				MONTH,
+				repository.manager
+			);
+			expect(repository.find).toHaveBeenCalledWith({
+				where: { periodId: PERIOD_ID },
+				order: { id: "ASC" },
+				lock: { mode: "pessimistic_write" }
+			});
+		});
+
+		it("numbers the sections from zero in the given order, whatever the case of the ids", async () => {
+			repository.find.mockResolvedValue([first(), second()]);
+
+			const ordered = await service.reorder(USER_ID, YEAR, MONTH, {
+				sectionIds: [OTHER_SECTION_ID.toUpperCase(), SECTION_ID]
+			});
+
+			expect(ordered.map(({ id, sortOrder }) => [id, sortOrder])).toEqual(
+				[
+					[OTHER_SECTION_ID, 0],
+					[SECTION_ID, 1]
+				]
+			);
+			expect(repository.save).toHaveBeenCalledWith(ordered);
+		});
+
+		it.each([
+			["a missing section", [SECTION_ID]],
+			["a repeated section", [SECTION_ID, SECTION_ID]],
+			["a section of another month", [SECTION_ID, CONTACT_ID]],
+			[
+				"an extra repeated section",
+				[SECTION_ID, OTHER_SECTION_ID, SECTION_ID]
+			],
+			["no sections", []]
+		])(
+			"throws SectionOrderOutdatedError with %s",
+			async (_label, sectionIds) => {
+				repository.find.mockResolvedValue([first(), second()]);
+
+				await expect(
+					service.reorder(USER_ID, YEAR, MONTH, { sectionIds })
+				).rejects.toBeInstanceOf(SectionOrderOutdatedError);
+				expect(repository.save).not.toHaveBeenCalled();
+			}
+		);
+	});
+
 	describe("remove", () => {
+		it("removes a section with rows when asked to, without looking for them", async () => {
+			const section = buildSection();
+			repository.findOne.mockResolvedValue(section);
+
+			await service.remove(USER_ID, YEAR, MONTH, SECTION_ID, {
+				withTransactions: true
+			});
+
+			expect(repository.manager.exists).not.toHaveBeenCalled();
+			expect(repository.remove).toHaveBeenCalledWith(section);
+		});
+
 		it("locks the section for update before checking its rows", async () => {
 			repository.findOne.mockResolvedValue(buildSection());
 			repository.manager.exists.mockResolvedValue(false);
 
-			await service.remove(PERIOD_ID, SECTION_ID);
+			await service.remove(USER_ID, YEAR, MONTH, SECTION_ID, {});
 
 			expect(repository.manager.transaction).toHaveBeenCalledTimes(1);
+			expect(periodsService.findOneForUpdate).toHaveBeenCalledWith(
+				USER_ID,
+				YEAR,
+				MONTH,
+				repository.manager
+			);
 			expect(repository.findOne).toHaveBeenCalledWith({
 				where: { id: SECTION_ID, periodId: PERIOD_ID },
 				lock: { mode: "pessimistic_write" }
@@ -557,7 +644,7 @@ describe("SectionsService", () => {
 			repository.findOne.mockResolvedValue(section);
 			repository.manager.exists.mockResolvedValue(false);
 
-			await service.remove(PERIOD_ID, SECTION_ID);
+			await service.remove(USER_ID, YEAR, MONTH, SECTION_ID, {});
 
 			expect(repository.manager.exists).toHaveBeenCalledWith(
 				"Transaction",
@@ -571,7 +658,7 @@ describe("SectionsService", () => {
 			repository.manager.exists.mockResolvedValue(true);
 
 			await expect(
-				service.remove(PERIOD_ID, SECTION_ID)
+				service.remove(USER_ID, YEAR, MONTH, SECTION_ID, {})
 			).rejects.toBeInstanceOf(SectionNotEmptyError);
 			expect(repository.remove).not.toHaveBeenCalled();
 		});
@@ -580,7 +667,7 @@ describe("SectionsService", () => {
 			repository.findOne.mockResolvedValue(null);
 
 			await expect(
-				service.remove(PERIOD_ID, SECTION_ID)
+				service.remove(USER_ID, YEAR, MONTH, SECTION_ID, {})
 			).rejects.toBeInstanceOf(SectionNotFoundError);
 		});
 	});

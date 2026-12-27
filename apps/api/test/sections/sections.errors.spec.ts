@@ -7,10 +7,12 @@ import {
 	SectionCodeAlreadyInUseError,
 	SectionNotEmptyError,
 	SectionNotFoundError,
+	SectionOrderOutdatedError,
 	SectionsErrorsFilter
 } from "../../src/sections/sections.errors";
 
 const SECTION_ID = "0f1e2d3c-4b5a-4968-8776-655443322110";
+const PERIOD_ID = "7d2b4c6e-8f1a-4b3c-9d5e-0a1b2c3d4e5f";
 const SECTION_CODE = "arriendo";
 
 describe("sections errors", () => {
@@ -32,6 +34,13 @@ describe("sections errors", () => {
 			statusCode: 409,
 			code: "SECTION_NOT_EMPTY",
 			message: "The section has transactions and cannot be deleted"
+		},
+		{
+			error: new SectionOrderOutdatedError(PERIOD_ID),
+			statusCode: 409,
+			code: "SECTION_ORDER_OUTDATED",
+			message:
+				"The order does not match the current sections of the month"
 		},
 		{
 			error: new InvalidShareError("percent", 150),
@@ -61,6 +70,7 @@ describe("sections errors", () => {
 			SectionNotFoundError,
 			SectionCodeAlreadyInUseError,
 			SectionNotEmptyError,
+			SectionOrderOutdatedError,
 			InvalidShareError
 		]);
 	});

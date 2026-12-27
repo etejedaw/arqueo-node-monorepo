@@ -4,6 +4,7 @@ import { DataSource, QueryRunner } from "typeorm";
 import { Period } from "../../src/periods/entities/period.entity";
 import { Section } from "../../src/sections/entities/section.entity";
 import { Transaction } from "../../src/transactions/entities/transaction.entity";
+import { ExpenseSplit } from "../../src/transactions/splits/entities/expense-split.entity";
 import { User } from "../../src/users/entities/user.entity";
 import { api, testApp, useTestApp } from "../helpers/app.helper";
 import {
@@ -13,8 +14,14 @@ import {
 } from "../helpers/auth.helper";
 import { createPeriod, createSection } from "../helpers/factories.helper";
 import {
+	createContact,
+	createSeries,
+	createSplit,
 	createTransaction,
+	createTransactionItem,
+	itemsOf,
 	sectionsOf,
+	seriesById,
 	usersRepository
 } from "../helpers/factories.helper";
 import {
@@ -205,6 +212,40 @@ async function deleteSection(
 		.set("Authorization", authorization);
 }
 
+async function deleteSectionWithRows(
+	authorization: string,
+	id: string,
+	withTransactions = "true"
+) {
+	return await api()
+		.delete(sectionPath(YEAR, MONTH, id))
+		.query({ withTransactions })
+		.set("Authorization", authorization);
+}
+
+function orderPath(year: number | string, month: number | string): string {
+	return `${sectionsPath(year, month)}/order`;
+}
+
+async function putOrder(
+	authorization: string,
+	body: unknown,
+	year: number | string = YEAR,
+	month: number | string = MONTH
+) {
+	return await api()
+		.put(orderPath(year, month))
+		.set("Authorization", authorization)
+		.send(body as object);
+}
+
+async function orderOf(periodId: string): Promise<[string, number][]> {
+	return (await sectionsOf(periodId)).map(({ id, sortOrder }) => [
+		id,
+		sortOrder
+	]);
+}
+
 async function getSections(
 	authorization: string,
 	year: number | string = YEAR,
@@ -277,6 +318,14 @@ describe("session on every sections endpoint", () => {
 					api().patch(sectionPath(YEAR, MONTH, UNKNOWN_ID)),
 					authorization
 				).send({})
+		],
+		[
+			"PUT order",
+			authorization =>
+				withSession(
+					api().put(orderPath(YEAR, MONTH)),
+					authorization
+				).send({ sectionIds: [] })
 		],
 		[
 			"DELETE remove",
@@ -2933,6 +2982,425 @@ describe("DELETE /api/v1/periods/:year/:month/sections/:id with unexpected input
 
 		expect(response.status).toBe(204);
 		expect(await sectionById(section.id)).toBeNull();
+	});
+});
+
+describe("PUT /api/v1/periods/:year/:month/sections/order", () => {
+	async function setupOrder() {
+		const context = await setupMonth();
+		const work = await createSection(context.periodId, {
+			type: "income",
+			sortOrder: 0
+		});
+		const home = await createSection(context.periodId, { sortOrder: 1 });
+		const pets = await createSection(context.periodId, { sortOrder: 5 });
+		const before: [string, number][] = [
+			[work.id, 0],
+			[home.id, 1],
+			[pets.id, 5]
+		];
+
+		return { ...context, work, home, pets, before };
+	}
+
+	it("saves the whole order from zero and answers the sections in it", async () => {
+		const { authorization, periodId, work, home, pets } =
+			await setupOrder();
+
+		const response = await putOrder(authorization, {
+			sectionIds: [pets.id, work.id, home.id]
+		});
+
+		expect(response.status).toBe(200);
+		const body = response.body as SectionBody[];
+		expect(body.map(({ id, sortOrder }) => [id, sortOrder])).toEqual([
+			[pets.id, 0],
+			[work.id, 1],
+			[home.id, 2]
+		]);
+		for (const section of body)
+			expect(keysOf(section)).toEqual(SECTION_RESPONSE_KEYS);
+		expect(await orderOf(periodId)).toEqual([
+			[pets.id, 0],
+			[work.id, 1],
+			[home.id, 2]
+		]);
+		expect((await getSections(authorization)).body).toEqual(body);
+	});
+
+	it("accepts the same order twice and ids in uppercase", async () => {
+		const { authorization, periodId, work, home, pets } =
+			await setupOrder();
+		const sectionIds = [home.id, pets.id, work.id].map(id =>
+			id.toUpperCase()
+		);
+
+		expect((await putOrder(authorization, { sectionIds })).status).toBe(
+			200
+		);
+		expect((await putOrder(authorization, { sectionIds })).status).toBe(
+			200
+		);
+
+		expect(await orderOf(periodId)).toEqual([
+			[home.id, 0],
+			[pets.id, 1],
+			[work.id, 2]
+		]);
+	});
+
+	it("accepts an empty order for a month without sections", async () => {
+		const { authorization } = await setupMonth();
+
+		const response = await putOrder(authorization, { sectionIds: [] });
+
+		expect(response.status).toBe(200);
+		expect(response.body).toEqual([]);
+	});
+
+	it("does not touch the other months", async () => {
+		const { user, authorization, work, home, pets } = await setupOrder();
+		const october = await createPeriod(user.id, YEAR, MONTH + 1);
+		const first = await createSection(october.id, {
+			code: home.code,
+			sortOrder: 3
+		});
+		const second = await createSection(october.id, {
+			code: pets.code,
+			sortOrder: 4
+		});
+
+		await putOrder(authorization, {
+			sectionIds: [pets.id, home.id, work.id]
+		});
+
+		expect(await orderOf(october.id)).toEqual([
+			[first.id, 3],
+			[second.id, 4]
+		]);
+	});
+
+	it.each(["missing", "repeated", "repeated extra", "unknown", "empty"])(
+		"answers 409 for an order with sections %s and changes nothing",
+		async kind => {
+			const { authorization, periodId, work, home, pets, before } =
+				await setupOrder();
+			const orders: Record<string, string[]> = {
+				missing: [pets.id, home.id],
+				repeated: [pets.id, home.id, home.id],
+				"repeated extra": [pets.id, home.id, work.id, home.id],
+				unknown: [pets.id, home.id, UNKNOWN_ID],
+				empty: []
+			};
+
+			const response = await putOrder(authorization, {
+				sectionIds: orders[kind]
+			});
+
+			expectError(response, 409, "SECTION_ORDER_OUTDATED");
+			expect(await orderOf(periodId)).toEqual(before);
+		}
+	);
+
+	it("answers 409 for a section of another month or another user", async () => {
+		const { user, authorization, periodId, work, home, pets, before } =
+			await setupOrder();
+		const october = await createPeriod(user.id, YEAR, MONTH + 1);
+		const other = await setupMonth();
+		const foreign = [
+			await createSection(october.id),
+			await createSection(other.periodId)
+		];
+
+		for (const { id } of foreign) {
+			expectError(
+				await putOrder(authorization, {
+					sectionIds: [work.id, home.id, id]
+				}),
+				409,
+				"SECTION_ORDER_OUTDATED"
+			);
+			expectError(
+				await putOrder(authorization, {
+					sectionIds: [work.id, home.id, pets.id, id]
+				}),
+				409,
+				"SECTION_ORDER_OUTDATED"
+			);
+		}
+
+		expect(await orderOf(periodId)).toEqual(before);
+	});
+
+	it.each([null, "abc", {}, 9, ["abc"], [null], [9], [[]]])(
+		"answers 422 for sectionIds %j",
+		async sectionIds => {
+			const { authorization, periodId, before } = await setupOrder();
+
+			expectValidationError(
+				await putOrder(authorization, { sectionIds }),
+				["sectionIds"]
+			);
+			expect(await orderOf(periodId)).toEqual(before);
+		}
+	);
+
+	it("answers 422 without sectionIds and for a field it does not know", async () => {
+		const { authorization } = await setupMonth();
+
+		expectValidationError(await putOrder(authorization, {}), [
+			"sectionIds"
+		]);
+		expectUnknownFields(
+			await putOrder(authorization, { sectionIds: [], userId: "x" }),
+			["userId"]
+		);
+	});
+
+	it("answers 404 when the month does not exist or is of another user", async () => {
+		const { periodId, work, home, pets, before } = await setupOrder();
+		const { authorization } = await createUserWithSession();
+
+		expectError(
+			await putOrder(authorization, {
+				sectionIds: [pets.id, home.id, work.id]
+			}),
+			404,
+			"PERIOD_NOT_FOUND"
+		);
+		expect(await orderOf(periodId)).toEqual(before);
+	});
+
+	it.each(INVALID_MONTHS)("answers 400 for the month %p", async month => {
+		const { authorization } = await setupMonth();
+
+		expectError(
+			await putOrder(authorization, { sectionIds: [] }, YEAR, month),
+			400
+		);
+	});
+
+	it.each(INVALID_YEARS)("answers 400 for the year %p", async year => {
+		const { authorization } = await setupMonth();
+
+		expectError(
+			await putOrder(authorization, { sectionIds: [] }, year, MONTH),
+			400
+		);
+	});
+
+	it("keeps one whole order when two arrive at once", async () => {
+		const { authorization, periodId, work, home, pets } =
+			await setupOrder();
+		const orders = [
+			[pets.id, home.id, work.id],
+			[home.id, work.id, pets.id]
+		];
+
+		const responses = await Promise.all(
+			orders.map(sectionIds => putOrder(authorization, { sectionIds }))
+		);
+
+		expect(responses.map(({ status }) => status)).toEqual([200, 200]);
+		const saved = await orderOf(periodId);
+		expect(saved.map(([, sortOrder]) => sortOrder)).toEqual([0, 1, 2]);
+		expect(orders).toContainEqual(saved.map(([id]) => id));
+	});
+
+	it("answers 409 when a section is being created meanwhile", async () => {
+		const { authorization, periodId, work, home, pets, before } =
+			await setupOrder();
+
+		const response = await commitWhileRequestWaits(
+			async runner => {
+				await runner.query(
+					"SELECT id FROM periods WHERE id = $1 FOR SHARE",
+					[periodId]
+				);
+				await runner.manager.insert(Section, {
+					periodId,
+					code: "nueva",
+					name: "Nueva",
+					type: "expense",
+					sortOrder: 6
+				});
+			},
+			() =>
+				putOrder(authorization, {
+					sectionIds: [pets.id, home.id, work.id]
+				}),
+			'%FROM "periods"%FOR UPDATE%'
+		);
+
+		expectError(response, 409, "SECTION_ORDER_OUTDATED");
+		expect((await orderOf(periodId)).slice(0, 3)).toEqual(before);
+	});
+
+	it("answers 409 when a section is being deleted meanwhile", async () => {
+		const { authorization, periodId, work, home, pets } =
+			await setupOrder();
+
+		const response = await commitWhileRequestWaits(
+			async runner => {
+				await runner.manager.delete(Section, { id: home.id });
+			},
+			() =>
+				putOrder(authorization, {
+					sectionIds: [pets.id, home.id, work.id]
+				}),
+			'%FROM "sections"%FOR UPDATE%'
+		);
+
+		expectError(response, 409, "SECTION_ORDER_OUTDATED");
+		expect(await orderOf(periodId)).toEqual([
+			[work.id, 0],
+			[pets.id, 5]
+		]);
+	});
+});
+
+describe("DELETE /api/v1/periods/:year/:month/sections/:id?withTransactions", () => {
+	async function splitsOf(transactionId: string): Promise<ExpenseSplit[]> {
+		return await testApp()
+			.get(DataSource)
+			.getRepository(ExpenseSplit)
+			.find({ where: { transactionId } });
+	}
+
+	it("deletes the section with its rows, their items and their split, and nothing else", async () => {
+		const { user, authorization, periodId } = await setupMonth();
+		const section = await createSection(periodId);
+		const sibling = await createSection(periodId);
+		const contact = await createContact(user.id);
+		const row = await createTransaction(section.id);
+		await createTransactionItem(row.id);
+		await createSplit(row.id, contact.id);
+		const kept = await createTransaction(sibling.id);
+		await createTransactionItem(kept.id);
+		await createSplit(kept.id, contact.id);
+
+		const response = await deleteSectionWithRows(authorization, section.id);
+
+		expect(response.status).toBe(204);
+		expect(response.text).toBe("");
+		expect(await sectionById(section.id)).toBeNull();
+		expect(await transactionsOf(section.id)).toEqual([]);
+		expect(await itemsOf(row.id)).toEqual([]);
+		expect(await splitsOf(row.id)).toEqual([]);
+		expect(await transactionsOf(sibling.id)).toHaveLength(1);
+		expect(await itemsOf(kept.id)).toHaveLength(1);
+		expect(await splitsOf(kept.id)).toHaveLength(1);
+	});
+
+	it("leaves a recurring series open and the rows of the other months", async () => {
+		const { user, authorization, periodId } = await setupMonth();
+		const series = await createSeries(user.id);
+		const code = "hogar";
+		const section = await createSection(periodId, { code });
+		await createTransaction(section.id, { seriesId: series.id });
+		const others: { sectionId: string; rowId: string }[] = [];
+		for (const month of [MONTH - 1, MONTH + 1]) {
+			const period = await createPeriod(user.id, YEAR, month);
+			const other = await createSection(period.id, { code });
+			const row = await createTransaction(other.id, {
+				seriesId: series.id
+			});
+			others.push({ sectionId: other.id, rowId: row.id });
+		}
+
+		const response = await deleteSectionWithRows(authorization, section.id);
+
+		expect(response.status).toBe(204);
+		expect(await seriesById(series.id)).toMatchObject({ endedAt: null });
+		for (const { sectionId, rowId } of others)
+			expect(await transactionsOf(sectionId)).toEqual([
+				expect.objectContaining({ id: rowId, seriesId: series.id })
+			]);
+	});
+
+	it("deletes an empty section too", async () => {
+		const { authorization, periodId } = await setupMonth();
+		const section = await createSection(periodId);
+
+		const response = await deleteSectionWithRows(authorization, section.id);
+
+		expect(response.status).toBe(204);
+		expect(await sectionById(section.id)).toBeNull();
+	});
+
+	it("answers 409 with false and keeps the section and its rows", async () => {
+		const { authorization, periodId } = await setupMonth();
+		const section = await createSection(periodId);
+		await createTransaction(section.id);
+
+		const response = await deleteSectionWithRows(
+			authorization,
+			section.id,
+			"false"
+		);
+
+		expectError(response, 409, "SECTION_NOT_EMPTY");
+		expect(await transactionsOf(section.id)).toHaveLength(1);
+	});
+
+	it.each(["", "TRUE", "1", "yes"])(
+		"answers 422 for the value %p and deletes nothing",
+		async value => {
+			const { authorization, periodId } = await setupMonth();
+			const section = await createSection(periodId);
+			await createTransaction(section.id);
+
+			expectValidationError(
+				await deleteSectionWithRows(authorization, section.id, value),
+				["withTransactions"]
+			);
+			expect(await transactionsOf(section.id)).toHaveLength(1);
+		}
+	);
+
+	it("answers 422 for a query param it does not know", async () => {
+		const { authorization, periodId } = await setupMonth();
+		const section = await createSection(periodId);
+
+		const response = await api()
+			.delete(sectionPath(YEAR, MONTH, section.id))
+			.query({ force: "true" })
+			.set("Authorization", authorization);
+
+		expectUnknownFields(response, ["force"]);
+		expect(await sectionById(section.id)).not.toBeNull();
+	});
+
+	it("answers 404 for a section of another user and keeps its rows", async () => {
+		const { authorization } = await setupMonth();
+		const other = await setupMonth();
+		const section = await createSection(other.periodId);
+		await createTransaction(section.id);
+
+		const response = await deleteSectionWithRows(authorization, section.id);
+
+		expectError(response, 404, "SECTION_NOT_FOUND");
+		expect(await transactionsOf(section.id)).toHaveLength(1);
+	});
+
+	it("deletes also the row added while it waits for the section", async () => {
+		const { authorization, periodId } = await setupMonth();
+		const section = await createSection(periodId);
+
+		const response = await commitWhileRequestWaits(
+			async runner => {
+				await runner.manager.insert(Transaction, {
+					sectionId: section.id,
+					description: "Arriendo",
+					amount: 973_750
+				});
+			},
+			() => deleteSectionWithRows(authorization, section.id),
+			'%FROM "sections"%FOR UPDATE%'
+		);
+
+		expect(response.status).toBe(204);
+		expect(await countOf(Transaction)).toBe(0);
 	});
 });
 

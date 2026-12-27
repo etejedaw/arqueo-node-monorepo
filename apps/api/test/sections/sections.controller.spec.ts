@@ -26,6 +26,7 @@ describe("SectionsController", () => {
 		create: jest.Mock;
 		update: jest.Mock;
 		remove: jest.Mock;
+		reorder: jest.Mock;
 		findCodes: jest.Mock;
 	};
 
@@ -36,6 +37,7 @@ describe("SectionsController", () => {
 			create: jest.fn().mockResolvedValue({ id: SECTION_ID }),
 			update: jest.fn().mockResolvedValue({ id: SECTION_ID }),
 			remove: jest.fn().mockResolvedValue(undefined),
+			reorder: jest.fn().mockResolvedValue([]),
 			findCodes: jest.fn().mockResolvedValue([])
 		};
 
@@ -90,14 +92,28 @@ describe("SectionsController", () => {
 		);
 	});
 
-	it("removes a section of the user's period", async () => {
-		await controller.remove(USER, 2026, 6, SECTION_ID);
+	it("removes a section of the user's month, which the sections service locks", async () => {
+		await controller.remove(USER, 2026, 6, SECTION_ID, {
+			withTransactions: true
+		});
 
-		expect(periodsService.findOne).toHaveBeenCalledWith(USER.id, 2026, 6);
+		expect(periodsService.findOne).not.toHaveBeenCalled();
 		expect(sectionsService.remove).toHaveBeenCalledWith(
-			PERIOD.id,
-			SECTION_ID
+			USER.id,
+			2026,
+			6,
+			SECTION_ID,
+			{ withTransactions: true }
 		);
+	});
+
+	it("reorders the sections of the user's month, which the sections service locks", async () => {
+		await controller.reorder(USER, 2026, 6, { sectionIds: [SECTION_ID] });
+
+		expect(periodsService.findOne).not.toHaveBeenCalled();
+		expect(sectionsService.reorder).toHaveBeenCalledWith(USER.id, 2026, 6, {
+			sectionIds: [SECTION_ID]
+		});
 	});
 
 	it("propagates PeriodNotFoundError without calling the sections service", async () => {
@@ -110,12 +126,8 @@ describe("SectionsController", () => {
 		await expect(
 			controller.update(USER, 2026, 6, SECTION_ID, {})
 		).rejects.toBeInstanceOf(PeriodNotFoundError);
-		await expect(
-			controller.remove(USER, 2026, 6, SECTION_ID)
-		).rejects.toBeInstanceOf(PeriodNotFoundError);
 		expect(sectionsService.findAllByPeriod).not.toHaveBeenCalled();
 		expect(sectionsService.update).not.toHaveBeenCalled();
-		expect(sectionsService.remove).not.toHaveBeenCalled();
 	});
 
 	it("lists the section codes with the user's id", async () => {
