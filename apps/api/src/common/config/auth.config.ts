@@ -18,6 +18,8 @@ const MS_PER_DAY = 86_400_000;
 
 const DEFAULT_ACCESS_SECRET = "arqueo-dev-access-secret";
 
+const PROD_ACCESS_SECRET_MIN_LENGTH = 32;
+
 class AuthConfig {
 	@Expose()
 	@IsString()
@@ -38,6 +40,12 @@ class SessionsConfig {
 	@Min(1)
 	@Type(() => Number)
 	REFRESH_TOKEN_EXPIRES_IN_DAYS = 7;
+
+	@Expose()
+	@IsInt()
+	@Min(1)
+	@Type(() => Number)
+	REFRESH_TOKEN_SESSION_MAX_DAYS = 30;
 }
 
 export const sessionsConfig = registerAs("sessions", () => {
@@ -50,9 +58,18 @@ export const sessionsConfig = registerAs("sessions", () => {
 	if (errors.length > 0)
 		throw new Error(`Invalid sessions env config: ${errors.toString()}`);
 
+	if (
+		config.REFRESH_TOKEN_SESSION_MAX_DAYS <
+		config.REFRESH_TOKEN_EXPIRES_IN_DAYS
+	)
+		throw new Error(
+			"Invalid sessions env config: REFRESH_TOKEN_SESSION_MAX_DAYS must not be less than REFRESH_TOKEN_EXPIRES_IN_DAYS, a session cannot end before its refresh token"
+		);
+
 	return {
 		refreshTokenLifetimeMs:
-			config.REFRESH_TOKEN_EXPIRES_IN_DAYS * MS_PER_DAY
+			config.REFRESH_TOKEN_EXPIRES_IN_DAYS * MS_PER_DAY,
+		sessionMaxLifetimeMs: config.REFRESH_TOKEN_SESSION_MAX_DAYS * MS_PER_DAY
 	};
 });
 
@@ -72,6 +89,14 @@ export default registerAs("auth", (): JwtModuleOptions => {
 	)
 		throw new Error(
 			"Invalid auth env config: JWT_ACCESS_SECRET must be set to a private value when NODE_ENV is prod, the default secret is public"
+		);
+
+	if (
+		authConfig.NODE_ENV === "prod" &&
+		authConfig.JWT_ACCESS_SECRET.length < PROD_ACCESS_SECRET_MIN_LENGTH
+	)
+		throw new Error(
+			`Invalid auth env config: JWT_ACCESS_SECRET must be at least ${PROD_ACCESS_SECRET_MIN_LENGTH} characters long when NODE_ENV is prod, a shorter secret can be brute forced`
 		);
 
 	return {
