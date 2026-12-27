@@ -1,36 +1,35 @@
 import { ConsoleLogger, Module } from "@nestjs/common";
 import { NestFactory } from "@nestjs/core";
-import { JwtModule } from "@nestjs/jwt";
 import { TypeOrmModule } from "@nestjs/typeorm";
 import { validateSync } from "class-validator";
 import { DataSource } from "typeorm";
 
-import { AdjustmentsModule } from "../src/adjustments/adjustments.module";
 import { AdjustmentsService } from "../src/adjustments/adjustments.service";
+import { Adjustment } from "../src/adjustments/entities/adjustment.entity";
 import appConfig from "../src/common/config/app.config";
 import databaseConfig from "../src/common/config/database.config";
-import { HashingModule } from "../src/common/hashing/hashing.module";
 import { HashingService } from "../src/common/hashing/hashing.service";
-import { ContactsModule } from "../src/contacts/contacts.module";
 import { ContactsService } from "../src/contacts/contacts.service";
-import type { Contact } from "../src/contacts/entities/contact.entity";
-import { MonthsModule } from "../src/months/months.module";
+import { Contact } from "../src/contacts/entities/contact.entity";
 import { MonthsService } from "../src/months/months.service";
-import type { Period } from "../src/periods/entities/period.entity";
-import { PeriodsModule } from "../src/periods/periods.module";
+import { Period } from "../src/periods/entities/period.entity";
 import { PeriodsService } from "../src/periods/periods.service";
-import type { Section } from "../src/sections/entities/section.entity";
-import { SectionsModule } from "../src/sections/sections.module";
+import { Section } from "../src/sections/entities/section.entity";
 import { SectionsService } from "../src/sections/sections.service";
 import type { SectionType } from "../src/sections/types/section-type.type";
+import { Transaction } from "../src/transactions/entities/transaction.entity";
+import { TransactionItem } from "../src/transactions/entities/transaction-item.entity";
+import { TransactionSeries } from "../src/transactions/series/entities/transaction-series.entity";
+import { SeriesService } from "../src/transactions/series/series.service";
+import { ExpenseSplit } from "../src/transactions/splits/entities/expense-split.entity";
+import { SplitsService } from "../src/transactions/splits/splits.service";
+import { TransactionDebtorsService } from "../src/transactions/transaction-debtors.service";
 import { TransactionItemsService } from "../src/transactions/transaction-items.service";
-import { TransactionsModule } from "../src/transactions/transactions.module";
 import { TransactionsService } from "../src/transactions/transactions.service";
 import type { SeriesScope } from "../src/transactions/types/series-scope.type";
 import type { ShareType } from "../src/transactions/types/share-type.type";
 import { ChangePasswordDto } from "../src/users/dto/change-password.dto";
-import type { User } from "../src/users/entities/user.entity";
-import { UsersModule } from "../src/users/users.module";
+import { User } from "../src/users/entities/user.entity";
 import { UsersService } from "../src/users/users.service";
 
 const logger = new ConsoleLogger("SeedDev");
@@ -588,24 +587,38 @@ async function seedFinances(context: SeedContext): Promise<Period[]> {
 	return periods;
 }
 
-const jwtModuleForControllerGuards = JwtModule.register({ global: true });
-
 @Module({
 	imports: [
-		jwtModuleForControllerGuards,
 		TypeOrmModule.forRoot({
 			...databaseConfig(),
 			migrationsRun: false,
 			logging: false
 		}),
-		UsersModule,
-		HashingModule,
-		ContactsModule,
-		PeriodsModule,
-		SectionsModule,
-		TransactionsModule,
-		MonthsModule,
-		AdjustmentsModule
+		TypeOrmModule.forFeature([
+			User,
+			Contact,
+			Period,
+			Section,
+			Transaction,
+			TransactionItem,
+			TransactionSeries,
+			ExpenseSplit,
+			Adjustment
+		])
+	],
+	providers: [
+		HashingService,
+		UsersService,
+		ContactsService,
+		PeriodsService,
+		SectionsService,
+		SplitsService,
+		SeriesService,
+		TransactionDebtorsService,
+		TransactionsService,
+		TransactionItemsService,
+		MonthsService,
+		AdjustmentsService
 	]
 })
 class SeedModule {}
