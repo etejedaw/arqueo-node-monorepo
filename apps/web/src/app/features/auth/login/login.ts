@@ -17,7 +17,6 @@ import { errorMessage } from "../../../core/utils/error-messages";
 import {
 	UiAlert,
 	UiButton,
-	UiEyebrow,
 	UiFieldError,
 	UiFieldLabel,
 	UiIconButton,
@@ -38,7 +37,6 @@ function sameCredentials(a: LoginCredentials, b: LoginCredentials): boolean {
 		FormField,
 		UiAlert,
 		UiButton,
-		UiEyebrow,
 		UiFieldError,
 		UiFieldLabel,
 		UiIconButton,
