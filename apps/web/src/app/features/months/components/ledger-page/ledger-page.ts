@@ -38,7 +38,7 @@ const PAGE_COPY = {
 		side: "Debe",
 		total: "Total entradas",
 		empty: "Todavía no hay secciones de entrada.",
-		hint: "Una sección agrupa entradas parecidas y el dinero se anota dentro, como asiento: por ejemplo, “Trabajo” con un asiento “Sueldo”.",
+		hint: "Crea una, como “Trabajo”, y anota dentro tu sueldo.",
 		add: "Nueva sección de entrada"
 	},
 	expense: {
@@ -46,7 +46,7 @@ const PAGE_COPY = {
 		side: "Haber",
 		total: "Total salidas",
 		empty: "Todavía no hay secciones de salida.",
-		hint: "Una sección agrupa salidas parecidas y el dinero se anota dentro, como asiento: por ejemplo, “Hogar” con un asiento “Arriendo”.",
+		hint: "Crea una, como “Hogar”, y anota dentro tu arriendo.",
 		add: "Nueva sección de salida"
 	}
 } as const satisfies Record<SectionType, Record<string, string>>;

@@ -118,9 +118,7 @@ describe("LedgerPage", () => {
 			balance: 0
 		});
 
-		await user.click(
-			screen.getByRole("button", { name: /^Editar Arriendo/ })
-		);
+		await user.click(screen.getByRole("button", { name: /^Ver Arriendo/ }));
 		await user.click(
 			screen.getByRole("button", { name: "Agregar asiento en Hogar" })
 		);
@@ -162,7 +160,9 @@ describe("LedgerPage", () => {
 		await renderPage({ column: { type: "income", cards: [] }, total: 0 });
 
 		expect(
-			screen.getByText(/“Trabajo” con un asiento “Sueldo”/)
+			screen.getByText(
+				"Crea una, como “Trabajo”, y anota dentro tu sueldo."
+			)
 		).toBeInTheDocument();
 	});
 
