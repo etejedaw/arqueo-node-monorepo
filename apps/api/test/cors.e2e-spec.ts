@@ -67,9 +67,9 @@ describe("CORS", () => {
 			const preflightResponse = await preflight(ALLOWED_ORIGIN);
 			const getResponse = await get(ALLOWED_ORIGIN);
 
-			expect(preflightResponse.headers["access-control-allow-origin"]).toBe(
-				ALLOWED_ORIGIN
-			);
+			expect(
+				preflightResponse.headers["access-control-allow-origin"]
+			).toBe(ALLOWED_ORIGIN);
 			expect(getResponse.headers["access-control-allow-origin"]).toBe(
 				ALLOWED_ORIGIN
 			);
