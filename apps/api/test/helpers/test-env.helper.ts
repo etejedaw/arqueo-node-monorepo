@@ -13,6 +13,7 @@ const TEST_ENV: Record<string, string> = {
 	JWT_ACCESS_SECRET: "arqueo-e2e-access-secret",
 	JWT_ACCESS_EXPIRES_IN: "1h",
 	REFRESH_TOKEN_EXPIRES_IN_DAYS: "7",
+	REFRESH_TOKEN_SESSION_MAX_DAYS: "30",
 	CORS_ORIGINS: ""
 };
 
