@@ -54,7 +54,7 @@ describe("TransactionsService", () => {
 		service.list(december).subscribe(value => (rows = value));
 
 		const request = httpTesting.expectOne(
-			"/v1/periods/2026/12/transactions"
+			"/api/v1/periods/2026/12/transactions"
 		);
 		expect(request.request.method).toBe("GET");
 		request.flush([rent]);
@@ -74,7 +74,7 @@ describe("TransactionsService", () => {
 			.subscribe(value => (created = value));
 
 		const request = httpTesting.expectOne(
-			"/v1/periods/2026/12/transactions?scope=this"
+			"/api/v1/periods/2026/12/transactions?scope=this"
 		);
 		expect(request.request.method).toBe("POST");
 		expect(request.request.body).toEqual({
@@ -95,7 +95,7 @@ describe("TransactionsService", () => {
 			.subscribe(value => (updated = value));
 
 		const request = httpTesting.expectOne(
-			"/v1/periods/2026/12/transactions/t-rent?scope=following"
+			"/api/v1/periods/2026/12/transactions/t-rent?scope=following"
 		);
 		expect(request.request.method).toBe("PATCH");
 		expect(request.request.body).toEqual({ amount: 700000 });
@@ -120,7 +120,7 @@ describe("TransactionsService", () => {
 			.subscribe(value => (emitted = value));
 
 		const request = httpTesting.expectOne(
-			"/v1/periods/2026/12/transactions/t-rent?scope=following"
+			"/api/v1/periods/2026/12/transactions/t-rent?scope=following"
 		);
 		expect(request.request.method).toBe("DELETE");
 		request.flush(null, { status: 204, statusText: "No Content" });

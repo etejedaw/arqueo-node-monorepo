@@ -15,7 +15,7 @@ import {
 	summaryFixture
 } from "./testing/month-fixtures";
 
-const URL = "/v1/contacts?scope=all";
+const URL = "/api/v1/contacts?scope=all";
 
 function monthData(extra: Partial<MonthData> = {}): MonthData {
 	return { summary: summaryFixture(), sections: [], rows: [], ...extra };

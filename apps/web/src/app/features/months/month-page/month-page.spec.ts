@@ -51,14 +51,20 @@ describe("MonthPage", () => {
 
 	function answerPeriods() {
 		httpTesting
-			.expectOne("/v1/periods")
+			.expectOne("/api/v1/periods")
 			.flush([{ id: "p-dec", year: 2026, month: 12 }]);
 	}
 
 	function answerMonth(summaryStatus = 200) {
-		const summary = httpTesting.expectOne("/v1/periods/2026/12/summary");
-		const sections = httpTesting.expectOne("/v1/periods/2026/12/sections");
-		const rows = httpTesting.expectOne("/v1/periods/2026/12/transactions");
+		const summary = httpTesting.expectOne(
+			"/api/v1/periods/2026/12/summary"
+		);
+		const sections = httpTesting.expectOne(
+			"/api/v1/periods/2026/12/sections"
+		);
+		const rows = httpTesting.expectOne(
+			"/api/v1/periods/2026/12/transactions"
+		);
 		if (summaryStatus !== 200) {
 			summary.flush(null, { status: summaryStatus, statusText: "Error" });
 			expect(sections.cancelled).toBe(true);

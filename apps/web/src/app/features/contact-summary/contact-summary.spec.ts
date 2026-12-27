@@ -32,7 +32,7 @@ describe("ContactSummaryService", () => {
 		service.list(december).subscribe(received);
 
 		const request = httpTesting.expectOne(
-			"/v1/periods/2026/12/contact-summaries"
+			"/api/v1/periods/2026/12/contact-summaries"
 		);
 		expect(request.request.method).toBe("GET");
 		request.flush([{ contact, total }]);
@@ -45,7 +45,7 @@ describe("ContactSummaryService", () => {
 		service.get(december, PRICI_ID).subscribe(received);
 
 		const request = httpTesting.expectOne(
-			`/v1/periods/2026/12/contacts/${PRICI_ID}/summary`
+			`/api/v1/periods/2026/12/contacts/${PRICI_ID}/summary`
 		);
 		expect(request.request.method).toBe("GET");
 		request.flush(summaryFixture());

@@ -28,7 +28,7 @@ import { ContactsPage } from "./contacts-page/contacts-page";
 class ContactsHost {}
 
 const NOW = "2026-12-08T12:00:00.000Z";
-const BASE = "/v1/contacts";
+const BASE = "/api/v1/contacts";
 
 function contact(id: string, name: string, deletedAt: string | null = null) {
 	return { id, name, createdAt: NOW, updatedAt: NOW, deletedAt };

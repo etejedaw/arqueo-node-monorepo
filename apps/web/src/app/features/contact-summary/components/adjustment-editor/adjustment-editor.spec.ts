@@ -20,7 +20,7 @@ import {
 import { AdjustmentEditor } from "./adjustment-editor";
 import { type AdjustmentEditorData } from "./adjustment-editor.model";
 
-const ADJUSTMENTS_URL = "/v1/periods/2026/12/adjustments";
+const ADJUSTMENTS_URL = "/api/v1/periods/2026/12/adjustments";
 
 describe("AdjustmentEditor", () => {
 	let httpTesting: HttpTestingController;

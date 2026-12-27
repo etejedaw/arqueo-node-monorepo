@@ -51,7 +51,7 @@ interface StoredMonth {
 	rows: StoredRow[];
 }
 
-const BASE = "/v1";
+const BASE = "/api/v1";
 
 function key({ year, month }: MonthRef) {
 	return `${year}-${month}`;
@@ -269,7 +269,7 @@ describe("Months interaction", () => {
 			return req.flush(contacts);
 		}
 		const match = url.match(
-			/^\/v1\/periods\/(\d+)\/(\d+)(?:\/(summary|sections|transactions))?(?:\/([^/]+))?(?:\/items)?(?:\/([^/]+))?$/
+			/^\/api\/v1\/periods\/(\d+)\/(\d+)(?:\/(summary|sections|transactions))?(?:\/([^/]+))?(?:\/items)?(?:\/([^/]+))?$/
 		);
 		if (!match) {
 			throw new Error(`Unexpected request: ${method} ${url}`);

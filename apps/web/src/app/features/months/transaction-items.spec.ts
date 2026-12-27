@@ -69,7 +69,7 @@ describe("TransactionItemsService", () => {
 			.subscribe(value => (row = value));
 
 		const request = httpTesting.expectOne(
-			"/v1/periods/2026/12/transactions/t-groceries/items"
+			"/api/v1/periods/2026/12/transactions/t-groceries/items"
 		);
 		expect(request.request.method).toBe("POST");
 		expect(request.request.body).toEqual({
@@ -94,7 +94,7 @@ describe("TransactionItemsService", () => {
 			.subscribe(value => (row = value));
 
 		const request = httpTesting.expectOne(
-			"/v1/periods/2026/12/transactions/t-groceries/items/i-jumbo"
+			"/api/v1/periods/2026/12/transactions/t-groceries/items/i-jumbo"
 		);
 		expect(request.request.method).toBe("PATCH");
 		expect(request.request.body).toEqual({
@@ -113,7 +113,7 @@ describe("TransactionItemsService", () => {
 			.subscribe(value => (emitted = value));
 
 		const request = httpTesting.expectOne(
-			"/v1/periods/2026/12/transactions/t-groceries/items/i-jumbo"
+			"/api/v1/periods/2026/12/transactions/t-groceries/items/i-jumbo"
 		);
 		expect(request.request.method).toBe("DELETE");
 		request.flush(null, { status: 204, statusText: "No Content" });

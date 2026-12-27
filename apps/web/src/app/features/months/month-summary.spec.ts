@@ -42,7 +42,9 @@ describe("MonthSummaryService", () => {
 			.get({ year: 2026, month: 12 })
 			.subscribe(value => (received = value));
 
-		const request = httpTesting.expectOne("/v1/periods/2026/12/summary");
+		const request = httpTesting.expectOne(
+			"/api/v1/periods/2026/12/summary"
+		);
 		expect(request.request.method).toBe("GET");
 		request.flush(summary);
 

@@ -60,14 +60,14 @@ describe("authInterceptor", () => {
 	it("never sends the token to another origin or a path outside the API", () => {
 		token = "secret";
 
-		http.get("https://evil.example/v1/users/me").subscribe();
+		http.get("https://evil.example/api/v1/users/me").subscribe();
 		http.get("/fonts/inter-latin.woff2").subscribe();
-		http.get("/v10/other").subscribe();
+		http.get("/api/v10/other").subscribe();
 
 		for (const url of [
-			"https://evil.example/v1/users/me",
+			"https://evil.example/api/v1/users/me",
 			"/fonts/inter-latin.woff2",
-			"/v10/other"
+			"/api/v10/other"
 		]) {
 			const req = httpTesting.expectOne(url);
 			expect(req.request.headers.has("Authorization")).toBe(false);

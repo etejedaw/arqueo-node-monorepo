@@ -53,7 +53,7 @@ describe("SectionEditor", () => {
 			]
 		});
 		const httpTesting = TestBed.inject(HttpTestingController);
-		httpTesting.expectOne("/v1/contacts?scope=all").flush(contacts);
+		httpTesting.expectOne("/api/v1/contacts?scope=all").flush(contacts);
 		return httpTesting;
 	}
 
@@ -63,7 +63,7 @@ describe("SectionEditor", () => {
 		const user = userEvent.setup();
 		const httpTesting = await renderEditor(null);
 		httpTesting
-			.expectOne("/v1/sections/codes")
+			.expectOne("/api/v1/sections/codes")
 			.flush([{ code: "creditos", name: "Créditos" }]);
 
 		await user.type(screen.getByLabelText("Nombre"), "Creditos");
@@ -71,7 +71,9 @@ describe("SectionEditor", () => {
 		await user.click(screen.getByRole("radio", { name: "Entrada" }));
 		await user.click(screen.getByRole("button", { name: "Crear sección" }));
 
-		const request = httpTesting.expectOne("/v1/periods/2026/12/sections");
+		const request = httpTesting.expectOne(
+			"/api/v1/periods/2026/12/sections"
+		);
 		expect(request.request.body).toEqual({
 			name: "Creditos",
 			type: "income",
@@ -89,7 +91,7 @@ describe("SectionEditor", () => {
 	it("asks for a name before creating", async () => {
 		const user = userEvent.setup();
 		const httpTesting = await renderEditor(null);
-		httpTesting.expectOne("/v1/sections/codes").flush([]);
+		httpTesting.expectOne("/api/v1/sections/codes").flush([]);
 
 		await user.click(screen.getByRole("button", { name: "Crear sección" }));
 
@@ -124,7 +126,7 @@ describe("SectionEditor", () => {
 		);
 
 		const request = httpTesting.expectOne(
-			"/v1/periods/2026/12/sections/s-home"
+			"/api/v1/periods/2026/12/sections/s-home"
 		);
 		expect(request.request.method).toBe("PATCH");
 		expect(request.request.body).toEqual({ recurringByDefault: true });
@@ -148,7 +150,7 @@ describe("SectionEditor", () => {
 		);
 
 		const request = httpTesting.expectOne(
-			"/v1/periods/2026/12/sections/s-home"
+			"/api/v1/periods/2026/12/sections/s-home"
 		);
 		expect(request.request.body).toEqual({
 			shareType: "percent",
@@ -186,7 +188,7 @@ describe("SectionEditor", () => {
 		await user.click(
 			screen.getByRole("button", { name: "Guardar cambios" })
 		);
-		httpTesting.expectOne("/v1/periods/2026/12/sections/s-home").flush(
+		httpTesting.expectOne("/api/v1/periods/2026/12/sections/s-home").flush(
 			{
 				statusCode: 404,
 				code: "CONTACT_NOT_FOUND",
@@ -196,7 +198,7 @@ describe("SectionEditor", () => {
 		);
 		TestBed.tick();
 		httpTesting
-			.expectOne("/v1/contacts?scope=all")
+			.expectOne("/api/v1/contacts?scope=all")
 			.flush([contactFixture({ deletedAt: "2026-12-02T12:00:00.000Z" })]);
 
 		expect(

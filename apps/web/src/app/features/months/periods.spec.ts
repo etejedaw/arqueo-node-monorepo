@@ -30,7 +30,7 @@ describe("PeriodsService", () => {
 		let periods: Period[] | undefined;
 		service.list().subscribe(value => (periods = value));
 
-		const request = httpTesting.expectOne("/v1/periods");
+		const request = httpTesting.expectOne("/api/v1/periods");
 		expect(request.request.method).toBe("GET");
 		request.flush([december]);
 
@@ -43,7 +43,7 @@ describe("PeriodsService", () => {
 			.create({ year: 2026, month: 12 })
 			.subscribe(value => (created = value));
 
-		const request = httpTesting.expectOne("/v1/periods");
+		const request = httpTesting.expectOne("/api/v1/periods");
 		expect(request.request.method).toBe("POST");
 		expect(request.request.body).toEqual({ year: 2026, month: 12 });
 		request.flush(december);

@@ -36,7 +36,7 @@ describe("ContactsService", () => {
 		let contacts: Contact[] | undefined;
 		service.list().subscribe(value => (contacts = value));
 
-		const request = httpTesting.expectOne("/v1/contacts?scope=active");
+		const request = httpTesting.expectOne("/api/v1/contacts?scope=active");
 		expect(request.request.method).toBe("GET");
 		request.flush([prici]);
 
@@ -46,14 +46,14 @@ describe("ContactsService", () => {
 	it("lists the deactivated contacts too when asked for all", () => {
 		service.list("all").subscribe();
 
-		httpTesting.expectOne("/v1/contacts?scope=all").flush([prici]);
+		httpTesting.expectOne("/api/v1/contacts?scope=all").flush([prici]);
 	});
 
 	it("creates a contact with its name", () => {
 		let created: Contact | undefined;
 		service.create({ name: "Prici" }).subscribe(value => (created = value));
 
-		const request = httpTesting.expectOne("/v1/contacts");
+		const request = httpTesting.expectOne("/api/v1/contacts");
 		expect(request.request.method).toBe("POST");
 		expect(request.request.body).toEqual({ name: "Prici" });
 		request.flush(prici);
@@ -64,7 +64,7 @@ describe("ContactsService", () => {
 	it("renames a contact", () => {
 		service.update("c-prici", { name: "Priscila" }).subscribe();
 
-		const request = httpTesting.expectOne("/v1/contacts/c-prici");
+		const request = httpTesting.expectOne("/api/v1/contacts/c-prici");
 		expect(request.request.method).toBe("PATCH");
 		expect(request.request.body).toEqual({ name: "Priscila" });
 		request.flush({ ...prici, name: "Priscila" });
@@ -77,7 +77,7 @@ describe("ContactsService", () => {
 			service[action]("c-prici").subscribe(value => (emitted = value));
 
 			const request = httpTesting.expectOne(
-				`/v1/contacts/c-prici/${action}`
+				`/api/v1/contacts/c-prici/${action}`
 			);
 			expect(request.request.method).toBe("PATCH");
 			expect(request.request.body).toBeNull();

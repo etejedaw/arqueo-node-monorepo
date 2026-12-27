@@ -62,7 +62,7 @@ describe("DeleteSectionDialog", () => {
 		);
 
 		const request = httpTesting.expectOne(
-			"/v1/periods/2026/12/sections/s-home"
+			"/api/v1/periods/2026/12/sections/s-home"
 		);
 		expect(request.request.method).toBe("DELETE");
 		request.flush(null, { status: 204, statusText: "No Content" });
@@ -76,7 +76,7 @@ describe("DeleteSectionDialog", () => {
 		await user.click(
 			screen.getByRole("button", { name: "Eliminar sección" })
 		);
-		httpTesting.expectOne("/v1/periods/2026/12/sections/s-home").flush(
+		httpTesting.expectOne("/api/v1/periods/2026/12/sections/s-home").flush(
 			{
 				statusCode: 409,
 				code: "SECTION_NOT_EMPTY",

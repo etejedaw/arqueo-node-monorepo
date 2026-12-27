@@ -44,7 +44,9 @@ describe("SectionsService", () => {
 		let sections: Section[] | undefined;
 		service.list(december).subscribe(value => (sections = value));
 
-		const request = httpTesting.expectOne("/v1/periods/2026/12/sections");
+		const request = httpTesting.expectOne(
+			"/api/v1/periods/2026/12/sections"
+		);
 		expect(request.request.method).toBe("GET");
 		request.flush([home]);
 
@@ -61,7 +63,9 @@ describe("SectionsService", () => {
 			})
 			.subscribe(value => (created = value));
 
-		const request = httpTesting.expectOne("/v1/periods/2026/12/sections");
+		const request = httpTesting.expectOne(
+			"/api/v1/periods/2026/12/sections"
+		);
 		expect(request.request.method).toBe("POST");
 		expect(request.request.body).toEqual({
 			name: "Hogar",
@@ -79,7 +83,7 @@ describe("SectionsService", () => {
 			.subscribe();
 
 		const request = httpTesting.expectOne(
-			"/v1/periods/2026/12/sections/s-home"
+			"/api/v1/periods/2026/12/sections/s-home"
 		);
 		expect(request.request.method).toBe("PATCH");
 		expect(request.request.body).toEqual({ countsInTotal: false });
@@ -95,7 +99,7 @@ describe("SectionsService", () => {
 		});
 
 		const request = httpTesting.expectOne(
-			"/v1/periods/2026/12/sections/s-home"
+			"/api/v1/periods/2026/12/sections/s-home"
 		);
 		expect(request.request.method).toBe("DELETE");
 		request.flush(null, { status: 204, statusText: "No Content" });
@@ -109,7 +113,7 @@ describe("SectionsService", () => {
 		let received: SectionCode[] | undefined;
 		service.codes().subscribe(value => (received = value));
 
-		const request = httpTesting.expectOne("/v1/sections/codes");
+		const request = httpTesting.expectOne("/api/v1/sections/codes");
 		expect(request.request.method).toBe("GET");
 		request.flush(codes);
 

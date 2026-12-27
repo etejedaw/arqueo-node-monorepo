@@ -1,3 +1,3 @@
 export const environment = {
-	apiUrl: "/v1"
+	apiUrl: "/api/v1"
 };

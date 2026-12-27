@@ -74,7 +74,7 @@ describe("RowEditor", () => {
 			]
 		});
 		const httpTesting = TestBed.inject(HttpTestingController);
-		httpTesting.expectOne("/v1/contacts?scope=all").flush(contacts);
+		httpTesting.expectOne("/api/v1/contacts?scope=all").flush(contacts);
 		return httpTesting;
 	}
 
@@ -178,7 +178,7 @@ describe("RowEditor", () => {
 		await user.click(screen.getByRole("button", { name: "Eliminando…" }));
 
 		const request = httpTesting.expectOne(
-			"/v1/periods/2026/12/transactions/t-rent?scope=following"
+			"/api/v1/periods/2026/12/transactions/t-rent?scope=following"
 		);
 		expect(request.request.method).toBe("DELETE");
 		request.flush(null, { status: 204, statusText: "No Content" });
@@ -258,7 +258,7 @@ describe("RowEditor", () => {
 		);
 
 		const request = httpTesting.expectOne(
-			"/v1/periods/2026/12/transactions/t-rent?scope=this"
+			"/api/v1/periods/2026/12/transactions/t-rent?scope=this"
 		);
 		expect(request.request.body).toEqual({
 			contactId: "c-prici",
@@ -299,7 +299,7 @@ describe("RowEditor", () => {
 		);
 
 		const request = httpTesting.expectOne(
-			"/v1/periods/2026/12/transactions/t-rent?scope=this"
+			"/api/v1/periods/2026/12/transactions/t-rent?scope=this"
 		);
 		expect(request.request.body).toEqual({
 			sectionId: "s-work",
@@ -347,7 +347,7 @@ describe("RowEditor", () => {
 		await user.click(screen.getByRole("button", { name: "Agregar" }));
 
 		const request = httpTesting.expectOne(
-			"/v1/periods/2026/12/transactions?scope=this"
+			"/api/v1/periods/2026/12/transactions?scope=this"
 		);
 		expect(request.request.body).toEqual({
 			sectionId: "s-home",
@@ -375,7 +375,7 @@ describe("RowEditor", () => {
 		await user.click(screen.getByRole("button", { name: "Agregar" }));
 
 		const request = httpTesting.expectOne(
-			"/v1/periods/2026/12/transactions?scope=this"
+			"/api/v1/periods/2026/12/transactions?scope=this"
 		);
 		expect(request.request.body).not.toHaveProperty("debtor");
 		request.flush({ ...rowFixture(), propagation: null });
@@ -398,7 +398,7 @@ describe("RowEditor", () => {
 		);
 
 		const request = httpTesting.expectOne(
-			"/v1/periods/2026/12/transactions/t-rent?scope=following"
+			"/api/v1/periods/2026/12/transactions/t-rent?scope=following"
 		);
 		expect(request.request.body).toEqual({ debtor: null });
 		request.flush({ ...rowFixture(), propagation: null });
@@ -417,7 +417,7 @@ describe("RowEditor", () => {
 		);
 
 		const request = httpTesting.expectOne(
-			"/v1/periods/2026/12/transactions/t-rent?scope=this"
+			"/api/v1/periods/2026/12/transactions/t-rent?scope=this"
 		);
 		expect(request.request.body).toEqual({ notes: "Sin interés" });
 		request.flush({ ...rowFixture(), propagation: null });

@@ -31,7 +31,7 @@ import { PRICI_ID, summaryFixture } from "./testing/contact-summary-fixtures";
 })
 class ContactSummaryHost {}
 
-const MONTH_URL = "/v1/periods/2026/12";
+const MONTH_URL = "/api/v1/periods/2026/12";
 const LIST_PATH = "/months/2026/12/contacts";
 const SUMMARY_PATH = `${LIST_PATH}/${PRICI_ID}`;
 

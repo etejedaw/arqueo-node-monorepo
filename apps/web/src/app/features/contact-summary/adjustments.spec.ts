@@ -46,7 +46,7 @@ describe("AdjustmentsService", () => {
 		service.create(december, body).subscribe(received);
 
 		const request = httpTesting.expectOne(
-			"/v1/periods/2026/12/adjustments"
+			"/api/v1/periods/2026/12/adjustments"
 		);
 		expect(request.request.method).toBe("POST");
 		expect(request.request.body).toEqual(body);
@@ -62,7 +62,7 @@ describe("AdjustmentsService", () => {
 			.subscribe(received);
 
 		const request = httpTesting.expectOne(
-			"/v1/periods/2026/12/adjustments/a-credit"
+			"/api/v1/periods/2026/12/adjustments/a-credit"
 		);
 		expect(request.request.method).toBe("PATCH");
 		expect(request.request.body).toEqual({ amount: -5000 });
@@ -79,7 +79,7 @@ describe("AdjustmentsService", () => {
 		service.remove(december, "a-credit").subscribe(received);
 
 		const request = httpTesting.expectOne(
-			"/v1/periods/2026/12/adjustments/a-credit"
+			"/api/v1/periods/2026/12/adjustments/a-credit"
 		);
 		expect(request.request.method).toBe("DELETE");
 		request.flush(null, { status: 204, statusText: "No Content" });
