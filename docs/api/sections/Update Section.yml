@@ -58,7 +58,7 @@ docs: |-
 
   Se pueden editar `name`, `description`, `sortOrder`, `countsInTotal`, `recurringByDefault`, `shareType` y `shareValue`. `code` y `type` no cambian.
 
-  - `defaultContactId` (uuid o `null`, opcional) — contacto activo que recibe el resto (monto menos parte propia) de las filas de la sección. `null` lo quita. Repetir el que ya tenía se acepta aunque esté desactivado. Al crear un mes se copia solo si sigue activo.
+  - `defaultContactId` (uuid o `null`, opcional) — contacto activo que recibe el resto (monto menos parte propia) de las filas de la sección. En una sección de ingreso ni este contacto ni la parte de la sección se aplican a sus filas. `null` lo quita. Repetir el que ya tenía se acepta aunque esté desactivado. Al crear un mes se copia solo si sigue activo.
 
   ## Response 200
   ```json

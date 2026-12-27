@@ -41,13 +41,24 @@ docs: |-
           "transactionId": "<uuid>",
           "sectionId": "<uuid>",
           "sectionName": "Hogar",
+          "sectionType": "expense",
           "description": "Arriendo",
           "amount": 475000,
           "installment": null,
           "items": []
+        },
+        {
+          "transactionId": "<uuid>",
+          "sectionId": "<uuid>",
+          "sectionName": "Trabajo",
+          "sectionType": "income",
+          "description": "Freelance",
+          "amount": -160000,
+          "installment": null,
+          "items": []
         }
       ],
-      "subtotal": 475000
+      "subtotal": 315000
     },
     "owed": {
       "lines": [
@@ -55,6 +66,7 @@ docs: |-
           "transactionId": "<uuid>",
           "sectionId": "<uuid>",
           "sectionName": "Otros",
+          "sectionType": "income",
           "description": "Ripley Prici",
           "amount": 210000,
           "installment": { "number": 3, "total": 8 },
@@ -64,6 +76,7 @@ docs: |-
           "transactionId": "<uuid>",
           "sectionId": "<uuid>",
           "sectionName": "Otros",
+          "sectionType": "income",
           "description": "Deuda Prici",
           "amount": 35000,
           "installment": null,
@@ -80,13 +93,16 @@ docs: |-
       ],
       "subtotal": 90000
     },
-    "total": 810000
+    "total": 650000
   }
   ```
 
-  - `shared` — las filas de secciones de egreso cuyo resto va a este contacto (`splitContactId` de la fila o, si no tiene, `defaultContactId` de su sección). `amount` es el resto: el monto menos la parte propia. Una fila sin resto no sale, e `items` va siempre vacío.
+  - `shared` — las filas cuyo resto va a este contacto. Una fila sin resto no sale, e `items` va siempre vacío.
+    - En una sección de egreso, el contacto es el `splitContactId` de la fila o, si no tiene, el `defaultContactId` de su sección. `amount` es el resto: el monto menos la parte propia.
+    - En una sección de ingreso cuenta solo el `splitContactId` de la fila. `amount` es la parte propia menos el monto, negativo en una entrada positiva: quien anota recibió todo el dinero y le debe su parte. Si la fila tiene a la misma persona en `contactId`, no sale aquí: `owed` ya le cobra solo la parte propia.
   - `owed` — las filas de cualquier sección con este `contactId`. `amount` es la parte propia, y el de cada ítem, su parte propia. Una fila con parte propia 0 no sale.
   - `adjustments` — los ajustes del contacto en el mes, por `sortOrder`.
+  - `sectionType` — `income` o `expense`, el tipo de la sección de la línea.
   - `total` — la suma de los tres subtotales. Incluye las secciones que no cuentan en el total del mes.
   - Las líneas siguen el orden de las secciones y, dentro, el de las filas.
 

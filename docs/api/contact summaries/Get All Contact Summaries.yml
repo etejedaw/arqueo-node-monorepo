@@ -35,7 +35,7 @@ docs: |-
   [
     {
       "contact": { "id": "<uuid>", "name": "Prici", "deletedAt": null },
-      "total": 810000
+      "total": 650000
     }
   ]
   ```

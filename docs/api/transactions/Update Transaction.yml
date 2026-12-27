@@ -64,14 +64,14 @@ docs: |-
   Se pueden editar `sectionId`, `description`, `amount`, `shareType`, `shareValue`, `paid`, `notes` y `sortOrder`, con las mismas reglas que en `Create Transaction`.
 
   - `sectionId` mueve la fila a otra sección del mismo mes.
-  - `shareType` y `shareValue` se validan sobre los valores que quedan: los que ya tenía la fila más los que vienen. Tienen que quedar los dos en `null` o los dos con valor. Mandar `null` en ambos devuelve la fila a la parte de su sección.
+  - `shareType` y `shareValue` se validan sobre los valores que quedan: los que ya tenía la fila más los que vienen. Tienen que quedar los dos en `null` o los dos con valor. Mandar `null` en ambos devuelve la fila a la parte de su sección en una de egreso; en una de ingreso la fila cuenta completa.
   - `paid` pasa `paidAt` a "ahora" cuando cambia de `false` a `true` y lo deja en `null` cuando cambia a `false`. Mandar el mismo valor que ya tiene no cambia `paidAt`.
   - `amount` en una fila que tiene ítems no se edita a mano: es la suma de sus ítems. Mandar el mismo monto que ya tiene no hace nada; uno distinto responde `409 TRANSACTION_AMOUNT_FROM_ITEMS`.
   - `notes: null` borra las notas.
   - `recurring` (boolean) — `true` en una fila sin serie la pone en una serie recurrente nueva (con `scope=following`, la crea también en los meses siguientes); en una fila de una serie cerrada, la pasa a una serie recurrente nueva; en una de una serie recurrente abierta no hace nada. `false` en una fila de una serie, de cualquier tipo, cierra la serie y borra sus filas de los meses siguientes, cualquiera sea el `scope`; la fila queda en la serie. En una fila sin serie no hace nada.
   - `installment` (`{ number, total }`, mismas reglas que en `Create Transaction`) — convierte una fila sin serie en cuota (con `scope=following`, la crea también en los meses siguientes, numerada por la distancia en meses y hasta el total). Las cuotas no se editan una vez puestas.
   - `contactId` (uuid o `null`, opcional) — contacto activo que paga o debe la fila.
-  - `splitContactId` (uuid o `null`, opcional) — contacto activo que recibe el resto de la fila en vez del contacto por defecto de su sección. En una sección de ingreso se acepta, sin efecto.
+  - `splitContactId` (uuid o `null`, opcional) — contacto activo que recibe el resto de la fila en vez del contacto por defecto de su sección. En una sección de ingreso es la persona a la que le corresponde ese resto: se le resta en su resumen, y el contacto por defecto de la sección no tiene efecto.
   - `debtor` (`{ contactId, amount, sectionId }` o `null`, opcional) — solo en una cuota: el contacto que devuelve parte de ella. `amount` es un entero mayor que 0 y `sectionId` una sección de ingreso del mismo mes. Crea en esa sección una fila gemela ("Ripley Prici") con el mismo número de cuota, en su propia serie, y con `scope=following` también en los meses siguientes.
   - En `contactId`, `splitContactId` y `debtor`, `null` lo quita, y repetir el contacto que ya tenía se acepta aunque esté desactivado.
   - `debtor` cambia el contacto, el monto y la sección de la fila gemela según el `scope`, y la crea si falta. `null` la borra: con `scope=this` solo la de este mes, y con `scope=following` desde este mes en adelante.

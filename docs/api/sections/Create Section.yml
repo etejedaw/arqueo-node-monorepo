@@ -69,9 +69,9 @@ docs: |-
   - `sortOrder` (int de 0 a 2147483647, opcional). Si no viene, la sección va al final del mes: el `sortOrder` más alto de sus secciones más 1, o 0 si el mes no tiene ninguna, sin pasar de 2147483647.
   - `countsInTotal` (boolean, opcional, por defecto `true`).
   - `recurringByDefault` (boolean, opcional, por defecto `false`): los movimientos nuevos de la sección nacen como recurrentes.
-  - `shareType` (`percent` | `fixed`, opcional, por defecto `percent`).
+  - `shareType` (`percent` | `fixed`, opcional, por defecto `percent`). En una sección de ingreso la parte se guarda, pero no se aplica a sus filas.
   - `shareValue` (number, opcional, por defecto 100; con `percent` va de 0 a 100).
-  - `defaultContactId` (uuid o `null`, opcional) — contacto activo que recibe el resto (monto menos parte propia) de las filas de la sección. Al crear un mes se copia solo si sigue activo.
+  - `defaultContactId` (uuid o `null`, opcional) — contacto activo que recibe el resto (monto menos parte propia) de las filas de la sección. En una sección de ingreso se guarda, sin efecto. Al crear un mes se copia solo si sigue activo.
   - `code` (slug `^[a-z0-9]+(-[a-z0-9]+)*$`, opcional).
   - `connect` (boolean, opcional).
 

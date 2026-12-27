@@ -77,7 +77,7 @@ docs: |-
   - `sectionId` (uuid, obligatorio) — sección de ese mes. En la colección es `{{SECTION_ID}}`, que setea `Create Section`.
   - `description` (string, obligatorio) — con trim, no vacío, con al menos una letra o número, máximo 200 caracteres.
   - `amount` (int con signo, obligatorio) — entre `-Number.MAX_SAFE_INTEGER` y `Number.MAX_SAFE_INTEGER`.
-  - `shareType` (`percent` | `fixed` | `null`, opcional) — `null` usa la parte de la sección.
+  - `shareType` (`percent` | `fixed` | `null`, opcional) — `null` usa la parte de la sección en una de egreso; en una de ingreso la fila cuenta completa.
   - `shareValue` (int de 0 a `Number.MAX_SAFE_INTEGER` | `null`, opcional) — `null` junto con `shareType`; con `percent` va de 0 a 100.
   - `paid` (boolean, opcional, por defecto `false`) — con `true` el servidor guarda en `paidAt` el momento de la creación.
   - `notes` (string | `null`, opcional) — con trim, máximo 2000 caracteres.
@@ -87,7 +87,7 @@ docs: |-
   - `paidAt`, `seriesId` e `installmentNumber` no se reciben: los pone el servidor. La serie la crea siempre el servidor.
 
   - `contactId` (uuid o `null`, opcional) — contacto activo que paga o debe la fila.
-  - `splitContactId` (uuid o `null`, opcional) — contacto activo que recibe el resto de la fila en vez del contacto por defecto de su sección. En una sección de ingreso se acepta, sin efecto.
+  - `splitContactId` (uuid o `null`, opcional) — contacto activo que recibe el resto de la fila en vez del contacto por defecto de su sección. En una sección de ingreso es la persona a la que le corresponde ese resto: se le resta en su resumen, y el contacto por defecto de la sección no tiene efecto.
   - `debtor` (`{ contactId, amount, sectionId }` o `null`, opcional) — solo en una cuota: el contacto que devuelve parte de ella. `amount` es un entero mayor que 0 y `sectionId` una sección de ingreso del mismo mes. Crea en esa sección una fila gemela ("Ripley Prici") con el mismo número de cuota, en su propia serie, y con `scope=following` también en los meses siguientes.
 
   ## Response 201
