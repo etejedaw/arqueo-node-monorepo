@@ -38,6 +38,9 @@ class DatabaseConfig {
 	@IsString()
 	@IsNotEmpty()
 	DB_DATABASE = "arqueo";
+
+	@Expose()
+	NODE_ENV?: string;
 }
 
 export default registerAs("database", (): TypeOrmModuleOptions => {
@@ -64,6 +67,6 @@ export default registerAs("database", (): TypeOrmModuleOptions => {
 		parseInt8: true,
 		synchronize: false,
 		migrationsRun: true,
-		logging: ["schema"]
+		logging: databaseConfig.NODE_ENV === "test" ? false : ["schema"]
 	};
 });

@@ -80,6 +80,18 @@ describe("databaseConfig", () => {
 		expect(databaseConfig().logging).toEqual(["schema"]);
 	});
 
+	it("logs the migrations in prod too", () => {
+		process.env.NODE_ENV = "prod";
+
+		expect(databaseConfig().logging).toEqual(["schema"]);
+	});
+
+	it("does not log in test, where every e2e file starts the app and would repeat that no migration is pending", () => {
+		process.env.NODE_ENV = "test";
+
+		expect(databaseConfig().logging).toBe(false);
+	});
+
 	it("registers the migrations in order", () => {
 		expect(databaseConfig().migrations).toEqual([
 			CreateUsersTable1789444724360,
