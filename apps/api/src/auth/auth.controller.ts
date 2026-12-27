@@ -5,18 +5,28 @@ import {
 	HttpStatus,
 	Post,
 	Req,
-	Res
+	Res,
+	UseGuards
 } from "@nestjs/common";
+import { SkipThrottle } from "@nestjs/throttler";
 import type { CookieOptions, Request, Response } from "express";
 
 import { Serialize } from "../common/decorators/serialize.decorator";
+import { RouteThrottlerGuard } from "../common/throttling/route-throttler.guard";
+import {
+	LOGIN_THROTTLER,
+	PASSWORD_CHANGE_THROTTLER,
+	REFRESH_THROTTLER
+} from "../common/throttling/throttling.constants";
 import { AuthService } from "./auth.service";
 import { LoginUserDto } from "./dto/login-user.dto";
 import { AuthTokens } from "./interfaces/auth-tokens.interface";
 import { LoginResponse } from "./responses/login.response";
 import { InvalidRefreshTokenError } from "./sessions/sessions.errors";
-
-const REFRESH_TOKEN_COOKIE = "refresh_token";
+import {
+	readRefreshTokenCookie,
+	REFRESH_TOKEN_COOKIE
+} from "./utils/refresh-token-cookie";
 
 const REFRESH_TOKEN_COOKIE_OPTIONS: CookieOptions = {
 	httpOnly: true,
@@ -29,6 +39,11 @@ const REFRESH_TOKEN_COOKIE_OPTIONS: CookieOptions = {
 export class AuthController {
 	constructor(private readonly authService: AuthService) {}
 
+	@UseGuards(RouteThrottlerGuard)
+	@SkipThrottle({
+		[REFRESH_THROTTLER]: true,
+		[PASSWORD_CHANGE_THROTTLER]: true
+	})
 	@Serialize(LoginResponse)
 	@HttpCode(HttpStatus.OK)
 	@Post("login")
@@ -40,6 +55,11 @@ export class AuthController {
 		return this.sendTokens(response, tokens);
 	}
 
+	@UseGuards(RouteThrottlerGuard)
+	@SkipThrottle({
+		[LOGIN_THROTTLER]: true,
+		[PASSWORD_CHANGE_THROTTLER]: true
+	})
 	@Serialize(LoginResponse)
 	@HttpCode(HttpStatus.OK)
 	@Post("refresh")
@@ -49,7 +69,7 @@ export class AuthController {
 	): Promise<LoginResponse> {
 		try {
 			const tokens = await this.authService.refresh(
-				this.readRefreshToken(request)
+				readRefreshTokenCookie(request)
 			);
 			return this.sendTokens(response, tokens);
 		} catch (error) {
@@ -65,7 +85,7 @@ export class AuthController {
 		@Req() request: Request,
 		@Res({ passthrough: true }) response: Response
 	): Promise<void> {
-		await this.authService.logout(this.readRefreshToken(request));
+		await this.authService.logout(readRefreshTokenCookie(request));
 		this.clearRefreshToken(response);
 	}
 
@@ -82,14 +102,5 @@ export class AuthController {
 			REFRESH_TOKEN_COOKIE,
 			REFRESH_TOKEN_COOKIE_OPTIONS
 		);
-	}
-
-	private readRefreshToken(request: Request): string | undefined {
-		const cookies = request.cookies as Record<string, unknown> | undefined;
-		const refreshToken = cookies?.[REFRESH_TOKEN_COOKIE];
-
-		return typeof refreshToken === "string" && refreshToken !== ""
-			? refreshToken
-			: undefined;
 	}
 }

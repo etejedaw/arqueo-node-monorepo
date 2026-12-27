@@ -14,12 +14,15 @@ import {
 } from "@nestjs/core";
 import { ScheduleModule } from "@nestjs/schedule";
 import { ServeStaticModule } from "@nestjs/serve-static";
-import { ThrottlerGuard, ThrottlerModule } from "@nestjs/throttler";
+import { ThrottlerModule } from "@nestjs/throttler";
 import { TypeOrmModule } from "@nestjs/typeorm";
 
 import { AdjustmentsModule } from "./adjustments/adjustments.module";
 import { AdminModule } from "./admin/admin.module";
 import { AuthModule } from "./auth/auth.module";
+import { SessionsModule } from "./auth/sessions/sessions.module";
+import { SessionsService } from "./auth/sessions/sessions.service";
+import { readRefreshTokenCookie } from "./auth/utils/refresh-token-cookie";
 import appConfig from "./common/config/app.config";
 import authConfig from "./common/config/auth.config";
 import corsConfig from "./common/config/cors.config";
@@ -28,6 +31,8 @@ import webConfig from "./common/config/web.config";
 import { AllExceptionsFilter } from "./common/filters/all-exceptions.filter";
 import { JsonContentTypeMiddleware } from "./common/middleware/json-content-type.middleware";
 import { RequestValidationPipe } from "./common/pipes/request-validation.pipe";
+import { GlobalThrottlerGuard } from "./common/throttling/global-throttler.guard";
+import { createThrottlerOptions } from "./common/throttling/throttler-options";
 import { ContactSummariesModule } from "./contact-summaries/contact-summaries.module";
 import { ContactsModule } from "./contacts/contacts.module";
 import { MonthsModule } from "./months/months.module";
@@ -42,7 +47,17 @@ import { UsersModule } from "./users/users.module";
 			load: [appConfig, authConfig, corsConfig, databaseConfig, webConfig]
 		}),
 		ScheduleModule.forRoot(),
-		ThrottlerModule.forRoot([{ ttl: 60_000, limit: 100 }]),
+		ThrottlerModule.forRootAsync({
+			imports: [SessionsModule],
+			inject: [SessionsService],
+			useFactory: (sessionsService: SessionsService) =>
+				createThrottlerOptions(async request => {
+					const refreshToken = readRefreshTokenCookie(request);
+					return refreshToken
+						? await sessionsService.findOwnerId(refreshToken)
+						: null;
+				})
+		}),
 		TypeOrmModule.forRootAsync(databaseConfig.asProvider()),
 		ServeStaticModule.forRootAsync(webConfig.asProvider()),
 		UsersModule,
@@ -59,7 +74,7 @@ import { UsersModule } from "./users/users.module";
 	controllers: [],
 	providers: [
 		{ provide: APP_FILTER, useClass: AllExceptionsFilter },
-		{ provide: APP_GUARD, useClass: ThrottlerGuard },
+		{ provide: APP_GUARD, useClass: GlobalThrottlerGuard },
 		{ provide: APP_PIPE, useClass: RequestValidationPipe },
 		{
 			provide: APP_INTERCEPTOR,
