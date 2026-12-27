@@ -1,0 +1,57 @@
+import { type Transaction } from "../../../../core/models";
+import { formatMoney } from "../../../../shared/utils/money";
+import { incomeRestLabel } from "../../contact-label";
+import { type RowDetailData, type RowFact } from "./row-detail.model";
+
+const UNNAMED_CONTACT = "Un contacto";
+
+function repetitionOf({ installment, series }: Transaction): string {
+	if (installment) {
+		return `Cuota ${installment.number} de ${installment.total}`;
+	}
+	return series?.kind === "recurring" && !series.endedAt
+		? "Cada mes"
+		: "Una vez";
+}
+
+export function rowFacts({
+	row,
+	section,
+	paid,
+	contactNames
+}: RowDetailData): RowFact[] {
+	const isExpense = section.type === "expense";
+	const facts: RowFact[] = [];
+	if (isExpense) {
+		facts.push({ label: "Estado", value: paid ? "Pagado" : "Por pagar" });
+	}
+	facts.push({ label: "Repetición", value: repetitionOf(row) });
+	const rest = row.amount - row.myShare;
+	if (rest !== 0) {
+		const restContactId =
+			row.splitContactId ?? (isExpense ? section.defaultContactId : null);
+		facts.push(
+			{ label: "Mi parte", value: formatMoney(row.myShare) },
+			{
+				label: "El resto",
+				value: restContactId
+					? incomeRestLabel(contactNames, restContactId, rest)
+					: formatMoney(rest)
+			}
+		);
+	}
+	if (row.contactId) {
+		facts.push({
+			label: isExpense ? "Quién me debe mi parte" : "Quién me lo debe",
+			value: contactNames.get(row.contactId) ?? UNNAMED_CONTACT
+		});
+	}
+	if (row.debtor) {
+		const name = contactNames.get(row.debtor.contactId) ?? UNNAMED_CONTACT;
+		facts.push({
+			label: "Me devuelven",
+			value: `${name}, ${formatMoney(row.debtor.amount)} de esta cuota`
+		});
+	}
+	return facts;
+}

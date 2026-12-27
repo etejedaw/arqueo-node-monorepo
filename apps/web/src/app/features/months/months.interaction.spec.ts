@@ -14,7 +14,7 @@ import {
 import { TestBed } from "@angular/core/testing";
 import { Router, RouterOutlet } from "@angular/router";
 import { render, screen, waitFor, within } from "@testing-library/angular";
-import userEvent from "@testing-library/user-event";
+import userEvent, { type UserEvent } from "@testing-library/user-event";
 
 import { provideAppLocale } from "../../core/locale/app-locale";
 import {
@@ -568,6 +568,18 @@ describe("Months interaction", () => {
 		return within(screen.getByRole("dialog", { name }));
 	}
 
+	async function openEditor(user: UserEvent, rowName: RegExp) {
+		await user.click(screen.getByRole("button", { name: rowName }));
+		await user.click(
+			within(await screen.findByRole("dialog")).getByRole("button", {
+				name: "Editar"
+			})
+		);
+		return within(
+			await screen.findByRole("dialog", { name: "Editar asiento" })
+		);
+	}
+
 	beforeEach(() => {
 		vi.useFakeTimers({ toFake: ["Date"] });
 		vi.setSystemTime(new Date(2026, 11, 8, 10, 0));
@@ -747,8 +759,8 @@ describe("Months interaction", () => {
 		);
 		const editor = dialog("Nuevo asiento");
 		expect(
-			editor.getByRole("radio", { name: "Personales" })
-		).toHaveAttribute("aria-checked", "true");
+			editor.getByText("En la sección “Personales”")
+		).toBeInTheDocument();
 		expect(editor.getByRole("radio", { name: "Una vez" })).toHaveAttribute(
 			"aria-checked",
 			"true"
@@ -760,17 +772,12 @@ describe("Months interaction", () => {
 
 		await user.type(editor.getByLabelText("Monto"), "15.000");
 		await user.type(editor.getByLabelText("Descripción"), "Peluquería");
-		await user.click(editor.getByRole("radio", { name: "Hogar" }));
-		expect(
-			editor.getByRole("radio", { name: "Repetir cada mes" })
-		).toHaveAttribute("aria-checked", "true");
-		await user.click(editor.getByRole("radio", { name: "Personales" }));
 		await user.click(editor.getByRole("button", { name: "Agregar" }));
 
 		await untilVisible(() =>
 			expect(
 				card("Personales").getByRole("button", {
-					name: /^Editar Peluquería, \$15\.000(,|$)/
+					name: /^Ver Peluquería, \$15\.000(,|$)/
 				})
 			).toBeInTheDocument()
 		);
@@ -792,12 +799,7 @@ describe("Months interaction", () => {
 		const user = userEvent.setup();
 		await renderDecember();
 
-		await user.click(
-			screen.getByRole("button", {
-				name: /^Editar Arriendo, \$650\.000(,|$)/
-			})
-		);
-		const editor = dialog("Editar asiento");
+		const editor = await openEditor(user, /^Ver Arriendo, \$650\.000(,|$)/);
 		expect(
 			editor.getByText(/Este asiento se repite cada mes/)
 		).toBeInTheDocument();
@@ -814,7 +816,7 @@ describe("Months interaction", () => {
 		await untilVisible(() =>
 			expect(
 				screen.getByRole("button", {
-					name: /^Editar Arriendo, \$700\.000(,|$)/
+					name: /^Ver Arriendo, \$700\.000(,|$)/
 				})
 			).toBeInTheDocument()
 		);
@@ -852,10 +854,7 @@ describe("Months interaction", () => {
 			expect(card("Hogar").getByText("Resto a Prici")).toBeInTheDocument()
 		);
 
-		await user.click(
-			screen.getByRole("button", { name: /^Editar Internet/ })
-		);
-		const rowEditor = dialog("Editar asiento");
+		const rowEditor = await openEditor(user, /^Ver Internet/);
 		await untilVisible(() =>
 			expect(
 				rowEditor.getByRole("radio", { name: "Prici, como la sección" })
@@ -884,12 +883,10 @@ describe("Months interaction", () => {
 		const user = userEvent.setup();
 		await renderDecember();
 
-		await user.click(
-			screen.getByRole("button", {
-				name: /^Editar Supermercado, \$98\.050(,|$)/
-			})
+		const editor = await openEditor(
+			user,
+			/^Ver Supermercado, \$98\.050(,|$)/
 		);
-		const editor = dialog("Editar asiento");
 		await user.click(editor.getByRole("button", { name: "Agregar ítem" }));
 		await user.type(editor.getByLabelText("Descripción del ítem"), "Jumbo");
 		await user.type(editor.getByLabelText("Monto del ítem"), "45990");
@@ -914,8 +911,8 @@ describe("Months interaction", () => {
 				shareValue: null
 			}
 		]);
-		expect(editor.getByLabelText("Monto")).toHaveAttribute("readonly");
-		expect(editor.getByLabelText("Monto")).toHaveValue("$45.990");
+		expect(editor.queryByLabelText("Monto")).not.toBeInTheDocument();
+		expect(editor.getByLabelText("Total")).toHaveTextContent("$45.990");
 		expect(editor.getByText("Es la suma de su ítem.")).toBeInTheDocument();
 		expect(editor.getByText("28 nov")).toBeInTheDocument();
 
@@ -923,7 +920,7 @@ describe("Months interaction", () => {
 		await untilVisible(() =>
 			expect(
 				screen.getByRole("button", {
-					name: /^Editar Supermercado, \$45\.990(,|$)/
+					name: /^Ver Supermercado, \$45\.990(,|$)/
 				})
 			).toBeInTheDocument()
 		);

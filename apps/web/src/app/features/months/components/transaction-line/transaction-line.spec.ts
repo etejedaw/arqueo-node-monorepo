@@ -34,12 +34,12 @@ describe("TransactionLine", () => {
 		return { paidChange, opened };
 	}
 
-	it("shows the description and the amount, and names its editor button", async () => {
+	it("shows the description and the amount, and names its detail button", async () => {
 		const user = userEvent.setup();
 		const { opened } = await renderLine(rowFixture());
 
 		const button = screen.getByRole("button", {
-			name: /^Editar Arriendo, \$650\.000(,|$)/
+			name: /^Ver Arriendo, \$650\.000(,|$)/
 		});
 		expect(button).toHaveTextContent("$650.000");
 		await user.click(button);
@@ -58,12 +58,12 @@ describe("TransactionLine", () => {
 		expect(screen.getByText("mía $325.000")).toBeInTheDocument();
 		expect(
 			screen.getByRole("button", {
-				name: "Editar Arriendo, $650.000, mía $325.000, cada mes"
+				name: "Ver Arriendo, $650.000, mía $325.000, cada mes"
 			})
 		).toBeInTheDocument();
 	});
 
-	it("labels installments, open series, items and notes", async () => {
+	it("tags installments and items, and marks notes with an icon", async () => {
 		await renderLine(
 			rowFixture({
 				series: { id: "x", kind: "installment", endedAt: null },
@@ -94,17 +94,38 @@ describe("TransactionLine", () => {
 
 		expect(screen.getByText("Cuota 3 de 8")).toBeInTheDocument();
 		expect(screen.getByText("2 ítems")).toBeInTheDocument();
-		expect(screen.getByText("Nota")).toBeInTheDocument();
-		expect(screen.queryByText("Cada mes")).not.toBeInTheDocument();
+		expect(screen.getByTitle("Nota")).toBeInTheDocument();
+		expect(screen.queryByTitle("Cada mes")).not.toBeInTheDocument();
 	});
 
-	it("labels an open recurring series but not one that already ended", async () => {
+	it("marks an open recurring series and a note with icons and says both", async () => {
 		await renderLine(
 			rowFixture({
-				series: { id: "x", kind: "recurring", endedAt: null }
+				series: { id: "x", kind: "recurring", endedAt: null },
+				notes: "Llega con el sueldo"
 			})
 		);
-		expect(screen.getByText("Cada mes")).toBeInTheDocument();
+
+		expect(screen.getByTitle("Cada mes")).toBeInTheDocument();
+		expect(
+			screen.getByRole("button", {
+				name: "Ver Arriendo, $650.000, cada mes, nota"
+			})
+		).toBeInTheDocument();
+	});
+
+	it("does not mark a recurring series that already ended", async () => {
+		await renderLine(
+			rowFixture({
+				series: {
+					id: "x",
+					kind: "recurring",
+					endedAt: "2026-12-01T00:00:00.000Z"
+				}
+			})
+		);
+
+		expect(screen.queryByTitle("Cada mes")).not.toBeInTheDocument();
 	});
 
 	it("labels its contact, who gets its rest and who pays back the installment", async () => {
@@ -131,7 +152,7 @@ describe("TransactionLine", () => {
 		expect(screen.getByText("Resto a Juan")).toBeInTheDocument();
 		expect(
 			screen.getByRole("button", {
-				name: "Editar Ripley, $650.000, contacto Prici, resto a Juan, Prici devuelve $210.000"
+				name: "Ver Ripley, $650.000, contacto Prici, resto a Juan, Prici devuelve $210.000"
 			})
 		).toBeInTheDocument();
 	});
@@ -168,7 +189,7 @@ describe("TransactionLine", () => {
 
 		expect(screen.queryByRole("checkbox")).not.toBeInTheDocument();
 		expect(
-			screen.getByRole("button", { name: /^Editar Sueldo/ })
+			screen.getByRole("button", { name: /^Ver Sueldo/ })
 		).toBeInTheDocument();
 	});
 
@@ -202,7 +223,7 @@ describe("TransactionLine", () => {
 		expect(screen.getByText("$160.000 para Ana")).toBeInTheDocument();
 		expect(
 			screen.getByRole("button", {
-				name: "Editar Freelance, $400.000, mía $240.000, $160.000 para Ana"
+				name: "Ver Freelance, $400.000, mía $240.000, $160.000 para Ana"
 			})
 		).toBeInTheDocument();
 	});

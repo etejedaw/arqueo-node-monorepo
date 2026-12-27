@@ -12,9 +12,12 @@ import { formatMoney } from "../../../../shared/utils/money";
 import { MoneyPipe } from "../../../../shared/utils/money-pipe";
 import { incomeRestLabel, restLabel } from "../../contact-label";
 import { type ContactNames } from "../../month-view.model";
-import { type LineChip } from "./transaction-line.model";
+import { type LineChip, type LineMark } from "./transaction-line.model";
 
-function spoken({ label, spokenLabel }: LineChip): string {
+function spoken({
+	label,
+	spokenLabel
+}: Pick<LineChip, "label" | "spokenLabel">): string {
 	return spokenLabel ?? label.charAt(0).toLowerCase() + label.slice(1);
 }
 
@@ -39,25 +42,31 @@ function spoken({ label, spokenLabel }: LineChip): string {
 				(click)="opened.emit()"
 			>
 				<span
-					class="flex min-w-0 flex-1 flex-col gap-0.5 lg:flex-row lg:items-baseline lg:gap-1.5"
+					class="flex min-w-0 flex-1 flex-col gap-1 lg:flex-row lg:flex-wrap lg:items-center lg:gap-x-2"
 				>
-					<span
-						class="truncate text-row leading-snug"
-						[class.text-fg]="!paid()"
-						[class.text-fg-muted]="paid()"
-						>{{ row().description }}</span
-					>
-					@if (chips().length > 0) {
+					<span class="flex max-w-full min-w-0 items-center gap-1.5">
 						<span
-							class="flex min-w-0 flex-wrap gap-x-1 text-compact leading-snug text-fg-muted"
+							class="truncate text-row leading-snug"
+							[class.text-fg]="!paid()"
+							[class.text-fg-muted]="paid()"
+							>{{ row().description }}</span
 						>
+						@for (mark of marks(); track mark.key) {
+							<span
+								aria-hidden="true"
+								class="material-icons flex-none !text-base text-fg-muted"
+								[title]="mark.label"
+								>{{ mark.icon }}</span
+							>
+						}
+					</span>
+					@if (chips().length > 0) {
+						<span class="flex min-w-0 flex-wrap gap-1">
 							@for (chip of chips(); track chip.key) {
 								<span
-									aria-hidden="true"
-									[class]="$first ? 'hidden lg:inline' : ''"
-									>·</span
+									class="max-w-full truncate rounded-full bg-tint px-2 py-0.5 text-caption font-medium text-fg-secondary"
+									>{{ chip.label }}</span
 								>
-								<span class="truncate">{{ chip.label }}</span>
 							}
 						</span>
 					}
@@ -129,12 +138,24 @@ export class TransactionLine {
 
 	protected readonly openLabel = computed(() => {
 		const row = this.row();
-		const parts = [`Editar ${row.description}`, formatMoney(row.amount)];
+		const parts = [`Ver ${row.description}`, formatMoney(row.amount)];
 		if (this.isShared()) {
 			parts.push(`mía ${formatMoney(row.myShare)}`);
 		}
-		parts.push(...this.chips().map(spoken));
+		parts.push(...[...this.marks(), ...this.chips()].map(spoken));
 		return parts.join(", ");
+	});
+
+	protected readonly marks = computed(() => {
+		const { series, notes } = this.row();
+		const marks: LineMark[] = [];
+		if (series?.kind === "recurring" && !series.endedAt) {
+			marks.push({ key: "recurring", icon: "repeat", label: "Cada mes" });
+		}
+		if (notes) {
+			marks.push({ key: "notes", icon: "sticky_note_2", label: "Nota" });
+		}
+		return marks;
 	});
 
 	protected readonly chips = computed(() => {
@@ -145,8 +166,6 @@ export class TransactionLine {
 				key: "installment",
 				label: `Cuota ${row.installment.number} de ${row.installment.total}`
 			});
-		} else if (row.series?.kind === "recurring" && !row.series.endedAt) {
-			chips.push({ key: "recurring", label: "Cada mes" });
 		}
 		chips.push(...this.contactChips());
 		if (row.items.length > 0) {
@@ -156,12 +175,6 @@ export class TransactionLine {
 					row.items.length === 1
 						? "1 ítem"
 						: `${row.items.length} ítems`
-			});
-		}
-		if (row.notes) {
-			chips.push({
-				key: "notes",
-				label: "Nota"
 			});
 		}
 		return chips;

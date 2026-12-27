@@ -240,7 +240,7 @@ describe("SectionCard", () => {
 		expect(article.queryByRole("checkbox")).not.toBeInTheDocument();
 		expect(article.queryByText(/pagados/)).not.toBeInTheDocument();
 		expect(
-			article.getByRole("button", { name: /^Editar Internet/ })
+			article.getByRole("button", { name: /^Ver Internet/ })
 		).toBeInTheDocument();
 	});
 
@@ -293,7 +293,7 @@ describe("SectionCard", () => {
 
 		await user.click(
 			article.getByRole("button", {
-				name: /^Editar Internet, \$24\.990(,|$)/
+				name: /^Ver Internet, \$24\.990(,|$)/
 			})
 		);
 		await user.click(

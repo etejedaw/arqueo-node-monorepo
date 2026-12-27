@@ -44,6 +44,11 @@ import { MissingMonth } from "../components/missing-month/missing-month";
 import { MonthHero } from "../components/month-hero/month-hero";
 import { MonthSkeleton } from "../components/month-skeleton/month-skeleton";
 import { MonthStrip } from "../components/month-strip/month-strip";
+import { RowDetail } from "../components/row-detail/row-detail";
+import {
+	type RowDetailData,
+	type RowDetailResult
+} from "../components/row-detail/row-detail.model";
 import { RowEditor } from "../components/row-editor/row-editor";
 import {
 	type RowEditorData,
@@ -158,7 +163,29 @@ export class MonthPage {
 	}
 
 	protected openRow(row: Transaction) {
-		this.openRowEditor(row, row.sectionId);
+		const view = this.data.view();
+		const card = [
+			...(view?.income.cards ?? []),
+			...(view?.expense.cards ?? [])
+		].find(({ section }) => section.id === row.sectionId);
+		if (!card) {
+			return;
+		}
+		this.dialogs
+			.open<RowDetailData, RowDetailResult>(RowDetail, {
+				data: {
+					month: this.month(),
+					section: card.section,
+					row,
+					paid: this.paid.isPaid(row),
+					contactNames: card.contactNames
+				}
+			})
+			.afterClosed.subscribe(result => {
+				if (result?.edit) {
+					this.openRowEditor(row, row.sectionId);
+				}
+			});
 	}
 
 	protected openNewSection(type: SectionType = "expense") {

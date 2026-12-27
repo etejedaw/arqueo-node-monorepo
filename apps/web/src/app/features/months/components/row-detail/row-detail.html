@@ -1,0 +1,82 @@
+<ui-dialog
+	[heading]="row.description"
+	[eyebrow]="monthLabel"
+	[subheading]="'En la sección “' + section.name + '”'"
+	(closed)="dismiss()"
+>
+	<div class="grid gap-[18px]">
+		<p
+			class="m-0 font-display text-[2.5rem] leading-tight font-semibold tracking-[-0.03em] text-fg tabular-nums max-sm:text-4xl"
+		>
+			{{ row.amount | money }}
+		</p>
+
+		<dl class="m-0 grid">
+			@for (fact of facts; track fact.label) {
+			<div
+				class="flex min-h-[44px] items-center justify-between gap-4 border-t border-line py-2"
+			>
+				<dt class="text-compact text-fg-muted">{{ fact.label }}</dt>
+				<dd class="m-0 text-right text-fg tabular-nums">
+					{{ fact.value }}
+				</dd>
+			</div>
+			}
+		</dl>
+
+		@if (row.items.length > 0) {
+		<section aria-labelledby="row-detail-items">
+			<h3
+				id="row-detail-items"
+				class="m-0 mb-2 font-sans text-compact font-medium tracking-normal text-fg-secondary"
+			>
+				Ítems
+			</h3>
+			<ul class="m-0 grid list-none p-0 text-compact">
+				@for (item of row.items; track item.id) {
+				<li
+					class="grid min-h-[44px] grid-cols-[52px_minmax(0,1fr)_auto] items-center gap-2 border-t border-line py-1.5"
+				>
+					<time
+						class="text-caption text-fg-muted"
+						[attr.datetime]="item.date"
+						>{{ item.date | itemDate }}</time
+					>
+					<span class="break-words">{{ item.description }}</span>
+					<span class="text-right leading-tight tabular-nums">
+						{{ item.amount | money }} @if (item.myShare !==
+						item.amount) {
+						<span class="block text-caption text-brand"
+							>mía {{ item.myShare | money }}</span
+						>
+						}
+					</span>
+				</li>
+				}
+			</ul>
+		</section>
+		} @if (row.notes) {
+		<section aria-labelledby="row-detail-notes">
+			<h3
+				id="row-detail-notes"
+				class="m-0 mb-1.5 font-sans text-compact font-medium tracking-normal text-fg-secondary"
+			>
+				Notas
+			</h3>
+			<p class="m-0 break-words whitespace-pre-line text-fg">
+				{{ row.notes }}
+			</p>
+		</section>
+		}
+	</div>
+
+	<ng-container dialogFooter>
+		<button uiButton variant="ghost" type="button" (click)="dismiss()">
+			Cerrar
+		</button>
+		<button uiButton type="button" (click)="edit()">
+			<span aria-hidden="true" class="material-icons text-lg">edit</span>
+			Editar
+		</button>
+	</ng-container>
+</ui-dialog>
