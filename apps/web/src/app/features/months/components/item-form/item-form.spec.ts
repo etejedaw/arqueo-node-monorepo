@@ -98,6 +98,39 @@ describe("ItemForm", () => {
 		});
 	});
 
+	it("subtracts an item without typing the minus sign", async () => {
+		const user = userEvent.setup();
+		const { saved } = await renderForm();
+
+		await user.type(
+			screen.getByLabelText("Descripción del ítem"),
+			"Transferencia"
+		);
+		await user.click(screen.getByRole("radio", { name: "Descuenta" }));
+		await user.type(screen.getByLabelText("Monto del ítem"), "62.000");
+		await user.click(screen.getByRole("button", { name: "Agregar ítem" }));
+
+		expect(saved).toHaveBeenCalledExactlyOnceWith(
+			expect.objectContaining({ amount: -62000 })
+		);
+	});
+
+	it("opens a discount without its sign and turns it into an addition", async () => {
+		const user = userEvent.setup();
+		const { saved } = await renderForm({ ...jumbo, amount: -30000 });
+
+		expect(
+			screen.getByRole("radio", { name: "Descuenta" })
+		).toHaveAttribute("aria-checked", "true");
+		expect(screen.getByLabelText("Monto del ítem")).toHaveValue("30.000");
+		await user.click(screen.getByRole("radio", { name: "Suma" }));
+		await user.click(screen.getByRole("button", { name: "Guardar ítem" }));
+
+		expect(saved).toHaveBeenCalledExactlyOnceWith(
+			expect.objectContaining({ amount: 30000 })
+		);
+	});
+
 	it("edits an item and asks before removing it, with the focus on the confirmation", async () => {
 		const user = userEvent.setup();
 		const { removed, cancelled } = await renderForm(jumbo);

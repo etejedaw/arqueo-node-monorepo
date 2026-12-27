@@ -25,6 +25,14 @@
 		}
 	</div>
 
+	<ui-segmented-control
+		block
+		label="Efecto en el monto del asiento"
+		[options]="effectOptions"
+		[value]="model().effect"
+		(valueChange)="chooseEffect($event)"
+	/>
+
 	<div class="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
 		<div>
 			<label uiFieldLabel [for]="id + '-amount'">Monto del ítem</label>
@@ -39,19 +47,12 @@
 				class="tabular-nums"
 				[formField]="itemForm.amount"
 				[attr.aria-invalid]="shownError(itemForm.amount()) ? true : null"
-				[attr.aria-describedby]="shownError(itemForm.amount()) ? id + '-amount-error' : id + '-amount-hint'"
+				[attr.aria-describedby]="shownError(itemForm.amount()) ? id + '-amount-error' : null"
 			/>
 			@if (shownError(itemForm.amount()); as message) {
 			<ui-field-error [id]="id + '-amount-error'"
 				>{{ message }}</ui-field-error
 			>
-			} @else {
-			<p
-				[id]="id + '-amount-hint'"
-				class="m-0 mt-1.5 text-xs text-fg-muted"
-			>
-				Con signo menos si descuenta.
-			</p>
 			}
 		</div>
 		<div>
@@ -131,6 +132,7 @@
 			uiButton
 			variant="ghost"
 			size="sm"
+			class="tap:!min-h-[44px]"
 			type="button"
 			(click)="keepItem()"
 		>
@@ -141,6 +143,7 @@
 			uiButton
 			variant="danger"
 			size="sm"
+			class="tap:!min-h-[44px]"
 			type="button"
 			[attr.aria-busy]="busy() || null"
 			(click)="remove()"
@@ -153,6 +156,7 @@
 			uiButton
 			variant="danger-ghost"
 			size="sm"
+			class="tap:!min-h-[44px]"
 			type="button"
 			(click)="askRemove()"
 		>
@@ -167,6 +171,7 @@
 				uiButton
 				variant="ghost"
 				size="sm"
+				class="tap:!min-h-[44px]"
 				type="button"
 				(click)="cancelled.emit()"
 			>
@@ -176,6 +181,7 @@
 				uiButton
 				variant="secondary"
 				size="sm"
+				class="tap:!min-h-[44px]"
 				type="button"
 				[attr.aria-busy]="busy() || null"
 				(click)="save()"

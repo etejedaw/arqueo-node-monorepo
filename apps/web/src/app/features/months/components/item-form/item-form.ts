@@ -46,7 +46,11 @@ import { shownError } from "../../../../shared/utils/field-error";
 import { incomeSplitText } from "../../contact-label";
 import { previewShare, shareBody, shareValueError } from "../../share-choice";
 import { IncomeShare } from "../income-share/income-share";
-import { type ItemFormModel, type ItemSplit } from "./item-form.model";
+import {
+	type ItemEffect,
+	type ItemFormModel,
+	type ItemSplit
+} from "./item-form.model";
 
 const SPLIT_OPTIONS: readonly UiSegmentedOption<ItemSplit>[] = [
 	{ value: "none", label: "Sin dividir" },
@@ -54,10 +58,20 @@ const SPLIT_OPTIONS: readonly UiSegmentedOption<ItemSplit>[] = [
 	{ value: "fixed", label: "Monto fijo" }
 ];
 
+const EFFECT_OPTIONS: readonly UiSegmentedOption<ItemEffect>[] = [
+	{ value: "add", label: "Suma" },
+	{ value: "subtract", label: "Descuenta" }
+];
+
 let nextItemFormId = 0;
 
 function splitType(split: ItemSplit): ShareType | null {
 	return split === "none" ? null : split;
+}
+
+function signedAmount({ amount, effect }: ItemFormModel): number | null {
+	const value = parseAmountText(amount);
+	return value && effect === "subtract" ? -Math.abs(value) : value;
 }
 
 function modelFrom(
@@ -67,6 +81,7 @@ function modelFrom(
 	if (!item) {
 		return {
 			description: "",
+			effect: "add",
 			amount: "",
 			date: defaultDate,
 			split: "none",
@@ -75,7 +90,8 @@ function modelFrom(
 	}
 	return {
 		description: item.description,
-		amount: formatAmountText(item.amount),
+		effect: item.amount < 0 ? "subtract" : "add",
+		amount: formatAmountText(Math.abs(item.amount)),
 		date: item.date,
 		split: item.shareType ?? "none",
 		splitValue: item.shareValue === null ? "" : String(item.shareValue)
@@ -109,6 +125,7 @@ export class ItemForm {
 	readonly cancelled = output<void>();
 
 	protected readonly id = `item-form-${nextItemFormId++}`;
+	protected readonly effectOptions = EFFECT_OPTIONS;
 	protected readonly splitOptions = SPLIT_OPTIONS;
 	protected readonly shownError = shownError;
 	protected readonly confirmingRemove = signal(false);
@@ -152,7 +169,7 @@ export class ItemForm {
 				? {
 						kind: "amount",
 						message:
-							"Escribe un monto entero en pesos, con signo menos si descuenta."
+							"Escribe un monto entero en pesos, sin decimales."
 					}
 				: null
 		);
@@ -175,7 +192,7 @@ export class ItemForm {
 		splitType(this.model().split)
 	);
 	protected readonly incomePreview = computed(() => {
-		const amount = parseAmountText(this.model().amount);
+		const amount = signedAmount(this.model());
 		if (!amount) {
 			return null;
 		}
@@ -195,6 +212,10 @@ export class ItemForm {
 		});
 	}
 
+	protected chooseEffect(effect: ItemEffect) {
+		this.itemForm.effect().value.set(effect);
+	}
+
 	protected chooseSplit(split: ItemSplit) {
 		this.itemForm.split().value.set(split);
 	}
@@ -206,7 +227,12 @@ export class ItemForm {
 		}
 	}
 
-	protected save() {
+	isBlank(): boolean {
+		const { description, amount } = this.model();
+		return !description.trim() && !amount.trim();
+	}
+
+	save() {
 		if (this.busy()) {
 			return;
 		}
@@ -219,7 +245,7 @@ export class ItemForm {
 		const share = shareBody(splitType(value.split), value.splitValue);
 		this.saved.emit({
 			description: value.description.trim(),
-			amount: parseAmountText(value.amount) ?? 0,
+			amount: signedAmount(value) ?? 0,
 			date: value.date,
 			shareType: share.shareType,
 			shareValue: share.shareValue
