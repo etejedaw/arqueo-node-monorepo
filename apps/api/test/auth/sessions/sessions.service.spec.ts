@@ -17,6 +17,8 @@ const REFRESH_TOKEN = "current-refresh-token";
 const NOW = new Date("2026-09-08T12:00:00.000Z");
 const CREATED_AT = new Date("2026-09-05T12:00:00.000Z");
 const LIFETIME_MS = 7 * 86_400_000;
+const SESSION_MAX_LIFETIME_MS = 30 * 86_400_000;
+const SESSION_EXPIRES_AT = new Date("2026-10-05T12:00:00.000Z");
 const WRITE_LOCK = { mode: "pessimistic_write" };
 
 interface SessionOwnerRow {
@@ -36,6 +38,7 @@ function buildRefreshToken(
 		userId: USER_ID,
 		tokenHash: hashRefreshToken(REFRESH_TOKEN),
 		expiresAt: after(CREATED_AT, LIFETIME_MS),
+		sessionExpiresAt: SESSION_EXPIRES_AT,
 		rotatedAt: null,
 		createdAt: CREATED_AT,
 		updatedAt: CREATED_AT,
@@ -96,7 +99,10 @@ describe("SessionsService", () => {
 				},
 				{
 					provide: sessionsConfig.KEY,
-					useValue: { refreshTokenLifetimeMs: LIFETIME_MS }
+					useValue: {
+						refreshTokenLifetimeMs: LIFETIME_MS,
+						sessionMaxLifetimeMs: SESSION_MAX_LIFETIME_MS
+					}
 				}
 			]
 		}).compile();
@@ -106,6 +112,20 @@ describe("SessionsService", () => {
 
 	afterEach(() => {
 		jest.useRealTimers();
+	});
+
+	describe("create", () => {
+		it("opens a session that ends the maximum session lifetime after the login, with a token of the whole lifetime", async () => {
+			const issued = await service.create(USER_ID);
+
+			expect(issued.expiresAt).toEqual(after(NOW, LIFETIME_MS));
+			expect(manager.insert).toHaveBeenCalledWith(RefreshToken, {
+				userId: USER_ID,
+				tokenHash: hashRefreshToken(issued.token),
+				expiresAt: after(NOW, LIFETIME_MS),
+				sessionExpiresAt: after(NOW, SESSION_MAX_LIFETIME_MS)
+			});
+		});
 	});
 
 	describe("rotate", () => {
@@ -126,9 +146,69 @@ describe("SessionsService", () => {
 			expect(manager.insert).toHaveBeenCalledWith(RefreshToken, {
 				userId: USER_ID,
 				tokenHash: hashRefreshToken(rotated.replacement.token),
-				expiresAt: after(NOW, LIFETIME_MS)
+				expiresAt: after(NOW, LIFETIME_MS),
+				sessionExpiresAt: SESSION_EXPIRES_AT
 			});
 			expect(manager.delete).not.toHaveBeenCalled();
+		});
+
+		describe("absolute session expiration", () => {
+			it("gives the replacement the session expiration of the rotated token, not a new one", async () => {
+				storeRotation(buildRefreshToken(), buildOwner());
+
+				await service.rotate(REFRESH_TOKEN);
+
+				expect(manager.insert).toHaveBeenCalledWith(
+					RefreshToken,
+					expect.objectContaining({
+						sessionExpiresAt: SESSION_EXPIRES_AT
+					})
+				);
+			});
+
+			it("makes the replacement expire with the session when less than the whole lifetime is left", async () => {
+				const sessionExpiresAt = after(NOW, 60_000);
+				storeRotation(
+					buildRefreshToken({ sessionExpiresAt }),
+					buildOwner()
+				);
+
+				const rotated = await service.rotate(REFRESH_TOKEN);
+
+				expect(rotated.replacement.expiresAt).toEqual(sessionExpiresAt);
+				expect(manager.insert).toHaveBeenCalledWith(
+					RefreshToken,
+					expect.objectContaining({
+						expiresAt: sessionExpiresAt,
+						sessionExpiresAt
+					})
+				);
+			});
+
+			it("rotates a token one millisecond before the session ends", async () => {
+				storeRotation(
+					buildRefreshToken({ sessionExpiresAt: after(NOW, 1) }),
+					buildOwner()
+				);
+
+				const rotated = await service.rotate(REFRESH_TOKEN);
+
+				expect(rotated.replacement.expiresAt).toEqual(after(NOW, 1));
+			});
+
+			it("throws InvalidRefreshTokenError without closing sessions once the session ended, even if the token has not expired", async () => {
+				storeRotation(
+					buildRefreshToken({ sessionExpiresAt: NOW }),
+					buildOwner()
+				);
+
+				await expect(
+					service.rotate(REFRESH_TOKEN)
+				).rejects.toBeInstanceOf(InvalidRefreshTokenError);
+				expect(manager.update).not.toHaveBeenCalled();
+				expect(manager.insert).not.toHaveBeenCalled();
+				expect(manager.delete).not.toHaveBeenCalled();
+			});
 		});
 
 		it("reads the owner of the token without a lock, then locks the user and only after it the token", async () => {

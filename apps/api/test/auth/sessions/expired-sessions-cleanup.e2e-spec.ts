@@ -8,6 +8,7 @@ import { createUser } from "../../helpers/factories.helper";
 
 const ONE_DAY_MS = 86_400_000;
 const JUST_EXPIRED_MS = 30_000;
+const SESSION_MAX_LIFETIME_MS = 30 * ONE_DAY_MS;
 
 useTestApp();
 
@@ -58,6 +59,7 @@ async function insertRefreshToken(
 		refreshTokens().create({
 			userId,
 			tokenHash: hashRefreshToken(label),
+			sessionExpiresAt: new Date(Date.now() + SESSION_MAX_LIFETIME_MS),
 			rotatedAt: null,
 			...overrides
 		})

@@ -4,12 +4,15 @@ import {
 	isExpired,
 	isIssuedBeforePasswordChange,
 	isWithinReuseGracePeriod,
-	refreshTokenExpiresAt
+	refreshTokenExpiresAt,
+	sessionExpiresAt
 } from "../../../../src/auth/sessions/helpers/refresh-token.helper";
 import { REUSE_GRACE_PERIOD_MS } from "../../../../src/auth/sessions/sessions.constants";
 
 const ISSUED_AT = new Date("2026-09-01T12:00:00.000Z");
 const SEVEN_DAYS_MS = 7 * 86_400_000;
+const THIRTY_DAYS_MS = 30 * 86_400_000;
+const SESSION_END = new Date("2026-10-01T12:00:00.000Z");
 const BASE64URL = /^[A-Za-z0-9_-]+$/;
 const SHA256_HEX = /^[0-9a-f]{64}$/;
 
@@ -51,19 +54,53 @@ describe("hashRefreshToken", () => {
 	});
 });
 
-describe("refreshTokenExpiresAt", () => {
-	it("adds the whole lifetime to the issue date", () => {
-		expect(refreshTokenExpiresAt(ISSUED_AT, SEVEN_DAYS_MS)).toEqual(
-			new Date("2026-09-08T12:00:00.000Z")
+describe("sessionExpiresAt", () => {
+	it("adds the maximum session lifetime to the login date", () => {
+		expect(sessionExpiresAt(ISSUED_AT, THIRTY_DAYS_MS)).toEqual(
+			new Date("2026-10-01T12:00:00.000Z")
 		);
 	});
 
-	it("does not change the issue date", () => {
-		const issuedAt = new Date(ISSUED_AT);
+	it("does not change the login date", () => {
+		const loggedInAt = new Date(ISSUED_AT);
 
-		refreshTokenExpiresAt(issuedAt, SEVEN_DAYS_MS);
+		sessionExpiresAt(loggedInAt, THIRTY_DAYS_MS);
+
+		expect(loggedInAt).toEqual(ISSUED_AT);
+	});
+});
+
+describe("refreshTokenExpiresAt", () => {
+	it("adds the whole lifetime to the issue date when the session lasts longer", () => {
+		expect(
+			refreshTokenExpiresAt(ISSUED_AT, SEVEN_DAYS_MS, SESSION_END)
+		).toEqual(new Date("2026-09-08T12:00:00.000Z"));
+	});
+
+	it("stops at the end of the session when less than the whole lifetime is left", () => {
+		const issuedAt = after(SESSION_END, -60_000);
+
+		expect(
+			refreshTokenExpiresAt(issuedAt, SEVEN_DAYS_MS, SESSION_END)
+		).toEqual(SESSION_END);
+	});
+
+	it("is the end of the session when both fall at the same moment", () => {
+		const issuedAt = after(SESSION_END, -SEVEN_DAYS_MS);
+
+		expect(
+			refreshTokenExpiresAt(issuedAt, SEVEN_DAYS_MS, SESSION_END)
+		).toEqual(SESSION_END);
+	});
+
+	it("does not change the dates it receives", () => {
+		const issuedAt = new Date(ISSUED_AT);
+		const sessionEnd = new Date(SESSION_END);
+
+		refreshTokenExpiresAt(issuedAt, SEVEN_DAYS_MS, sessionEnd);
 
 		expect(issuedAt).toEqual(ISSUED_AT);
+		expect(sessionEnd).toEqual(SESSION_END);
 	});
 });
 

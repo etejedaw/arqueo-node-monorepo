@@ -28,6 +28,7 @@ const ADMIN_USERS_PATH = "/v1/admin/users";
 const REFRESH_COOKIE = "refresh_token";
 const COOKIE_PATH = "/v1/auth";
 const REFRESH_TOKEN_LIFETIME_MS = 7 * 86_400_000;
+const SESSION_MAX_LIFETIME_MS = 30 * 86_400_000;
 const COOKIE_DATE_PRECISION_MS = 1_000;
 const PARALLEL_REFRESHES = 6;
 const PARALLEL_LOGINS = 3;
@@ -110,6 +111,22 @@ describe("POST /v1/auth/login", () => {
 		);
 		expect(stored.expiresAt.getTime()).toBeLessThanOrEqual(
 			after + REFRESH_TOKEN_LIFETIME_MS
+		);
+	});
+
+	it("stores the end of the session the maximum session lifetime after the login", async () => {
+		const ada = await createAda();
+
+		const before = Date.now();
+		await login();
+		const after = Date.now();
+		const [stored] = await refreshTokensOf(ada.id);
+
+		expect(stored.sessionExpiresAt.getTime()).toBeGreaterThanOrEqual(
+			before + SESSION_MAX_LIFETIME_MS
+		);
+		expect(stored.sessionExpiresAt.getTime()).toBeLessThanOrEqual(
+			after + SESSION_MAX_LIFETIME_MS
 		);
 	});
 
@@ -272,6 +289,58 @@ describe("POST /v1/auth/refresh", () => {
 			);
 		});
 
+		it("keeps the end of the session of the login in the new token", async () => {
+			const user = await createUser();
+			const { token, refreshToken } = await createRefreshToken(user.id);
+
+			const response = await refreshRequest(token);
+			const replacement = await storedTokenOf(response);
+
+			expect(response.status).toBe(200);
+			expect(replacement.sessionExpiresAt).toEqual(
+				refreshToken.sessionExpiresAt
+			);
+		});
+
+		it("keeps the same end of the session along a chain of refreshes", async () => {
+			const ada = await createAda();
+			const loginResponse = await login();
+			const [opened] = await refreshTokensOf(ada.id);
+			let token = refreshCookieOf(loginResponse)?.value ?? "";
+
+			for (let round = 0; round < 3; round++) {
+				const response = await refreshRequest(token);
+				expect(response.status).toBe(200);
+				token = refreshCookieOf(response)?.value ?? "";
+			}
+
+			const stored = await refreshTokensOf(ada.id);
+			expect(stored).toHaveLength(4);
+			expect(
+				stored.map(({ sessionExpiresAt }) => sessionExpiresAt)
+			).toEqual(Array(4).fill(opened.sessionExpiresAt));
+		});
+
+		it("makes the new token and its cookie expire with the session when less than the whole lifetime is left", async () => {
+			const user = await createUser();
+			const sessionExpiresAt = new Date(Date.now() + 60_000);
+			const { token } = await createRefreshToken(user.id, {
+				sessionExpiresAt
+			});
+
+			const response = await refreshRequest(token);
+			const replacement = await storedTokenOf(response);
+			const expires = expiresOf(refreshCookieOf(response)).getTime();
+
+			expect(response.status).toBe(200);
+			expect(replacement.expiresAt).toEqual(sessionExpiresAt);
+			expect(replacement.sessionExpiresAt).toEqual(sessionExpiresAt);
+			expect(expires).toBeGreaterThan(
+				sessionExpiresAt.getTime() - COOKIE_DATE_PRECISION_MS
+			);
+			expect(expires).toBeLessThanOrEqual(sessionExpiresAt.getTime());
+		});
+
 		it("keeps refreshing with each new token in a chain", async () => {
 			const user = await createUser();
 			let { token } = await createRefreshToken(user.id);
@@ -431,6 +500,21 @@ describe("POST /v1/auth/refresh", () => {
 			expectError(response, 401, "INVALID_REFRESH_TOKEN");
 			expectClearedCookie(response);
 			expect(await refreshTokensOf(user.id)).toHaveLength(1);
+		});
+
+		it("answers 401 and clears the cookie once the session ended, even if the token has not expired, without closing the other sessions", async () => {
+			const user = await createUser();
+			const { token } = await createRefreshToken(user.id, {
+				sessionExpiresAt: new Date(Date.now() - 1_000)
+			});
+			const other = await createRefreshToken(user.id);
+
+			const response = await refreshRequest(token);
+
+			expectError(response, 401, "INVALID_REFRESH_TOKEN");
+			expectClearedCookie(response);
+			expect(await refreshTokensOf(user.id)).toHaveLength(2);
+			expect((await refreshRequest(other.token)).status).toBe(200);
 		});
 
 		it("answers 401 to an expired token that was already rotated, without closing the other sessions", async () => {
@@ -1257,6 +1341,47 @@ describe("Session journey over HTTP", () => {
 		expectClearedCookie(afterLogout);
 	});
 
+	it("logs in, refreshes until the session reaches its maximum lifetime, is asked to log in again and opens a new session", async () => {
+		const ada = await createAda();
+		const loggedIn = await login();
+		const [opened] = await refreshTokensOf(ada.id);
+		const sessionEndsSoon = new Date(Date.now() + 60_000);
+		await refreshTokens().update(opened.id, {
+			sessionExpiresAt: sessionEndsSoon
+		});
+
+		const lastRefresh = await refreshRequest(
+			refreshCookieOf(loggedIn)?.value
+		);
+		const last = await storedTokenOf(lastRefresh);
+		await refreshTokens().update(last.id, {
+			expiresAt: new Date(Date.now() - 1_000),
+			sessionExpiresAt: new Date(Date.now() - 1_000)
+		});
+		const afterSessionEnd = await refreshRequest(
+			refreshCookieOf(lastRefresh)?.value
+		);
+		const before = Date.now();
+		const loggedInAgain = await login();
+		const after = Date.now();
+		const reopened = await storedTokenOf(loggedInAgain);
+
+		expect(lastRefresh.status).toBe(200);
+		expect(last.expiresAt).toEqual(sessionEndsSoon);
+		expectError(afterSessionEnd, 401, "INVALID_REFRESH_TOKEN");
+		expectClearedCookie(afterSessionEnd);
+		expect(loggedInAgain.status).toBe(200);
+		expect(reopened.sessionExpiresAt.getTime()).toBeGreaterThanOrEqual(
+			before + SESSION_MAX_LIFETIME_MS
+		);
+		expect(reopened.sessionExpiresAt.getTime()).toBeLessThanOrEqual(
+			after + SESSION_MAX_LIFETIME_MS
+		);
+		expect(
+			(await refreshRequest(refreshCookieOf(loggedInAgain)?.value)).status
+		).toBe(200);
+	});
+
 	it("answers 401 to the refresh of a user the admin deactivates over HTTP", async () => {
 		const ada = await createAda();
 		await createJourneyAdmin();
@@ -1426,7 +1551,9 @@ async function storedTokenOf(response: Response): Promise<RefreshToken> {
 
 async function createRefreshToken(
 	userId: string,
-	overrides: Partial<Pick<RefreshToken, "expiresAt" | "rotatedAt">> = {}
+	overrides: Partial<
+		Pick<RefreshToken, "expiresAt" | "sessionExpiresAt" | "rotatedAt">
+	> = {}
 ): Promise<{ token: string; refreshToken: RefreshToken }> {
 	const token = generateRefreshToken();
 	const refreshToken = await refreshTokens().save(
@@ -1434,6 +1561,7 @@ async function createRefreshToken(
 			userId,
 			tokenHash: hashRefreshToken(token),
 			expiresAt: new Date(Date.now() + REFRESH_TOKEN_LIFETIME_MS),
+			sessionExpiresAt: new Date(Date.now() + SESSION_MAX_LIFETIME_MS),
 			rotatedAt: null,
 			...overrides
 		})
