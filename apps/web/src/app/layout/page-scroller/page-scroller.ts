@@ -1,3 +1,4 @@
+import { CdkScrollable } from "@angular/cdk/scrolling";
 import {
 	DestroyRef,
 	Directive,
@@ -24,6 +25,7 @@ function hasFragment(url: string): boolean {
 
 @Directive({
 	selector: "main[appPageScroller]",
+	hostDirectives: [CdkScrollable],
 	host: {
 		id: MAIN_CONTENT_ID,
 		tabindex: "-1",
