@@ -17,6 +17,7 @@ Cada dato tiene un solo dueño. Si ya está en un documento, se enlaza, no se co
 
 Los docs de AFFiNE están en el workspace `b48542ca-7422-4505-a933-3640ba923c2d`. Léelos con `mcp__affine__export_doc_markdown` antes de empezar una fase nueva o cuando la tarea toque decisiones de producto.
 
+- **Antes de escribir código, se lee el doc que corresponda.** Si la tarea viola una regla de `docs/`, no se implementa: se avisa primero, con la regla y el conflicto.
 - **Si cambia una regla de código o de negocio, se actualiza su archivo en `docs/`**, con su razón.
 - **Si cambia una decisión de producto que todavía no está construida, se actualiza el CONTEXT de AFFiNE** con `mcp__affine__update_block` sobre el bloque puntual, no reescribiendo el documento. Cuando eso se construye, la regla pasa a `docs/` y se borra de AFFiNE.
 - Al completar ítems del TODO, márcalos ahí (`update_block` con `checked`).
