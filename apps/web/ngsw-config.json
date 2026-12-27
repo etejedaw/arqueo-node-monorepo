@@ -1,0 +1,41 @@
+{
+	"$schema": "../../node_modules/@angular/service-worker/config/schema.json",
+	"index": "/index.html",
+	"assetGroups": [
+		{
+			"name": "app",
+			"installMode": "prefetch",
+			"resources": {
+				"files": [
+					"/index.html",
+					"/manifest.webmanifest",
+					"/favicon.svg",
+					"/theme.js",
+					"/*.css",
+					"/*.js"
+				]
+			}
+		},
+		{
+			"name": "assets",
+			"installMode": "lazy",
+			"updateMode": "prefetch",
+			"resources": {
+				"files": [
+					"/fonts/*.woff2",
+					"/media/**",
+					"/icons/**",
+					"/*.(svg|png|jpg|jpeg|webp|avif|gif|ico)"
+				]
+			}
+		}
+	],
+	"navigationUrls": [
+		"/**",
+		"!/**/*.*",
+		"!/**/*__*",
+		"!/**/*__*/**",
+		"!/v1",
+		"!/v1/**"
+	]
+}
