@@ -57,7 +57,7 @@
 <button
 	type="button"
 	aria-label="Agregar asiento"
-	class="fixed right-4 bottom-5 z-40 hidden size-[56px] place-items-center rounded-full bg-primary text-on-primary shadow-fab transition hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand max-sm:inline-grid"
+	class="fixed right-4 bottom-[calc(var(--bottom-nav-height)+env(safe-area-inset-bottom)+16px)] z-40 hidden size-[56px] place-items-center rounded-full bg-primary text-on-primary shadow-fab transition hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand max-sm:inline-grid"
 	(click)="openNewRow()"
 >
 	<span aria-hidden="true" class="material-icons !text-[28px]">add</span>

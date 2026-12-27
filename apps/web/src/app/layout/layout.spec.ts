@@ -48,8 +48,27 @@ describe("Layout", () => {
 		});
 	}
 
-	function mainNavigation() {
-		return within(screen.getByRole("navigation", { name: "Principal" }));
+	function topNavigation() {
+		return within(
+			within(screen.getByRole("banner")).getByRole("navigation", {
+				name: "Principal"
+			})
+		);
+	}
+
+	function bottomNavigation() {
+		const banner = screen.getByRole("banner");
+		const bottom = screen
+			.getAllByRole("navigation", { name: "Principal" })
+			.find(navigation => !banner.contains(navigation));
+		if (!bottom) {
+			throw new Error("Bottom navigation not found");
+		}
+		return within(bottom);
+	}
+
+	function mainNavigations() {
+		return [topNavigation(), bottomNavigation()];
 	}
 
 	beforeEach(() => {
@@ -92,37 +111,58 @@ describe("Layout", () => {
 		).toHaveAttribute("href", "#main-content");
 	});
 
-	it("links to the book and the contacts from the main navigation", async () => {
+	it("links to the book and the contacts from the top bar and the bottom bar", async () => {
+		await renderLayout();
+
+		for (const navigation of mainNavigations()) {
+			expect(
+				navigation.getByRole("link", { name: "Libro" })
+			).toHaveAttribute("href", "/");
+			expect(
+				navigation.getByRole("link", { name: "Contactos" })
+			).toHaveAttribute("href", "/contacts");
+		}
+	});
+
+	it("shows the top navigation from sm up and the bottom bar only below sm", async () => {
 		await renderLayout();
 
 		expect(
-			mainNavigation().getByRole("link", { name: "Libro" })
-		).toHaveAttribute("href", "/");
-		expect(
-			mainNavigation().getByRole("link", { name: "Contactos" })
-		).toHaveAttribute("href", "/contacts");
+			within(screen.getByRole("banner")).getByRole("navigation", {
+				name: "Principal"
+			})
+		).toHaveClass("max-sm:hidden");
+		const banner = screen.getByRole("banner");
+		const bottom = screen
+			.getAllByRole("navigation", { name: "Principal" })
+			.find(navigation => !banner.contains(navigation));
+		expect(bottom).toHaveClass("sm:hidden");
 	});
 
 	it("marks the book as the current page while a month is open", async () => {
 		await renderLayout("/months/2026/12");
 
-		expect(
-			mainNavigation().getByRole("link", { name: "Libro" })
-		).toHaveAttribute("aria-current", "page");
-		expect(
-			mainNavigation().getByRole("link", { name: "Contactos" })
-		).not.toHaveAttribute("aria-current");
+		for (const navigation of mainNavigations()) {
+			expect(
+				navigation.getByRole("link", { name: "Libro" })
+			).toHaveAttribute("aria-current", "page");
+			expect(
+				navigation.getByRole("link", { name: "Contactos" })
+			).not.toHaveAttribute("aria-current");
+		}
 	});
 
 	it("marks the contacts as the current page on the contacts screen", async () => {
 		await renderLayout("/contacts");
 
-		expect(
-			mainNavigation().getByRole("link", { name: "Contactos" })
-		).toHaveAttribute("aria-current", "page");
-		expect(
-			mainNavigation().getByRole("link", { name: "Libro" })
-		).not.toHaveAttribute("aria-current");
+		for (const navigation of mainNavigations()) {
+			expect(
+				navigation.getByRole("link", { name: "Contactos" })
+			).toHaveAttribute("aria-current", "page");
+			expect(
+				navigation.getByRole("link", { name: "Libro" })
+			).not.toHaveAttribute("aria-current");
+		}
 	});
 
 	it("names the theme button after the mode it switches to", async () => {

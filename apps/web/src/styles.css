@@ -90,6 +90,7 @@
 
 :root {
 	--topbar-height: 4rem;
+	--bottom-nav-height: 64px;
 	--page-max-width: 80rem;
 	--page-pad-x: 1rem;
 	--page-pad-y: 1rem;

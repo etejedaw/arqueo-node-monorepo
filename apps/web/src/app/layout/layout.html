@@ -17,30 +17,23 @@
 				<span aria-hidden="true">arqueo</span>
 			</a>
 
-			<nav aria-label="Principal" class="flex shrink-0 gap-[4px]">
+			<nav
+				aria-label="Principal"
+				class="flex shrink-0 gap-[4px] max-sm:hidden"
+			>
 				<a
 					routerLink="/"
 					[class]="bookLinkClass()"
 					[attr.aria-current]="isBookActive() ? 'page' : null"
 				>
-					<span
-						aria-hidden="true"
-						class="material-icons text-lg sm:hidden"
-						>menu_book</span
-					>
-					<span class="max-sm:sr-only">Libro</span>
+					Libro
 				</a>
 				<a
 					routerLink="/contacts"
 					[class]="contactsLinkClass()"
 					[attr.aria-current]="isContactsActive() ? 'page' : null"
 				>
-					<span
-						aria-hidden="true"
-						class="material-icons text-lg sm:hidden"
-						>people</span
-					>
-					<span class="max-sm:sr-only">Contactos</span>
+					Contactos
 				</a>
 			</nav>
 
@@ -98,6 +91,32 @@
 			<router-outlet />
 		</div>
 	</main>
+
+	<nav
+		aria-label="Principal"
+		class="grid shrink-0 grid-cols-2 gap-[8px] border-t border-line bg-surface px-[var(--page-pad-x)] pt-[6px] pb-[max(6px,env(safe-area-inset-bottom))] sm:hidden"
+	>
+		<a
+			routerLink="/"
+			[class]="bookTabClass()"
+			[attr.aria-current]="isBookActive() ? 'page' : null"
+		>
+			<span aria-hidden="true" class="material-icons text-[22px]"
+				>menu_book</span
+			>
+			Libro
+		</a>
+		<a
+			routerLink="/contacts"
+			[class]="contactsTabClass()"
+			[attr.aria-current]="isContactsActive() ? 'page' : null"
+		>
+			<span aria-hidden="true" class="material-icons text-[22px]"
+				>people</span
+			>
+			Contactos
+		</a>
+	</nav>
 </div>
 
 <ui-toast-container />

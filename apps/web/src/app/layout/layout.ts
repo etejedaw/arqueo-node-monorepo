@@ -14,7 +14,7 @@ import { PageScroller } from "./page-scroller/page-scroller";
 import { SkipLink } from "./skip-link/skip-link";
 
 const NAV_PILL_CLASS =
-	"inline-flex min-h-[36px] items-center justify-center gap-[6px] rounded-full border px-[14px] text-sm font-medium no-underline transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand tap:min-h-[44px] tap:min-w-[44px] max-sm:px-0";
+	"inline-flex min-h-[36px] items-center justify-center gap-[6px] rounded-full border px-[14px] text-sm font-medium no-underline transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand tap:min-h-[44px]";
 
 const NAV_PILL_IDLE_CLASS =
 	"border-transparent text-fg-secondary hover:bg-surface hover:text-fg";
@@ -23,6 +23,17 @@ const NAV_PILL_ACTIVE_CLASS = "border-line-hover bg-surface text-fg";
 
 function navPillClass(active: boolean): string {
 	return `${NAV_PILL_CLASS} ${active ? NAV_PILL_ACTIVE_CLASS : NAV_PILL_IDLE_CLASS}`;
+}
+
+const NAV_TAB_CLASS =
+	"flex min-h-[52px] flex-col items-center justify-center gap-[2px] rounded-card text-caption font-medium no-underline transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand";
+
+const NAV_TAB_IDLE_CLASS = "text-fg-secondary hover:text-fg";
+
+const NAV_TAB_ACTIVE_CLASS = "bg-tint text-fg";
+
+function navTabClass(active: boolean): string {
+	return `${NAV_TAB_CLASS} ${active ? NAV_TAB_ACTIVE_CLASS : NAV_TAB_IDLE_CLASS}`;
 }
 
 @Component({
@@ -64,6 +75,12 @@ export class Layout {
 	);
 	protected readonly contactsLinkClass = computed(() =>
 		navPillClass(this.isContactsActive())
+	);
+	protected readonly bookTabClass = computed(() =>
+		navTabClass(this.isBookActive())
+	);
+	protected readonly contactsTabClass = computed(() =>
+		navTabClass(this.isContactsActive())
 	);
 
 	protected toggleTheme() {
