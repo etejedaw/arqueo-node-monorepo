@@ -6,6 +6,7 @@ import { JwtService } from "@nestjs/jwt";
 import { HashingService } from "../common/hashing/hashing.service";
 import { UserNotFoundError } from "../users/users.errors";
 import { UsersService } from "../users/users.service";
+import { DUMMY_PASSWORD_BYTES } from "./auth.constants";
 import { InvalidCredentialsError, LoginLockedError } from "./auth.errors";
 import { LoginUserDto } from "./dto/login-user.dto";
 import { AuthTokens } from "./interfaces/auth-tokens.interface";
@@ -13,10 +14,6 @@ import { JwtPayload } from "./interfaces/jwt-payload.interface";
 import { LockoutsService } from "./lockouts/lockouts.service";
 import { InvalidRefreshTokenError } from "./sessions/sessions.errors";
 import { SessionsService } from "./sessions/sessions.service";
-
-const DUMMY_PASSWORD_BYTES = 32;
-
-const UNKNOWN_IP = "";
 
 @Injectable()
 export class AuthService implements OnModuleInit {
@@ -36,10 +33,7 @@ export class AuthService implements OnModuleInit {
 		);
 	}
 
-	async login(
-		loginUserDto: LoginUserDto,
-		ip = UNKNOWN_IP
-	): Promise<AuthTokens> {
+	async login(loginUserDto: LoginUserDto, ip: string): Promise<AuthTokens> {
 		const { email, password } = loginUserDto;
 		if (!(await this.lockoutsService.tryReserveAttempt(email, ip)))
 			throw new LoginLockedError(

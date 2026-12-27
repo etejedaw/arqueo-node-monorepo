@@ -9,8 +9,9 @@ import {
 	UseGuards
 } from "@nestjs/common";
 import { SkipThrottle } from "@nestjs/throttler";
-import type { CookieOptions, Request, Response } from "express";
+import type { Request, Response } from "express";
 
+import { ClientIp } from "../common/decorators/client-ip.decorator";
 import { Serialize } from "../common/decorators/serialize.decorator";
 import { RouteThrottlerGuard } from "../common/throttling/route-throttler.guard";
 import {
@@ -18,22 +19,16 @@ import {
 	PASSWORD_CHANGE_THROTTLER,
 	REFRESH_THROTTLER
 } from "../common/throttling/throttling.constants";
+import {
+	REFRESH_TOKEN_COOKIE,
+	REFRESH_TOKEN_COOKIE_OPTIONS
+} from "./auth.constants";
 import { AuthService } from "./auth.service";
 import { LoginUserDto } from "./dto/login-user.dto";
 import { AuthTokens } from "./interfaces/auth-tokens.interface";
 import { LoginResponse } from "./responses/login.response";
 import { InvalidRefreshTokenError } from "./sessions/sessions.errors";
-import {
-	readRefreshTokenCookie,
-	REFRESH_TOKEN_COOKIE
-} from "./utils/refresh-token-cookie";
-
-const REFRESH_TOKEN_COOKIE_OPTIONS: CookieOptions = {
-	httpOnly: true,
-	secure: true,
-	sameSite: "strict",
-	path: "/v1/auth"
-};
+import { readRefreshTokenCookie } from "./utils/refresh-token-cookie";
 
 @Controller("auth")
 export class AuthController {
@@ -49,9 +44,10 @@ export class AuthController {
 	@Post("login")
 	async login(
 		@Body() loginUserDto: LoginUserDto,
+		@ClientIp() clientIp: string,
 		@Res({ passthrough: true }) response: Response
 	): Promise<LoginResponse> {
-		const tokens = await this.authService.login(loginUserDto);
+		const tokens = await this.authService.login(loginUserDto, clientIp);
 		return this.sendTokens(response, tokens);
 	}
 

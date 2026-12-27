@@ -105,7 +105,7 @@ describe("AuthService", () => {
 			usersService.findByEmail.mockResolvedValue(buildUser());
 			hashingService.verify.mockResolvedValue(true);
 
-			await expect(service.login(CREDENTIALS)).resolves.toEqual({
+			await expect(service.login(CREDENTIALS, IP)).resolves.toEqual({
 				accessToken: ACCESS_TOKEN,
 				refreshToken: ISSUED_REFRESH_TOKEN
 			});
@@ -119,7 +119,7 @@ describe("AuthService", () => {
 			usersService.findByEmail.mockResolvedValue(buildUser());
 			hashingService.verify.mockResolvedValue(true);
 
-			await service.login(CREDENTIALS);
+			await service.login(CREDENTIALS, IP);
 
 			expect(jwtService.signAsync).toHaveBeenCalledWith({ sub: USER_ID });
 		});
@@ -129,7 +129,7 @@ describe("AuthService", () => {
 			usersService.findByEmail.mockResolvedValue(user);
 			hashingService.verify.mockResolvedValue(true);
 
-			await service.login(CREDENTIALS);
+			await service.login(CREDENTIALS, IP);
 
 			expect(hashingService.verify).toHaveBeenCalledWith(
 				CREDENTIALS.password,
@@ -141,7 +141,7 @@ describe("AuthService", () => {
 			usersService.findByEmail.mockResolvedValue(buildUser());
 			hashingService.verify.mockResolvedValue(false);
 
-			await expect(service.login(CREDENTIALS)).rejects.toBeInstanceOf(
+			await expect(service.login(CREDENTIALS, IP)).rejects.toBeInstanceOf(
 				InvalidCredentialsError
 			);
 			expect(jwtService.signAsync).not.toHaveBeenCalled();
@@ -152,7 +152,7 @@ describe("AuthService", () => {
 			usersService.findByEmail.mockResolvedValue(null);
 			hashingService.verify.mockResolvedValue(false);
 
-			await expect(service.login(CREDENTIALS)).rejects.toBeInstanceOf(
+			await expect(service.login(CREDENTIALS, IP)).rejects.toBeInstanceOf(
 				InvalidCredentialsError
 			);
 			expect(hashingService.verify).toHaveBeenCalledWith(
@@ -167,7 +167,7 @@ describe("AuthService", () => {
 			usersService.findByEmail.mockResolvedValue(null);
 			hashingService.verify.mockResolvedValue(true);
 
-			await expect(service.login(CREDENTIALS)).rejects.toBeInstanceOf(
+			await expect(service.login(CREDENTIALS, IP)).rejects.toBeInstanceOf(
 				InvalidCredentialsError
 			);
 			expect(jwtService.signAsync).not.toHaveBeenCalled();
@@ -178,10 +178,10 @@ describe("AuthService", () => {
 			usersService.findByEmail.mockResolvedValue(null);
 			hashingService.verify.mockResolvedValue(false);
 
-			await expect(service.login(CREDENTIALS)).rejects.toBeInstanceOf(
+			await expect(service.login(CREDENTIALS, IP)).rejects.toBeInstanceOf(
 				InvalidCredentialsError
 			);
-			await expect(service.login(CREDENTIALS)).rejects.toBeInstanceOf(
+			await expect(service.login(CREDENTIALS, IP)).rejects.toBeInstanceOf(
 				InvalidCredentialsError
 			);
 
@@ -201,7 +201,7 @@ describe("AuthService", () => {
 			const error = new Error("connection lost");
 			usersService.findByEmail.mockRejectedValue(error);
 
-			await expect(service.login(CREDENTIALS)).rejects.toBe(error);
+			await expect(service.login(CREDENTIALS, IP)).rejects.toBe(error);
 		});
 
 		describe("lockout by failed attempts", () => {
@@ -318,18 +318,6 @@ describe("AuthService", () => {
 				expect(lockoutsService.releaseAttempt).toHaveBeenCalledWith(
 					CREDENTIALS.email,
 					IP
-				);
-			});
-
-			it("counts the attempt under an empty IP when the caller gives none", async () => {
-				usersService.findByEmail.mockResolvedValue(buildUser());
-				hashingService.verify.mockResolvedValue(true);
-
-				await service.login(CREDENTIALS);
-
-				expect(lockoutsService.tryReserveAttempt).toHaveBeenCalledWith(
-					CREDENTIALS.email,
-					""
 				);
 			});
 		});
