@@ -1,4 +1,5 @@
 import { INestApplication } from "@nestjs/common";
+import { AbstractLoader, ExpressLoader } from "@nestjs/serve-static";
 import { Test } from "@nestjs/testing";
 import { getStorageToken, ThrottlerStorage } from "@nestjs/throttler";
 import request from "supertest";
@@ -27,6 +28,8 @@ export async function createTestApp(): Promise<INestApplication<App>> {
 	const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
 		.overrideProvider(getStorageToken())
 		.useValue(unlimitedThrottlerStorage)
+		.overrideProvider(AbstractLoader)
+		.useClass(ExpressLoader)
 		.compile();
 
 	const app = moduleRef.createNestApplication<INestApplication<App>>({

@@ -13,6 +13,7 @@ import {
 	Reflector
 } from "@nestjs/core";
 import { ScheduleModule } from "@nestjs/schedule";
+import { ServeStaticModule } from "@nestjs/serve-static";
 import { ThrottlerGuard, ThrottlerModule } from "@nestjs/throttler";
 import { TypeOrmModule } from "@nestjs/typeorm";
 
@@ -23,6 +24,7 @@ import appConfig from "./common/config/app.config";
 import authConfig from "./common/config/auth.config";
 import corsConfig from "./common/config/cors.config";
 import databaseConfig from "./common/config/database.config";
+import webConfig from "./common/config/web.config";
 import { AllExceptionsFilter } from "./common/filters/all-exceptions.filter";
 import { JsonContentTypeMiddleware } from "./common/middleware/json-content-type.middleware";
 import { RequestValidationPipe } from "./common/pipes/request-validation.pipe";
@@ -37,11 +39,12 @@ import { UsersModule } from "./users/users.module";
 @Module({
 	imports: [
 		ConfigModule.forRoot({
-			load: [appConfig, authConfig, corsConfig, databaseConfig]
+			load: [appConfig, authConfig, corsConfig, databaseConfig, webConfig]
 		}),
 		ScheduleModule.forRoot(),
 		ThrottlerModule.forRoot([{ ttl: 60_000, limit: 100 }]),
 		TypeOrmModule.forRootAsync(databaseConfig.asProvider()),
+		ServeStaticModule.forRootAsync(webConfig.asProvider()),
 		UsersModule,
 		AuthModule,
 		AdminModule,

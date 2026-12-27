@@ -20,3 +20,12 @@ export function toBoolean(defaultValue: boolean): EnvTransform<boolean> {
 		return value === "true";
 	};
 }
+
+export function toOptionalString(
+	params: TransformFnParams
+): string | undefined {
+	const value: unknown = params.value;
+	if (typeof value !== "string" || value.trim() === "") return undefined;
+
+	return value;
+}
