@@ -52,7 +52,10 @@ describe("SectionCard", () => {
 		vi.unstubAllGlobals();
 	});
 
-	async function renderCard(card = cardData()) {
+	async function renderCard(
+		card = cardData(),
+		moves: { canMoveUp?: boolean; canMoveDown?: boolean } = {}
+	) {
 		const paid: PaidToggle = {
 			toggle: vi.fn(),
 			isPaid: row => row.paid,
@@ -61,11 +64,12 @@ describe("SectionCard", () => {
 		const outputs = {
 			rowOpened: vi.fn(),
 			rowAdded: vi.fn(),
-			action: vi.fn()
+			action: vi.fn(),
+			moveRequested: vi.fn()
 		};
 		await render(SectionCard, {
 			providers: [provideAppLocale()],
-			inputs: { card, paid },
+			inputs: { card, paid, ...moves },
 			on: outputs
 		});
 		return {
@@ -139,6 +143,86 @@ describe("SectionCard", () => {
 		);
 
 		expect(article.queryByText(/de las entradas/)).not.toBeInTheDocument();
+	});
+
+	it("shows neither the percentage nor the share nor the rest in an income section", async () => {
+		const { article } = await renderCard(
+			cardData({
+				section: sectionFixture({
+					type: "income",
+					shareValue: 50,
+					defaultContactId: "c-prici",
+					countsInTotal: false
+				}),
+				summary: summarySectionFixture({
+					type: "income",
+					percentOfIncome: 25.2
+				}),
+				rows: []
+			})
+		);
+
+		expect(article.queryByText(/de las entradas/)).not.toBeInTheDocument();
+		expect(article.queryByText(/Mi parte/)).not.toBeInTheDocument();
+		expect(article.queryByText(/^Resto/)).not.toBeInTheDocument();
+		expect(article.getByText("No suma al total")).toBeInTheDocument();
+	});
+
+	it("offers no way to move the only section of its page", async () => {
+		const user = userEvent.setup();
+		const { article } = await renderCard();
+
+		expect(
+			article.queryByRole("button", { name: "Mover Hogar" })
+		).not.toBeInTheDocument();
+		await user.click(
+			article.getByRole("button", { name: "Acciones de Hogar" })
+		);
+		await screen.findByRole("menuitem", { name: "Editar sección" });
+		expect(
+			screen.queryByRole("menuitem", { name: "Subir" })
+		).not.toBeInTheDocument();
+	});
+
+	it("moves from the menu and disables the move past the edge", async () => {
+		const user = userEvent.setup();
+		const { article, outputs } = await renderCard(cardData(), {
+			canMoveDown: true
+		});
+
+		await user.click(
+			article.getByRole("button", { name: "Acciones de Hogar" })
+		);
+		await user.click(
+			await screen.findByRole("menuitem", { name: "Subir" })
+		);
+		expect(outputs.moveRequested).not.toHaveBeenCalled();
+		await user.click(screen.getByRole("menuitem", { name: "Bajar" }));
+
+		expect(outputs.moveRequested).toHaveBeenCalledExactlyOnceWith({
+			move: "moveDown",
+			control: "menu"
+		});
+		expect(outputs.action).not.toHaveBeenCalled();
+	});
+
+	it("moves with the arrows of its handle, never past the edge", async () => {
+		const user = userEvent.setup();
+		const { article, outputs } = await renderCard(cardData(), {
+			canMoveUp: true
+		});
+		const handle = article.getByRole("button", { name: "Mover Hogar" });
+		expect(handle).toHaveAccessibleDescription(
+			"Arrastra o usa las flechas arriba y abajo"
+		);
+
+		handle.focus();
+		await user.keyboard("{ArrowDown}{ArrowUp}");
+
+		expect(outputs.moveRequested).toHaveBeenCalledExactlyOnceWith({
+			move: "moveUp",
+			control: "handle"
+		});
 	});
 
 	it("does not offer to pay the entries of an income section", async () => {

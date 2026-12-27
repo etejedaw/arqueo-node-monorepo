@@ -1,9 +1,12 @@
+import { CdkDragHandle } from "@angular/cdk/drag-drop";
 import {
 	ChangeDetectionStrategy,
 	Component,
 	computed,
+	type ElementRef,
 	input,
-	output
+	output,
+	viewChild
 } from "@angular/core";
 
 import { type Transaction } from "../../../../core/models";
@@ -17,29 +20,59 @@ import { restLabel } from "../../contact-label";
 import { type PaidToggle } from "../../inject-paid-toggle";
 import { type SectionCard as SectionCardData } from "../../month-view.model";
 import { TransactionLine } from "../transaction-line/transaction-line";
-import { type SectionCardAction } from "./section-card.model";
+import {
+	type SectionCardAction,
+	type SectionMove,
+	type SectionMoveControl,
+	type SectionMoveRequest
+} from "./section-card.model";
 
 const FULL_SHARE_PERCENT = 100;
 
-const CARD_ACTIONS: readonly UiActionMenuItem[] = [
-	{ id: "edit", label: "Editar sección", icon: "edit" },
-	{
-		id: "delete",
-		label: "Eliminar sección",
-		icon: "delete",
-		tone: "danger",
-		separated: true
-	}
-];
+const HANDLE_HINT = "Arrastra o usa las flechas arriba y abajo";
+
+const EDIT_ACTION: UiActionMenuItem = {
+	id: "edit",
+	label: "Editar sección",
+	icon: "edit"
+};
+const DELETE_ACTION: UiActionMenuItem = {
+	id: "delete",
+	label: "Eliminar sección",
+	icon: "delete",
+	tone: "danger",
+	separated: true
+};
 
 @Component({
 	selector: "app-section-card",
-	imports: [MoneyPipe, TransactionLine, UiActionMenu],
+	imports: [CdkDragHandle, MoneyPipe, TransactionLine, UiActionMenu],
 	template: `
 		<article [attr.aria-labelledby]="headingId()">
-			<header class="flex items-start gap-2 pb-2.5">
-				<div class="min-w-0 flex-1 pt-1">
-					<div class="flex min-w-0 items-baseline gap-1.5">
+			<header #header class="pb-2.5">
+				<div class="flex items-center gap-1.5">
+					@if (isMovable()) {
+						<button
+							#handle
+							cdkDragHandle
+							type="button"
+							aria-keyshortcuts="ArrowUp ArrowDown"
+							class="-mr-1.5 -ml-[11px] inline-flex h-[32px] w-[44px] flex-none cursor-grab items-center justify-center rounded-full text-fg-muted transition hover:text-fg focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand lg:-mr-[calc(0.375rem+2px)] lg:-ml-[42px] tap:h-[44px]"
+							[attr.aria-label]="'Mover ' + card().section.name"
+							[attr.aria-description]="handleHint"
+							(keydown.arrowup)="onHandleKey($event, 'moveUp')"
+							(keydown.arrowdown)="
+								onHandleKey($event, 'moveDown')
+							"
+						>
+							<span
+								aria-hidden="true"
+								class="material-icons !text-xl"
+								>drag_indicator</span
+							>
+						</button>
+					}
+					<div class="flex min-w-0 flex-1 items-baseline gap-1.5">
 						<h3
 							class="m-0 truncate font-sans text-row leading-tight font-semibold tracking-normal"
 							[id]="headingId()"
@@ -56,22 +89,14 @@ const CARD_ACTIONS: readonly UiActionMenuItem[] = [
 							>
 						}
 					</div>
-					@if (details().length > 0) {
-						<p
-							class="m-0 mt-1 flex flex-wrap gap-x-1 text-compact leading-snug text-fg-muted"
-						>
-							@for (detail of details(); track $index) {
-								@if (!$first) {
-									<span aria-hidden="true">·</span>
-								}
-								<span>{{ detail }}</span>
-							}
-						</p>
-					}
-				</div>
-				<div class="pt-1 text-right leading-tight">
+					<ui-action-menu
+						[label]="'Acciones de ' + card().section.name"
+						[heading]="card().section.name"
+						[items]="actions()"
+						(selected)="onAction($event)"
+					/>
 					<span
-						class="block text-compact font-medium tabular-nums whitespace-nowrap"
+						class="flex-none text-right text-compact font-medium tabular-nums whitespace-nowrap"
 						[class.text-fg-secondary]="countsInTotal()"
 						[class.text-fg-muted]="!countsInTotal()"
 						>{{
@@ -81,20 +106,31 @@ const CARD_ACTIONS: readonly UiActionMenuItem[] = [
 							) | money
 						}}</span
 					>
-					@if (isShared()) {
-						<span
-							class="text-caption whitespace-nowrap text-fg-muted tabular-nums"
-							>de {{ card().summary.total | money }}</span
-						>
-					}
 				</div>
-				<ui-action-menu
-					class="-mt-1 -mr-2"
-					[label]="'Acciones de ' + card().section.name"
-					[heading]="card().section.name"
-					[items]="actions"
-					(selected)="onAction($event)"
-				/>
+				@if (details().length > 0 || isShared()) {
+					<div
+						class="flex items-baseline gap-2 text-fg-muted"
+						[class.pl-[33px]]="isMovable()"
+						[class.lg:pl-0]="isMovable()"
+					>
+						<p
+							class="m-0 flex min-w-0 flex-1 flex-wrap gap-x-1 text-compact leading-snug"
+						>
+							@for (detail of details(); track $index) {
+								@if (!$first) {
+									<span aria-hidden="true">·</span>
+								}
+								<span>{{ detail }}</span>
+							}
+						</p>
+						@if (isShared()) {
+							<span
+								class="flex-none text-caption whitespace-nowrap tabular-nums"
+								>de {{ card().summary.total | money }}</span
+							>
+						}
+					</div>
+				}
 			</header>
 			@if (card().rows.length > 0) {
 				<ul class="m-0 list-none p-0">
@@ -131,11 +167,43 @@ const CARD_ACTIONS: readonly UiActionMenuItem[] = [
 export class SectionCard {
 	readonly card = input.required<SectionCardData>();
 	readonly paid = input.required<PaidToggle>();
+	readonly canMoveUp = input(false);
+	readonly canMoveDown = input(false);
 	readonly rowOpened = output<Transaction>();
 	readonly rowAdded = output<void>();
 	readonly action = output<SectionCardAction>();
+	readonly moveRequested = output<SectionMoveRequest>();
 
-	protected readonly actions = CARD_ACTIONS;
+	private readonly header =
+		viewChild.required<ElementRef<HTMLElement>>("header");
+	private readonly handle =
+		viewChild<ElementRef<HTMLButtonElement>>("handle");
+	private readonly menu = viewChild.required(UiActionMenu);
+
+	protected readonly handleHint = HANDLE_HINT;
+	protected readonly isMovable = computed(
+		() => this.canMoveUp() || this.canMoveDown()
+	);
+	protected readonly actions = computed<readonly UiActionMenuItem[]>(() =>
+		this.isMovable()
+			? [
+					EDIT_ACTION,
+					{
+						id: "moveUp",
+						label: "Subir",
+						icon: "arrow_upward",
+						disabled: !this.canMoveUp()
+					},
+					{
+						id: "moveDown",
+						label: "Bajar",
+						icon: "arrow_downward",
+						disabled: !this.canMoveDown()
+					},
+					DELETE_ACTION
+				]
+			: [EDIT_ACTION, DELETE_ACTION]
+	);
 
 	protected readonly headingId = computed(
 		() => `section-${this.card().section.id}`
@@ -148,7 +216,9 @@ export class SectionCard {
 	);
 	protected readonly percent = computed(() => {
 		const percent = this.card().summary.percentOfIncome;
-		return percent === null ? null : formatPercentOfIncome(percent);
+		return percent === null || !this.isExpense()
+			? null
+			: formatPercentOfIncome(percent);
 	});
 	protected readonly isShared = computed(
 		() => this.card().summary.myShare !== this.card().summary.total
@@ -181,8 +251,8 @@ export class SectionCard {
 	protected readonly details = computed(() =>
 		[
 			this.paidLabel(),
-			this.shareChip(),
-			this.restChip(),
+			this.isExpense() ? this.shareChip() : null,
+			this.isExpense() ? this.restChip() : null,
 			this.countsInTotal() ? null : "No suma al total"
 		].filter(detail => detail !== null)
 	);
@@ -190,6 +260,28 @@ export class SectionCard {
 	protected onAction(id: string) {
 		if (id === "edit" || id === "delete") {
 			this.action.emit(id);
+		} else if (id === "moveUp" || id === "moveDown") {
+			this.requestMove(id, "menu");
+		}
+	}
+
+	protected onHandleKey(event: Event, move: SectionMove) {
+		event.preventDefault();
+		this.requestMove(move, "handle");
+	}
+
+	focusMoveControl(control: SectionMoveControl) {
+		if (control === "handle") {
+			this.handle()?.nativeElement.focus({ preventScroll: true });
+		} else {
+			this.menu().focusTrigger();
+		}
+		this.header().nativeElement.scrollIntoView({ block: "nearest" });
+	}
+
+	private requestMove(move: SectionMove, control: SectionMoveControl) {
+		if (move === "moveUp" ? this.canMoveUp() : this.canMoveDown()) {
+			this.moveRequested.emit({ move, control });
 		}
 	}
 }
