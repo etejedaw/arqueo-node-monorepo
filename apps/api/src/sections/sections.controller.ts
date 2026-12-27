@@ -9,7 +9,9 @@ import {
 	ParseIntPipe,
 	ParseUUIDPipe,
 	Patch,
-	Post
+	Post,
+	Put,
+	Query
 } from "@nestjs/common";
 
 import { Auth } from "../auth/decorators/auth.decorator";
@@ -18,6 +20,8 @@ import type { AuthUser } from "../auth/interfaces/auth-user.interface";
 import { Serialize } from "../common/decorators/serialize.decorator";
 import { PeriodsService } from "../periods/periods.service";
 import { CreateSectionDto } from "./dto/create-section.dto";
+import { DeleteSectionDto } from "./dto/delete-section.dto";
+import { ReorderSectionsDto } from "./dto/reorder-sections.dto";
 import { UpdateSectionDto } from "./dto/update-section.dto";
 import { Section } from "./entities/section.entity";
 import { SectionCode } from "./interfaces/section-code.interface";
@@ -70,6 +74,23 @@ export class SectionsController {
 
 	@Auth("sections:update")
 	@Serialize(SectionResponse)
+	@Put("periods/:year/:month/sections/order")
+	async reorder(
+		@CurrentUser() user: AuthUser,
+		@Param("year", ParseIntPipe) year: number,
+		@Param("month", ParseIntPipe) month: number,
+		@Body() reorderSectionsDto: ReorderSectionsDto
+	): Promise<Section[]> {
+		return await this.sectionsService.reorder(
+			user.id,
+			year,
+			month,
+			reorderSectionsDto
+		);
+	}
+
+	@Auth("sections:update")
+	@Serialize(SectionResponse)
 	@Patch("periods/:year/:month/sections/:id")
 	async update(
 		@CurrentUser() user: AuthUser,
@@ -94,9 +115,15 @@ export class SectionsController {
 		@CurrentUser() user: AuthUser,
 		@Param("year", ParseIntPipe) year: number,
 		@Param("month", ParseIntPipe) month: number,
-		@Param("id", ParseUUIDPipe) id: string
+		@Param("id", ParseUUIDPipe) id: string,
+		@Query() deleteSectionDto: DeleteSectionDto
 	): Promise<void> {
-		const period = await this.periodsService.findOne(user.id, year, month);
-		await this.sectionsService.remove(period.id, id);
+		await this.sectionsService.remove(
+			user.id,
+			year,
+			month,
+			id,
+			deleteSectionDto
+		);
 	}
 }

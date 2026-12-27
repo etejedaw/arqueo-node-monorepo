@@ -11,6 +11,8 @@ import { sortOrderAfter } from "../common/sorting/sort-order-after";
 import { ContactsService } from "../contacts/contacts.service";
 import { PeriodsService } from "../periods/periods.service";
 import { CreateSectionDto } from "./dto/create-section.dto";
+import { DeleteSectionDto } from "./dto/delete-section.dto";
+import { ReorderSectionsDto } from "./dto/reorder-sections.dto";
 import { UpdateSectionDto } from "./dto/update-section.dto";
 import { Section } from "./entities/section.entity";
 import { pickFreeCode, toSectionCode } from "./helpers/to-section-code.helper";
@@ -20,7 +22,8 @@ import {
 	InvalidShareError,
 	SectionCodeAlreadyInUseError,
 	SectionNotEmptyError,
-	SectionNotFoundError
+	SectionNotFoundError,
+	SectionOrderOutdatedError
 } from "./sections.errors";
 import type { ShareType } from "./types/share-type.type";
 
@@ -125,18 +128,69 @@ export class SectionsService {
 		);
 	}
 
-	async remove(periodId: string, id: string): Promise<void> {
+	async reorder(
+		userId: string,
+		year: number,
+		month: number,
+		{ sectionIds }: ReorderSectionsDto
+	): Promise<Section[]> {
+		const orderedIds = sectionIds.map(id => id.toLowerCase());
+
+		return await this.sectionsRepository.manager.transaction(
+			async manager => {
+				const period = await this.periodsService.findOneForUpdate(
+					userId,
+					year,
+					month,
+					manager
+				);
+				const sections = await manager.find(Section, {
+					where: { periodId: period.id },
+					order: { id: "ASC" },
+					lock: { mode: "pessimistic_write" }
+				});
+				const sectionsById = new Map(
+					sections.map(section => [section.id, section])
+				);
+				const ordered = orderedIds.flatMap(
+					id => sectionsById.get(id) ?? []
+				);
+				if (
+					orderedIds.length !== sections.length ||
+					new Set(ordered).size !== sections.length
+				)
+					throw new SectionOrderOutdatedError(period.id);
+
+				ordered.forEach((section, sortOrder) => {
+					section.sortOrder = sortOrder;
+				});
+
+				return await manager.save(ordered);
+			}
+		);
+	}
+
+	async remove(
+		userId: string,
+		year: number,
+		month: number,
+		id: string,
+		{ withTransactions = false }: DeleteSectionDto
+	): Promise<void> {
 		await this.sectionsRepository.manager.transaction(async manager => {
+			const period = await this.periodsService.findOneForUpdate(
+				userId,
+				year,
+				month,
+				manager
+			);
 			const section = await manager.findOne(Section, {
-				where: { id, periodId },
+				where: { id, periodId: period.id },
 				lock: { mode: "pessimistic_write" }
 			});
 			if (!section) throw new SectionNotFoundError(id);
 
-			const hasRows = await manager.exists("Transaction", {
-				where: { sectionId: id }
-			});
-			if (hasRows) throw new SectionNotEmptyError(id);
+			if (!withTransactions) await this.assertEmpty(manager, id);
 
 			await manager.remove(section);
 		});
@@ -305,6 +359,16 @@ export class SectionsService {
 			.getMany();
 
 		return new Set(sections.map(section => section.code));
+	}
+
+	private async assertEmpty(
+		manager: EntityManager,
+		sectionId: string
+	): Promise<void> {
+		const hasRows = await manager.exists("Transaction", {
+			where: { sectionId }
+		});
+		if (hasRows) throw new SectionNotEmptyError(sectionId);
 	}
 
 	private assertValidShare(shareType: ShareType, shareValue: number): void {

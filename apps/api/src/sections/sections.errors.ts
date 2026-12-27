@@ -27,6 +27,14 @@ export class SectionNotEmptyError extends DomainError {
 	}
 }
 
+export class SectionOrderOutdatedError extends DomainError {
+	readonly code = "SECTION_ORDER_OUTDATED";
+
+	constructor(readonly periodId: string) {
+		super("The order does not match the current sections of the month");
+	}
+}
+
 export class InvalidShareError extends DomainError {
 	readonly code = "INVALID_SHARE";
 
@@ -42,5 +50,6 @@ export const SectionsErrorsFilter = createErrorsFilter([
 	[SectionNotFoundError, HttpStatus.NOT_FOUND],
 	[SectionCodeAlreadyInUseError, HttpStatus.CONFLICT],
 	[SectionNotEmptyError, HttpStatus.CONFLICT],
+	[SectionOrderOutdatedError, HttpStatus.CONFLICT],
 	[InvalidShareError, HttpStatus.UNPROCESSABLE_ENTITY]
 ]);
