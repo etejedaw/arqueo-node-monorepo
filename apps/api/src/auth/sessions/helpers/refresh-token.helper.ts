@@ -13,11 +13,21 @@ export function hashRefreshToken(refreshToken: string): string {
 	return createHash("sha256").update(refreshToken).digest("hex");
 }
 
+export function sessionExpiresAt(
+	loggedInAt: Date,
+	maxLifetimeMs: number
+): Date {
+	return new Date(loggedInAt.getTime() + maxLifetimeMs);
+}
+
 export function refreshTokenExpiresAt(
 	issuedAt: Date,
-	lifetimeMs: number
+	lifetimeMs: number,
+	sessionEndsAt: Date
 ): Date {
-	return new Date(issuedAt.getTime() + lifetimeMs);
+	return new Date(
+		Math.min(issuedAt.getTime() + lifetimeMs, sessionEndsAt.getTime())
+	);
 }
 
 export function isExpired(expiresAt: Date, now: Date): boolean {

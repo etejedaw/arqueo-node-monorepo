@@ -23,6 +23,7 @@ export class RefreshToken {
 
 	@Column({ type: "text", unique: true }) tokenHash: string;
 	@Column({ type: "timestamptz" }) expiresAt: Date;
+	@Column({ type: "timestamptz" }) sessionExpiresAt: Date;
 	@Column({ type: "timestamptz", nullable: true }) rotatedAt: Date | null;
 	@CreateDateColumn({ type: "timestamptz" }) createdAt: Date;
 	@UpdateDateColumn({ type: "timestamptz" }) updatedAt: Date;

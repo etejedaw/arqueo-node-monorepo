@@ -11,7 +11,8 @@ import {
 	isExpired,
 	isIssuedBeforePasswordChange,
 	isWithinReuseGracePeriod,
-	refreshTokenExpiresAt
+	refreshTokenExpiresAt,
+	sessionExpiresAt
 } from "./helpers/refresh-token.helper";
 import { IssuedRefreshToken } from "./interfaces/issued-refresh-token.interface";
 import { RotatedRefreshToken } from "./interfaces/rotated-refresh-token.interface";
@@ -35,10 +36,13 @@ export class SessionsService {
 	) {}
 
 	async create(userId: string): Promise<IssuedRefreshToken> {
+		const now = new Date();
+
 		return await this.insert(
 			this.refreshTokensRepository.manager,
 			userId,
-			new Date()
+			now,
+			sessionExpiresAt(now, this.config.sessionMaxLifetimeMs)
 		);
 	}
 
@@ -83,7 +87,7 @@ export class SessionsService {
 			where: { tokenHash },
 			lock: this.writeLock
 		});
-		if (!owner || !refreshToken || isExpired(refreshToken.expiresAt, now))
+		if (!owner || !refreshToken || this.isOver(refreshToken, now))
 			return null;
 		if (
 			isIssuedBeforePasswordChange(
@@ -104,10 +108,18 @@ export class SessionsService {
 		const replacement = await this.insert(
 			manager,
 			refreshToken.userId,
-			now
+			now,
+			refreshToken.sessionExpiresAt
 		);
 
 		return { userId: refreshToken.userId, replacement };
+	}
+
+	private isOver(refreshToken: RefreshToken, now: Date): boolean {
+		return (
+			isExpired(refreshToken.expiresAt, now) ||
+			isExpired(refreshToken.sessionExpiresAt, now)
+		);
 	}
 
 	private async rejectReuse(
@@ -144,18 +156,21 @@ export class SessionsService {
 	private async insert(
 		manager: EntityManager,
 		userId: string,
-		issuedAt: Date
+		issuedAt: Date,
+		sessionEndsAt: Date
 	): Promise<IssuedRefreshToken> {
 		const token = generateRefreshToken();
 		const expiresAt = refreshTokenExpiresAt(
 			issuedAt,
-			this.config.refreshTokenLifetimeMs
+			this.config.refreshTokenLifetimeMs,
+			sessionEndsAt
 		);
 
 		await manager.insert(RefreshToken, {
 			userId,
 			tokenHash: hashRefreshToken(token),
-			expiresAt
+			expiresAt,
+			sessionExpiresAt: sessionEndsAt
 		});
 
 		return { token, expiresAt };
