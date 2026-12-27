@@ -6,8 +6,10 @@ import { forkJoin } from "rxjs";
 import { type MonthRef } from "../../core/models";
 import { apiErrorCode } from "../../core/utils/api-error";
 import { injectContactNames } from "./inject-contact-names";
+import { injectSectionOrder } from "./inject-section-order";
 import { MonthSummaryService } from "./month-summary";
 import { buildMonthView } from "./month-view";
+import { inSectionOrder } from "./section-order";
 import { SectionsService } from "./sections";
 import { TransactionsService } from "./transactions";
 
@@ -40,9 +42,19 @@ export function injectMonthData(month: Signal<MonthRef>) {
 		resource.hasValue() ? resource.value() : undefined
 	);
 	const contactNames = injectContactNames(loaded);
+	const sectionOrder = injectSectionOrder({
+		month,
+		sections: computed(() => loaded()?.sections),
+		saved: () => resource.reload()
+	});
 	const view = computed(() => {
 		const data = loaded();
-		return data ? buildMonthView(data, contactNames()) : null;
+		return data
+			? buildMonthView(
+					inSectionOrder(data, sectionOrder.order()),
+					contactNames()
+				)
+			: null;
 	});
 	const isMissing = computed(() => isMissingMonth(resource.error()));
 	const hasFailed = computed(
@@ -55,6 +67,7 @@ export function injectMonthData(month: Signal<MonthRef>) {
 		isMissing,
 		hasFailed,
 		isLoading,
+		moveSection: sectionOrder.move,
 		reload: () => resource.reload()
 	};
 }
