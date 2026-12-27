@@ -10,5 +10,5 @@ export const REFRESH_TOKEN_COOKIE_OPTIONS: CookieOptions = {
 	httpOnly: true,
 	secure: true,
 	sameSite: "strict",
-	path: "/v1/auth"
+	path: "/api/v1/auth"
 };

@@ -643,7 +643,7 @@ function transactionsPath(
 	year: number | string,
 	month: number | string
 ): string {
-	return `/v1/periods/${year}/${month}/transactions`;
+	return `/api/v1/periods/${year}/${month}/transactions`;
 }
 
 function transactionPath(
@@ -901,7 +901,7 @@ describe("roles on the transactions endpoints", () => {
 	);
 });
 
-describe("GET /v1/periods/:year/:month/transactions", () => {
+describe("GET /api/v1/periods/:year/:month/transactions", () => {
 	it("returns an empty list for a month without rows", async () => {
 		const { authorization, periodId } = await setupMonth();
 		await createSection(periodId);
@@ -1233,7 +1233,9 @@ describe("GET /v1/periods/:year/:month/transactions", () => {
 				{ shareType: "percent", shareValue: 100 }
 			);
 			await api()
-				.patch(`/v1/periods/${YEAR}/${MONTH}/sections/${section.id}`)
+				.patch(
+					`/api/v1/periods/${YEAR}/${MONTH}/sections/${section.id}`
+				)
 				.set("Authorization", authorization)
 				.send({ shareType: "fixed", shareValue: 300 })
 				.expect(200);
@@ -1250,7 +1252,9 @@ describe("GET /v1/periods/:year/:month/transactions", () => {
 				shareValue: 10
 			});
 			await api()
-				.patch(`/v1/periods/${YEAR}/${MONTH}/sections/${section.id}`)
+				.patch(
+					`/api/v1/periods/${YEAR}/${MONTH}/sections/${section.id}`
+				)
 				.set("Authorization", authorization)
 				.send({ shareType: "fixed", shareValue: 300 })
 				.expect(200);
@@ -1320,7 +1324,7 @@ describe("GET /v1/periods/:year/:month/transactions", () => {
 	});
 });
 
-describe("GET /v1/periods/:year/:month/transactions with unexpected input", () => {
+describe("GET /api/v1/periods/:year/:month/transactions with unexpected input", () => {
 	it.each([
 		["the month 00", "00", "INVALID_PERIOD"],
 		["the month 9.0", "9.0", "BAD_REQUEST"],
@@ -1407,7 +1411,7 @@ describe("GET /v1/periods/:year/:month/transactions with unexpected input", () =
 			await setupTransaction();
 		await deleteTransaction(authorization, transaction.id);
 		await api()
-			.delete(`/v1/periods/${YEAR}/${MONTH}/sections/${section.id}`)
+			.delete(`/api/v1/periods/${YEAR}/${MONTH}/sections/${section.id}`)
 			.set("Authorization", authorization)
 			.expect(204);
 
@@ -1462,7 +1466,7 @@ describe("GET /v1/periods/:year/:month/transactions with unexpected input", () =
 	});
 });
 
-describe("POST /v1/periods/:year/:month/transactions", () => {
+describe("POST /api/v1/periods/:year/:month/transactions", () => {
 	describe("position in the section", () => {
 		async function postedSortOrder(
 			authorization: string,
@@ -2442,7 +2446,7 @@ describe("POST /v1/periods/:year/:month/transactions", () => {
 	});
 });
 
-describe("POST /v1/periods/:year/:month/transactions with unexpected input", () => {
+describe("POST /api/v1/periods/:year/:month/transactions with unexpected input", () => {
 	describe("repeated and parallel requests", () => {
 		it("creates two rows for the same body sent twice as a double click", async () => {
 			const { authorization, section } = await setupSection();
@@ -2492,7 +2496,7 @@ describe("POST /v1/periods/:year/:month/transactions with unexpected input", () 
 			const [created, deleted] = await Promise.all([
 				postTransaction(authorization, validBody(section.id)),
 				api()
-					.delete(`/v1/periods/${YEAR}/${MONTH}`)
+					.delete(`/api/v1/periods/${YEAR}/${MONTH}`)
 					.set("Authorization", authorization)
 			]);
 
@@ -2508,7 +2512,7 @@ describe("POST /v1/periods/:year/:month/transactions with unexpected input", () 
 				postTransaction(authorization, validBody(section.id)),
 				api()
 					.delete(
-						`/v1/periods/${YEAR}/${MONTH}/sections/${section.id}`
+						`/api/v1/periods/${YEAR}/${MONTH}/sections/${section.id}`
 					)
 					.set("Authorization", authorization)
 			]);
@@ -2620,7 +2624,9 @@ describe("POST /v1/periods/:year/:month/transactions with unexpected input", () 
 		it("answers 404 for a section another tab just deleted and stores nothing", async () => {
 			const { authorization, section } = await setupSection();
 			await api()
-				.delete(`/v1/periods/${YEAR}/${MONTH}/sections/${section.id}`)
+				.delete(
+					`/api/v1/periods/${YEAR}/${MONTH}/sections/${section.id}`
+				)
 				.set("Authorization", authorization)
 				.expect(204);
 
@@ -2754,7 +2760,7 @@ describe("POST /v1/periods/:year/:month/transactions with unexpected input", () 
 	});
 });
 
-describe("PATCH /v1/periods/:year/:month/transactions/:id", () => {
+describe("PATCH /api/v1/periods/:year/:month/transactions/:id", () => {
 	describe("editing", () => {
 		it.each([
 			["description", "Arriendo de octubre"],
@@ -3877,7 +3883,7 @@ describe("PATCH /v1/periods/:year/:month/transactions/:id", () => {
 	});
 });
 
-describe("PATCH /v1/periods/:year/:month/transactions/:id with unexpected input", () => {
+describe("PATCH /api/v1/periods/:year/:month/transactions/:id with unexpected input", () => {
 	describe("text as people write it", () => {
 		it("stores SQL and HTML text literally", async () => {
 			const { authorization, transaction } = await setupTransaction();
@@ -4062,7 +4068,7 @@ describe("PATCH /v1/periods/:year/:month/transactions/:id with unexpected input"
 				}),
 				api()
 					.delete(
-						`/v1/periods/${YEAR}/${MONTH}/sections/${target.id}`
+						`/api/v1/periods/${YEAR}/${MONTH}/sections/${target.id}`
 					)
 					.set("Authorization", authorization)
 			]);
@@ -4340,7 +4346,7 @@ describe("PATCH /v1/periods/:year/:month/transactions/:id with unexpected input"
 	});
 });
 
-describe("DELETE /v1/periods/:year/:month/transactions/:id", () => {
+describe("DELETE /api/v1/periods/:year/:month/transactions/:id", () => {
 	it("answers 204 with no body and removes the row", async () => {
 		const { authorization, transaction } = await setupTransaction();
 
@@ -4393,7 +4399,7 @@ describe("DELETE /v1/periods/:year/:month/transactions/:id", () => {
 		await deleteTransaction(authorization, transaction.id);
 
 		await api()
-			.delete(`/v1/periods/${YEAR}/${MONTH}/sections/${section.id}`)
+			.delete(`/api/v1/periods/${YEAR}/${MONTH}/sections/${section.id}`)
 			.set("Authorization", authorization)
 			.expect(204);
 	});
@@ -4515,7 +4521,7 @@ describe("DELETE /v1/periods/:year/:month/transactions/:id", () => {
 	});
 });
 
-describe("DELETE /v1/periods/:year/:month/transactions/:id with unexpected input", () => {
+describe("DELETE /api/v1/periods/:year/:month/transactions/:id with unexpected input", () => {
 	it("answers 404 when it is deleted twice", async () => {
 		const { authorization, transaction } = await setupTransaction();
 
@@ -4689,7 +4695,7 @@ describe("DELETE /v1/periods/:year/:month/transactions/:id with unexpected input
 	});
 });
 
-describe("POST /v1/periods/:year/:month/transactions in a series", () => {
+describe("POST /api/v1/periods/:year/:month/transactions in a series", () => {
 	describe("starting a series", () => {
 		it("creates a recurring row in a new series of the user and answers it with its series", async () => {
 			const { user, authorization, sectionIds } =
@@ -5231,7 +5237,7 @@ describe("POST /v1/periods/:year/:month/transactions in a series", () => {
 	});
 });
 
-describe("POST /v1/periods/:year/:month/transactions in a section recurring by default", () => {
+describe("POST /api/v1/periods/:year/:month/transactions in a section recurring by default", () => {
 	it("starts a recurring series when recurring does not come", async () => {
 		const { authorization, sectionIds } = await setupSeriesMonths({
 			recurringByDefault: true
@@ -5404,7 +5410,7 @@ describe("POST /v1/periods/:year/:month/transactions in a section recurring by d
 	});
 });
 
-describe("GET /v1/periods/:year/:month/transactions in a series", () => {
+describe("GET /api/v1/periods/:year/:month/transactions in a series", () => {
 	it("lists each row with its series and its installment", async () => {
 		const { user, authorization, sectionIds } = await setupSeriesMonths();
 		const series = await createSeries(user.id, {
@@ -5442,7 +5448,7 @@ describe("GET /v1/periods/:year/:month/transactions in a series", () => {
 	});
 });
 
-describe("PATCH /v1/periods/:year/:month/transactions/:id in a series", () => {
+describe("PATCH /api/v1/periods/:year/:month/transactions/:id in a series", () => {
 	describe("following months", () => {
 		it("applies the description, the amount and the share to the rows of the series in the following months, also those edited by hand", async () => {
 			const { authorization, series, rows } = await setupSeriesRows();
@@ -6153,7 +6159,7 @@ describe("PATCH /v1/periods/:year/:month/transactions/:id in a series", () => {
 	});
 });
 
-describe("DELETE /v1/periods/:year/:month/transactions/:id in a series", () => {
+describe("DELETE /api/v1/periods/:year/:month/transactions/:id in a series", () => {
 	it.each([undefined, "this"])(
 		"deletes only the row with scope %p and keeps the series open",
 		async scope => {
@@ -7549,7 +7555,7 @@ async function deleteUser(userId: string): Promise<void> {
 
 async function deletePeriod(authorization: string): Promise<void> {
 	await api()
-		.delete(`/v1/periods/${YEAR}/${MONTH}`)
+		.delete(`/api/v1/periods/${YEAR}/${MONTH}`)
 		.set("Authorization", authorization)
 		.expect(204);
 }

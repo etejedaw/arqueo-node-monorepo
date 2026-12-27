@@ -29,7 +29,7 @@ describe("configureApp", () => {
 		return request(app.getHttpServer());
 	}
 
-	it.each(["/", "/main-ABCD1234.js", "/v1/no-existe"])(
+	it.each(["/", "/main-ABCD1234.js", "/api/v1/no-existe"])(
 		"sends the default Content-Security-Policy with %s",
 		async path => {
 			const response = await web().get(path);

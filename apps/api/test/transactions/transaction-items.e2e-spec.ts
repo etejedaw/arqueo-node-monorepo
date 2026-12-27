@@ -398,7 +398,7 @@ function itemsPath(
 	month: number | string,
 	transactionId: string
 ): string {
-	return `/v1/periods/${year}/${month}/transactions/${transactionId}/items`;
+	return `/api/v1/periods/${year}/${month}/transactions/${transactionId}/items`;
 }
 
 function itemPath(
@@ -460,7 +460,7 @@ async function deleteItem(
 
 async function getTransactions(authorization: string) {
 	return await api()
-		.get(`/v1/periods/${YEAR}/${MONTH}/transactions`)
+		.get(`/api/v1/periods/${YEAR}/${MONTH}/transactions`)
 		.set("Authorization", authorization);
 }
 
@@ -638,7 +638,7 @@ describe("roles on the transaction items endpoints", () => {
 	);
 });
 
-describe("POST /v1/periods/:year/:month/transactions/:id/items", () => {
+describe("POST /api/v1/periods/:year/:month/transactions/:id/items", () => {
 	describe("creating", () => {
 		it("creates an item, answers the whole row and persists the item", async () => {
 			const { authorization, section, transaction } = await setupRow({
@@ -1735,7 +1735,7 @@ describe("POST /v1/periods/:year/:month/transactions/:id/items", () => {
 	});
 });
 
-describe("POST /v1/periods/:year/:month/transactions/:id/items with unexpected input", () => {
+describe("POST /api/v1/periods/:year/:month/transactions/:id/items with unexpected input", () => {
 	describe("repeated and parallel requests", () => {
 		it("creates two items for the same body sent twice as a double click", async () => {
 			const { authorization, transaction } = await setupRow({
@@ -1899,7 +1899,7 @@ describe("POST /v1/periods/:year/:month/transactions/:id/items with unexpected i
 				),
 				api()
 					.patch(
-						`/v1/periods/${YEAR}/${MONTH}/transactions/${transaction.id}`
+						`/api/v1/periods/${YEAR}/${MONTH}/transactions/${transaction.id}`
 					)
 					.set("Authorization", authorization)
 					.send({ amount: 777 })
@@ -1918,7 +1918,7 @@ describe("POST /v1/periods/:year/:month/transactions/:id/items with unexpected i
 				postItem(authorization, transaction.id, validItem()),
 				api()
 					.delete(
-						`/v1/periods/${YEAR}/${MONTH}/transactions/${transaction.id}`
+						`/api/v1/periods/${YEAR}/${MONTH}/transactions/${transaction.id}`
 					)
 					.set("Authorization", authorization)
 			]);
@@ -2146,7 +2146,7 @@ describe("POST /v1/periods/:year/:month/transactions/:id/items with unexpected i
 	});
 });
 
-describe("PATCH /v1/periods/:year/:month/transactions/:id/items/:itemId", () => {
+describe("PATCH /api/v1/periods/:year/:month/transactions/:id/items/:itemId", () => {
 	describe("editing", () => {
 		it.each([
 			["description", "Feria"],
@@ -3045,7 +3045,7 @@ describe("PATCH /v1/periods/:year/:month/transactions/:id/items/:itemId", () => 
 	});
 });
 
-describe("PATCH /v1/periods/:year/:month/transactions/:id/items/:itemId with unexpected input", () => {
+describe("PATCH /api/v1/periods/:year/:month/transactions/:id/items/:itemId with unexpected input", () => {
 	describe("text as people write it", () => {
 		it("stores SQL and HTML text literally", async () => {
 			const { authorization, transaction, items } =
@@ -3446,7 +3446,7 @@ describe("PATCH /v1/periods/:year/:month/transactions/:id/items/:itemId with une
 	});
 });
 
-describe("DELETE /v1/periods/:year/:month/transactions/:id/items/:itemId", () => {
+describe("DELETE /api/v1/periods/:year/:month/transactions/:id/items/:itemId", () => {
 	it("answers 204 with no body and removes the item", async () => {
 		const { authorization, transaction, items } = await setupRowWithItems([
 			{ amount: 100 },
@@ -3555,7 +3555,7 @@ describe("DELETE /v1/periods/:year/:month/transactions/:id/items/:itemId", () =>
 
 		const response = await api()
 			.patch(
-				`/v1/periods/${YEAR}/${MONTH}/transactions/${transaction.id}`
+				`/api/v1/periods/${YEAR}/${MONTH}/transactions/${transaction.id}`
 			)
 			.set("Authorization", authorization)
 			.send({ amount: 4321 });
@@ -3828,7 +3828,7 @@ describe("DELETE /v1/periods/:year/:month/transactions/:id/items/:itemId", () =>
 	});
 });
 
-describe("DELETE /v1/periods/:year/:month/transactions/:id/items/:itemId with unexpected input", () => {
+describe("DELETE /api/v1/periods/:year/:month/transactions/:id/items/:itemId with unexpected input", () => {
 	it("answers 404 when it is deleted twice and keeps the amount of the first deletion", async () => {
 		const { authorization, transaction, items } = await setupRowWithItems([
 			{ amount: 100 },
@@ -4536,7 +4536,7 @@ describe("items of an erratic user", () => {
 				validItem()
 			);
 			const refusedRefresh = await api()
-				.post("/v1/auth/refresh")
+				.post("/api/v1/auth/refresh")
 				.set("Cookie", `refresh_token=${session.refreshToken}`);
 			const itemsWhileDeactivated = await countOf(TransactionItem);
 			const reactivated = await setActiveOverHttp(
@@ -4649,13 +4649,15 @@ async function expectAmountEqualsItems(transactionId: string): Promise<void> {
 
 async function deleteRow(authorization: string, transactionId: string) {
 	return await api()
-		.delete(`/v1/periods/${YEAR}/${MONTH}/transactions/${transactionId}`)
+		.delete(
+			`/api/v1/periods/${YEAR}/${MONTH}/transactions/${transactionId}`
+		)
 		.set("Authorization", authorization);
 }
 
 async function deletePeriod(authorization: string): Promise<void> {
 	await api()
-		.delete(`/v1/periods/${YEAR}/${MONTH}`)
+		.delete(`/api/v1/periods/${YEAR}/${MONTH}`)
 		.set("Authorization", authorization)
 		.expect(204);
 }
@@ -4666,7 +4668,7 @@ async function countOf(entity: new () => object): Promise<number> {
 
 async function postRow(authorization: string, body: Record<string, unknown>) {
 	return await api()
-		.post(`/v1/periods/${YEAR}/${MONTH}/transactions`)
+		.post(`/api/v1/periods/${YEAR}/${MONTH}/transactions`)
 		.set("Authorization", authorization)
 		.send(body);
 }
@@ -4677,14 +4679,14 @@ async function patchRow(
 	body: Record<string, unknown>
 ) {
 	return await api()
-		.patch(`/v1/periods/${YEAR}/${MONTH}/transactions/${transactionId}`)
+		.patch(`/api/v1/periods/${YEAR}/${MONTH}/transactions/${transactionId}`)
 		.set("Authorization", authorization)
 		.send(body);
 }
 
 async function deletePeriodOverHttp(authorization: string) {
 	return await api()
-		.delete(`/v1/periods/${YEAR}/${MONTH}`)
+		.delete(`/api/v1/periods/${YEAR}/${MONTH}`)
 		.set("Authorization", authorization);
 }
 

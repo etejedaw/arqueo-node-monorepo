@@ -26,7 +26,7 @@ import {
 
 const YEAR = 2026;
 const MONTH = 9;
-const CODES_PATH = "/v1/sections/codes";
+const CODES_PATH = "/api/v1/sections/codes";
 const UNKNOWN_ID = "00000000-0000-4000-8000-000000000000";
 const SECTION_CODE_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const MAX_NAME_LENGTH = 80;
@@ -140,7 +140,7 @@ interface CodeBody {
 useTestApp();
 
 function sectionsPath(year: number | string, month: number | string): string {
-	return `/v1/periods/${year}/${month}/sections`;
+	return `/api/v1/periods/${year}/${month}/sections`;
 }
 
 function sectionPath(
@@ -351,7 +351,7 @@ describe("session on every sections endpoint", () => {
 	});
 });
 
-describe("GET /v1/periods/:year/:month/sections", () => {
+describe("GET /api/v1/periods/:year/:month/sections", () => {
 	it("returns an empty list for a month without sections", async () => {
 		const { authorization } = await setupMonth();
 
@@ -498,7 +498,7 @@ describe("GET /v1/periods/:year/:month/sections", () => {
 	});
 });
 
-describe("GET /v1/periods/:year/:month/sections with unexpected input", () => {
+describe("GET /api/v1/periods/:year/:month/sections with unexpected input", () => {
 	it.each([
 		["the month 00", "00", "INVALID_PERIOD"],
 		["the month 9.0", "9.0", "BAD_REQUEST"],
@@ -607,7 +607,7 @@ describe("GET /v1/periods/:year/:month/sections with unexpected input", () => {
 	});
 });
 
-describe("POST /v1/periods/:year/:month/sections", () => {
+describe("POST /api/v1/periods/:year/:month/sections", () => {
 	describe("creating", () => {
 		it("creates a section with the defaults and persists it", async () => {
 			const { authorization, periodId } = await setupMonth();
@@ -1266,7 +1266,7 @@ describe("POST /v1/periods/:year/:month/sections", () => {
 	});
 });
 
-describe("POST /v1/periods/:year/:month/sections with unexpected input", () => {
+describe("POST /api/v1/periods/:year/:month/sections with unexpected input", () => {
 	describe("text as people write it", () => {
 		it("accepts description null as no description", async () => {
 			const { authorization } = await setupMonth();
@@ -1900,7 +1900,7 @@ describe("POST /v1/periods/:year/:month/sections with unexpected input", () => {
 	});
 });
 
-describe("PATCH /v1/periods/:year/:month/sections/:id", () => {
+describe("PATCH /api/v1/periods/:year/:month/sections/:id", () => {
 	describe("editing", () => {
 		it.each([
 			["name", "Egresos del Hogar"],
@@ -2276,7 +2276,7 @@ describe("PATCH /v1/periods/:year/:month/sections/:id", () => {
 	});
 });
 
-describe("PATCH /v1/periods/:year/:month/sections/:id with unexpected input", () => {
+describe("PATCH /api/v1/periods/:year/:month/sections/:id with unexpected input", () => {
 	describe("text as people write it", () => {
 		it("stores SQL and HTML text literally", async () => {
 			const { authorization, section, periodId } = await setupSection();
@@ -2612,7 +2612,7 @@ describe("PATCH /v1/periods/:year/:month/sections/:id with unexpected input", ()
 	});
 });
 
-describe("DELETE /v1/periods/:year/:month/sections/:id", () => {
+describe("DELETE /api/v1/periods/:year/:month/sections/:id", () => {
 	it("answers 409 for a section with rows and keeps the section and its rows", async () => {
 		const { authorization, periodId } = await setupMonth();
 		const section = await createSection(periodId, { code: "con-filas" });
@@ -2760,7 +2760,7 @@ describe("DELETE /v1/periods/:year/:month/sections/:id", () => {
 	});
 });
 
-describe("DELETE /v1/periods/:year/:month/sections/:id with unexpected input", () => {
+describe("DELETE /api/v1/periods/:year/:month/sections/:id with unexpected input", () => {
 	it("answers 404 when it is deleted twice", async () => {
 		const { authorization, periodId } = await setupMonth();
 		const section = await createSection(periodId);
@@ -2936,7 +2936,7 @@ describe("DELETE /v1/periods/:year/:month/sections/:id with unexpected input", (
 	});
 });
 
-describe("GET /v1/sections/codes", () => {
+describe("GET /api/v1/sections/codes", () => {
 	it("returns an empty list when the user has no sections", async () => {
 		const { authorization } = await createUserWithSession();
 
@@ -3077,7 +3077,7 @@ describe("GET /v1/sections/codes", () => {
 	});
 });
 
-describe("GET /v1/sections/codes with unexpected input", () => {
+describe("GET /api/v1/sections/codes with unexpected input", () => {
 	it("ignores a userId in the query string and lists only the own codes", async () => {
 		const { authorization, periodId } = await setupMonth();
 		await createSection(periodId, { code: "mia", name: "Mía" });
@@ -3106,7 +3106,7 @@ describe("GET /v1/sections/codes with unexpected input", () => {
 		expect(response.body).toEqual([{ code: "mia", name: "Mía" }]);
 	});
 
-	it.each([`${CODES_PATH}/extra`, "/v1/sections", `${CODES_PATH}/mia`])(
+	it.each([`${CODES_PATH}/extra`, "/api/v1/sections", `${CODES_PATH}/mia`])(
 		"answers 404 NOT_FOUND for the route %p",
 		async path => {
 			const { authorization, periodId } = await setupMonth();
@@ -3215,7 +3215,7 @@ async function setupAdminMonth(): Promise<{
 
 async function deletePeriod(authorization: string): Promise<void> {
 	await api()
-		.delete(`/v1/periods/${YEAR}/${MONTH}`)
+		.delete(`/api/v1/periods/${YEAR}/${MONTH}`)
 		.set("Authorization", authorization)
 		.expect(204);
 }

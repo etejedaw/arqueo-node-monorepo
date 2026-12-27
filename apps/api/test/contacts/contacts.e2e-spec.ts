@@ -42,7 +42,7 @@ describe("session on every contacts endpoint", () => {
 		["patch", `/${UNKNOWN_ID}/deactivate`],
 		["patch", `/${UNKNOWN_ID}/reactivate`]
 	])(
-		"%s /v1/contacts%s answers 401 without a session",
+		"%s /api/v1/contacts%s answers 401 without a session",
 		async (method, path) => {
 			expectError(
 				await send(method, `/contacts${path}`),
@@ -73,7 +73,7 @@ describe("session on every contacts endpoint", () => {
 	});
 });
 
-describe("GET /v1/contacts", () => {
+describe("GET /api/v1/contacts", () => {
 	it("lists the active contacts by name, ignoring case and accents", async () => {
 		const { user, authorization } = await createUserWithSession();
 		for (const name of ["prici", "Zoe", "Álvaro", "Beto"])
@@ -124,7 +124,7 @@ describe("GET /v1/contacts", () => {
 	});
 });
 
-describe("GET /v1/contacts/:id", () => {
+describe("GET /api/v1/contacts/:id", () => {
 	it("answers a contact with exactly the documented fields, without its email", async () => {
 		const { user, authorization } = await createUserWithSession();
 		const contact = await createContact(user.id, {
@@ -168,7 +168,7 @@ describe("contacts that cannot be reached by id", () => {
 		["patch", ""],
 		["patch", "/deactivate"],
 		["patch", "/reactivate"]
-	])("%s /v1/contacts/:id%s", async (method, path) => {
+	])("%s /api/v1/contacts/:id%s", async (method, path) => {
 		const { authorization } = await createUserWithSession();
 		const foreign = await createContact((await createUser()).id);
 		const body =
@@ -197,7 +197,7 @@ describe("contacts that cannot be reached by id", () => {
 	});
 });
 
-describe("POST /v1/contacts", () => {
+describe("POST /api/v1/contacts", () => {
 	it("creates a contact of the user with its name trimmed", async () => {
 		const { user, authorization } = await createUserWithSession();
 
@@ -261,7 +261,7 @@ describe("POST /v1/contacts", () => {
 	});
 });
 
-describe("PATCH /v1/contacts/:id", () => {
+describe("PATCH /api/v1/contacts/:id", () => {
 	it("renames the contact and changes nothing with an empty body", async () => {
 		const { user, authorization } = await createUserWithSession();
 		const { id } = await createContact(user.id);
@@ -301,7 +301,7 @@ describe("PATCH /v1/contacts/:id", () => {
 	});
 });
 
-describe("PATCH /v1/contacts/:id/deactivate and /reactivate", () => {
+describe("PATCH /api/v1/contacts/:id/deactivate and /reactivate", () => {
 	it("deactivates and reactivates, also when it is repeated", async () => {
 		const { user, authorization } = await createUserWithSession();
 		const { id } = await createContact(user.id);

@@ -32,7 +32,7 @@ function summaryPath(contactId: string, month = MONTH): string {
 	return monthPath(month, `/contacts/${contactId}/summary`);
 }
 
-describe("GET /v1/periods/:year/:month/contacts/:contactId/summary", () => {
+describe("GET /api/v1/periods/:year/:month/contacts/:contactId/summary", () => {
 	it("answers the three groups with their lines in order and the total", async () => {
 		const { userId, authorization, periodId, contact } = await setup();
 		const others = await createSection(periodId, {
@@ -203,7 +203,7 @@ describe("GET /v1/periods/:year/:month/contacts/:contactId/summary", () => {
 	});
 });
 
-describe("GET /v1/periods/:year/:month/contact-summaries", () => {
+describe("GET /api/v1/periods/:year/:month/contact-summaries", () => {
 	it("lists by name the contacts with a line or an adjustment, also with total 0", async () => {
 		const { userId, authorization, periodId, contact } = await setup();
 		const beto = await createInactiveContact(userId, { name: "beto" });

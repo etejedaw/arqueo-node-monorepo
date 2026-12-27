@@ -17,12 +17,12 @@ import {
 } from "../../helpers/factories.helper";
 import { expectError } from "../../helpers/http.helper";
 
-const LOGIN_PATH = "/v1/auth/login";
-const REFRESH_PATH = "/v1/auth/refresh";
-const LOGOUT_PATH = "/v1/auth/logout";
-const ME_PATH = "/v1/users/me";
-const PERIODS_PATH = "/v1/periods";
-const PASSWORD_PATH = "/v1/users/me/password";
+const LOGIN_PATH = "/api/v1/auth/login";
+const REFRESH_PATH = "/api/v1/auth/refresh";
+const LOGOUT_PATH = "/api/v1/auth/logout";
+const ME_PATH = "/api/v1/users/me";
+const PERIODS_PATH = "/api/v1/periods";
+const PASSWORD_PATH = "/api/v1/users/me/password";
 const ADA_EMAIL = "ada@arqueo.local";
 const WRONG_PASSWORD = "wrong-password";
 const NEW_PASSWORD = "Nueva-clave-2026";
@@ -63,7 +63,7 @@ afterAll(() => {
 	delete process.env.TRUST_PROXY;
 });
 
-describe("POST /v1/auth/login", () => {
+describe("POST /api/v1/auth/login", () => {
 	it("blocks the sixth attempt in a minute from the same IP for 15 minutes, even with the right password", async () => {
 		await createUserWithPassword(DEFAULT_PASSWORD, { email: ADA_EMAIL });
 
@@ -196,7 +196,7 @@ describe("POST /v1/auth/login", () => {
 	});
 });
 
-describe("POST /v1/auth/refresh", () => {
+describe("POST /api/v1/auth/refresh", () => {
 	it("counts the refreshes of a session owner from any IP and leaves other owners alone", async () => {
 		const { user: ada } = await createUserWithSession();
 		const { user: grace } = await createUserWithSession();
@@ -239,7 +239,7 @@ describe("POST /v1/auth/refresh", () => {
 	});
 });
 
-describe("PATCH /v1/users/me/password", () => {
+describe("PATCH /api/v1/users/me/password", () => {
 	it.each([
 		["a user", false],
 		["an administrator", true]

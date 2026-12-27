@@ -11,7 +11,7 @@ import {
 } from "../../helpers/factories.helper";
 import { expectError } from "../../helpers/http.helper";
 
-const LOGIN_PATH = "/v1/auth/login";
+const LOGIN_PATH = "/api/v1/auth/login";
 const ADA_EMAIL = "ada@arqueo.local";
 const WRONG_PASSWORD = "wrong-password";
 const CLOUDFLARE_EDGE_IP = "172.70.10.20";
@@ -31,7 +31,7 @@ afterAll(() => {
 	delete process.env.TRUST_PROXY;
 });
 
-describe("POST /v1/auth/login lockout by client ip", () => {
+describe("POST /api/v1/auth/login lockout by client ip", () => {
 	it("locks the email only for the visitor that failed, so the same email still logs in from another visitor", async () => {
 		await createAda();
 

@@ -8,9 +8,9 @@ import { api, createTestApp, useTestApp } from "../../helpers/app.helper";
 import { createUserWithSession } from "../../helpers/auth.helper";
 import { expectError } from "../../helpers/http.helper";
 
-const PERIODS_PATH = "/v1/periods";
-const ADMIN_USERS_PATH = "/v1/admin/users";
-const LOGIN_PATH = "/v1/auth/login";
+const PERIODS_PATH = "/api/v1/periods";
+const ADMIN_USERS_PATH = "/api/v1/admin/users";
+const LOGIN_PATH = "/api/v1/auth/login";
 
 const blockingThrottlerStorage: ThrottlerStorage = {
 	increment: () =>
@@ -57,7 +57,7 @@ describe("error responses of the whole API", () => {
 	});
 
 	it("answers 404 for a route that does not exist", async () => {
-		const response = await api().get("/v1/no-existe");
+		const response = await api().get("/api/v1/no-existe");
 
 		expect(response.status).toBe(404);
 		expect(response.body).toEqual({
@@ -67,8 +67,8 @@ describe("error responses of the whole API", () => {
 		});
 	});
 
-	it.each(["/api/v1/periods", "/periods", "/v2/periods"])(
-		"answers 404 for %s, outside /v1",
+	it.each(["/api/periods", "/api/v2/periods"])(
+		"answers the API 404 for %s, without a version that exists",
 		async path => {
 			const { authorization } = await createUserWithSession();
 

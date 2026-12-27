@@ -32,9 +32,9 @@ import {
 	keysOf
 } from "../helpers/http.helper";
 
-const USERS_PATH = "/v1/admin/users";
-const LOGIN_PATH = "/v1/auth/login";
-const PROFILE_PATH = "/v1/users/me";
+const USERS_PATH = "/api/v1/admin/users";
+const LOGIN_PATH = "/api/v1/auth/login";
+const PROFILE_PATH = "/api/v1/users/me";
 const UNKNOWN_ID = "00000000-0000-4000-8000-000000000000";
 const UNKNOWN_IDS_OF_OTHER_VERSIONS = [
 	["version 1", "a8098c1a-f86e-11da-bd1a-00112444be1e"],
@@ -227,7 +227,7 @@ const DELETE_ENDPOINT: Endpoint = {
 
 useTestApp();
 
-describe("POST /v1/admin/users", () => {
+describe("POST /api/v1/admin/users", () => {
 	itChecksSessionAndPermissions(CREATE_ENDPOINT);
 
 	it("creates a user and returns the exact body with the generated password", async () => {
@@ -442,7 +442,7 @@ describe("POST /v1/admin/users", () => {
 	});
 });
 
-describe("POST /v1/admin/users with unexpected input", () => {
+describe("POST /api/v1/admin/users with unexpected input", () => {
 	itRejectsSessionsThatChanged(CREATE_ENDPOINT);
 
 	it.each(fieldValuePairs(WRONG_SHAPE_VALUES))(
@@ -893,7 +893,7 @@ describe("POST /v1/admin/users with unexpected input", () => {
 	});
 });
 
-describe("GET /v1/admin/users", () => {
+describe("GET /api/v1/admin/users", () => {
 	itChecksSessionAndPermissions(LIST_ENDPOINT);
 
 	it("lists active and deactivated users with the exact UserResponse shape", async () => {
@@ -946,7 +946,7 @@ describe("GET /v1/admin/users", () => {
 	});
 });
 
-describe("GET /v1/admin/users with unexpected input", () => {
+describe("GET /api/v1/admin/users with unexpected input", () => {
 	itRejectsSessionsThatChanged(LIST_ENDPOINT);
 	itRejectsBodiesThatAreNotJson(LIST_ENDPOINT);
 
@@ -1050,7 +1050,7 @@ describe("GET /v1/admin/users with unexpected input", () => {
 	});
 });
 
-describe("GET /v1/admin/users/:id", () => {
+describe("GET /api/v1/admin/users/:id", () => {
 	itChecksSessionAndPermissions(GET_ENDPOINT);
 
 	it("returns an active user with the exact UserResponse shape", async () => {
@@ -1095,7 +1095,7 @@ describe("GET /v1/admin/users/:id", () => {
 	});
 });
 
-describe("GET /v1/admin/users/:id with unexpected input", () => {
+describe("GET /api/v1/admin/users/:id with unexpected input", () => {
 	itRejectsSessionsThatChanged(GET_ENDPOINT);
 	itHandlesManipulatedUrls(GET_ENDPOINT);
 	itIgnoresAJsonBody(GET_ENDPOINT);
@@ -1153,7 +1153,7 @@ describe("GET /v1/admin/users/:id with unexpected input", () => {
 	});
 });
 
-describe("PATCH /v1/admin/users/:id", () => {
+describe("PATCH /api/v1/admin/users/:id", () => {
 	itChecksSessionAndPermissions(UPDATE_ENDPOINT);
 
 	it("edits name, email and isAdmin and returns the exact shape", async () => {
@@ -1364,7 +1364,7 @@ describe("PATCH /v1/admin/users/:id", () => {
 	});
 });
 
-describe("PATCH /v1/admin/users/:id with unexpected input", () => {
+describe("PATCH /api/v1/admin/users/:id with unexpected input", () => {
 	itRejectsSessionsThatChanged(UPDATE_ENDPOINT);
 	itHandlesManipulatedUrls(UPDATE_ENDPOINT);
 
@@ -1905,7 +1905,7 @@ describe("PATCH /v1/admin/users/:id with unexpected input", () => {
 	});
 });
 
-describe("POST /v1/admin/users/:id/reset-password", () => {
+describe("POST /api/v1/admin/users/:id/reset-password", () => {
 	itChecksSessionAndPermissions(RESET_ENDPOINT);
 
 	it("returns a new password with 200 and only the password key", async () => {
@@ -2027,7 +2027,7 @@ describe("POST /v1/admin/users/:id/reset-password", () => {
 	});
 });
 
-describe("POST /v1/admin/users/:id/reset-password with unexpected input", () => {
+describe("POST /api/v1/admin/users/:id/reset-password with unexpected input", () => {
 	itRejectsSessionsThatChanged(RESET_ENDPOINT);
 	itHandlesManipulatedUrls(RESET_ENDPOINT);
 	itIgnoresAJsonBody(RESET_ENDPOINT);
@@ -2196,7 +2196,7 @@ describe("POST /v1/admin/users/:id/reset-password with unexpected input", () => 
 	});
 });
 
-describe("PATCH /v1/admin/users/:id/deactivate", () => {
+describe("PATCH /api/v1/admin/users/:id/deactivate", () => {
 	itChecksSessionAndPermissions(DEACTIVATE_ENDPOINT);
 
 	it("responds 204 without a body and marks deletedAt", async () => {
@@ -2272,7 +2272,7 @@ describe("PATCH /v1/admin/users/:id/deactivate", () => {
 	});
 });
 
-describe("PATCH /v1/admin/users/:id/deactivate with unexpected input", () => {
+describe("PATCH /api/v1/admin/users/:id/deactivate with unexpected input", () => {
 	itRejectsSessionsThatChanged(DEACTIVATE_ENDPOINT);
 	itHandlesManipulatedUrls(DEACTIVATE_ENDPOINT);
 	itIgnoresAJsonBody(DEACTIVATE_ENDPOINT);
@@ -2436,7 +2436,7 @@ describe("PATCH /v1/admin/users/:id/deactivate with unexpected input", () => {
 	});
 });
 
-describe("PATCH /v1/admin/users/:id/reactivate", () => {
+describe("PATCH /api/v1/admin/users/:id/reactivate", () => {
 	itChecksSessionAndPermissions(REACTIVATE_ENDPOINT);
 
 	it("responds 204 and clears deletedAt", async () => {
@@ -2511,7 +2511,7 @@ describe("PATCH /v1/admin/users/:id/reactivate", () => {
 	});
 });
 
-describe("PATCH /v1/admin/users/:id/reactivate with unexpected input", () => {
+describe("PATCH /api/v1/admin/users/:id/reactivate with unexpected input", () => {
 	itRejectsSessionsThatChanged(REACTIVATE_ENDPOINT);
 	itHandlesManipulatedUrls(REACTIVATE_ENDPOINT);
 	itIgnoresAJsonBody(REACTIVATE_ENDPOINT);
@@ -2584,7 +2584,7 @@ describe("PATCH /v1/admin/users/:id/reactivate with unexpected input", () => {
 	});
 });
 
-describe("DELETE /v1/admin/users/:id", () => {
+describe("DELETE /api/v1/admin/users/:id", () => {
 	itChecksSessionAndPermissions(DELETE_ENDPOINT);
 
 	it("responds 204 without a body and removes the row", async () => {
@@ -2703,7 +2703,7 @@ describe("DELETE /v1/admin/users/:id", () => {
 	});
 });
 
-describe("DELETE /v1/admin/users/:id with unexpected input", () => {
+describe("DELETE /api/v1/admin/users/:id with unexpected input", () => {
 	itRejectsSessionsThatChanged(DELETE_ENDPOINT);
 	itHandlesManipulatedUrls(DELETE_ENDPOINT);
 	itIgnoresAJsonBody(DELETE_ENDPOINT);

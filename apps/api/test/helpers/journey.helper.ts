@@ -32,7 +32,7 @@ export async function postMonth(
 	month: number
 ): Promise<Response> {
 	return await api()
-		.post("/v1/periods")
+		.post("/api/v1/periods")
 		.set("Authorization", authorization)
 		.send({ year, month });
 }
@@ -43,7 +43,7 @@ export async function deleteMonth(
 	month: number
 ): Promise<Response> {
 	return await api()
-		.delete(`/v1/periods/${year}/${month}`)
+		.delete(`/api/v1/periods/${year}/${month}`)
 		.set("Authorization", authorization);
 }
 
@@ -54,7 +54,7 @@ export async function postSection(
 	body: Record<string, unknown>
 ): Promise<Response> {
 	return await api()
-		.post(`/v1/periods/${year}/${month}/sections`)
+		.post(`/api/v1/periods/${year}/${month}/sections`)
 		.set("Authorization", authorization)
 		.send(body);
 }
@@ -65,7 +65,7 @@ export async function getSections(
 	month: number
 ): Promise<Response> {
 	return await api()
-		.get(`/v1/periods/${year}/${month}/sections`)
+		.get(`/api/v1/periods/${year}/${month}/sections`)
 		.set("Authorization", authorization);
 }
 
@@ -76,7 +76,7 @@ export async function deleteSection(
 	sectionId: string
 ): Promise<Response> {
 	return await api()
-		.delete(`/v1/periods/${year}/${month}/sections/${sectionId}`)
+		.delete(`/api/v1/periods/${year}/${month}/sections/${sectionId}`)
 		.set("Authorization", authorization);
 }
 
@@ -87,7 +87,7 @@ export async function setActiveOverHttp(
 ): Promise<Response> {
 	return await api()
 		.patch(
-			`/v1/admin/users/${userId}/${active ? "reactivate" : "deactivate"}`
+			`/api/v1/admin/users/${userId}/${active ? "reactivate" : "deactivate"}`
 		)
 		.set("Authorization", adminAuthorization);
 }

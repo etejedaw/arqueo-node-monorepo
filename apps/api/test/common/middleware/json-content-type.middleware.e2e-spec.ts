@@ -3,8 +3,8 @@ import { createUserWithSession } from "../../helpers/auth.helper";
 import { createUser, periodsOf } from "../../helpers/factories.helper";
 import { expectError } from "../../helpers/http.helper";
 
-const PERIODS_PATH = "/v1/periods";
-const ADMIN_USERS_PATH = "/v1/admin/users";
+const PERIODS_PATH = "/api/v1/periods";
+const ADMIN_USERS_PATH = "/api/v1/admin/users";
 
 useTestApp();
 

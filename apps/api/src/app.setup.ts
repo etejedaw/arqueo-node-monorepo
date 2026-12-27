@@ -17,5 +17,6 @@ export function configureApp(app: NestExpressApplication): void {
 	app.use(compression());
 	app.use(cookieParser());
 	app.enableCors(cors);
+	app.setGlobalPrefix("api");
 	app.enableVersioning({ type: VersioningType.URI, defaultVersion: "1" });
 }

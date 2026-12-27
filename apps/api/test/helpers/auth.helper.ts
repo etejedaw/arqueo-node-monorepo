@@ -57,7 +57,7 @@ export async function loginOverHttp(
 	password = DEFAULT_PASSWORD
 ): Promise<HttpSession> {
 	const response = await api()
-		.post("/v1/auth/login")
+		.post("/api/v1/auth/login")
 		.send({ email, password });
 	expect(response.status).toBe(200);
 
@@ -68,7 +68,7 @@ export async function refreshOverHttp(
 	refreshToken: string
 ): Promise<HttpSession> {
 	const response = await api()
-		.post("/v1/auth/refresh")
+		.post("/api/v1/auth/refresh")
 		.set("Cookie", `${REFRESH_COOKIE}=${refreshToken}`);
 	expect(response.status).toBe(200);
 

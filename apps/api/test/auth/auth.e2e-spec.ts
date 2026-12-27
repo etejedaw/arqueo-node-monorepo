@@ -21,11 +21,11 @@ import {
 	keysOf
 } from "../helpers/http.helper";
 
-const LOGIN_PATH = "/v1/auth/login";
-const ME_PATH = "/v1/users/me";
-const PERIODS_PATH = "/v1/periods";
-const CODES_PATH = "/v1/sections/codes";
-const ADMIN_USERS_PATH = "/v1/admin/users";
+const LOGIN_PATH = "/api/v1/auth/login";
+const ME_PATH = "/api/v1/users/me";
+const PERIODS_PATH = "/api/v1/periods";
+const CODES_PATH = "/api/v1/sections/codes";
+const ADMIN_USERS_PATH = "/api/v1/admin/users";
 const UNKNOWN_ID = "00000000-0000-4000-8000-000000000000";
 const ADA_EMAIL = "ada@arqueo.local";
 const INVALID_CREDENTIALS_MESSAGE = "The email or password is incorrect";
@@ -112,7 +112,7 @@ async function createAda(
 
 useTestApp();
 
-describe("POST /v1/auth/login", () => {
+describe("POST /api/v1/auth/login", () => {
 	describe("successful login", () => {
 		it("answers 200 with only the access token", async () => {
 			await createAda();
@@ -610,7 +610,7 @@ describe("POST /v1/auth/login", () => {
 	});
 });
 
-describe("POST /v1/auth/login with unexpected input", () => {
+describe("POST /api/v1/auth/login with unexpected input", () => {
 	describe("double clicks and repeated logins", () => {
 		it("answers 200 to as many parallel logins of the same user as the attempt limit and 429 to those that find every attempt taken", async () => {
 			await createAda();
@@ -1047,10 +1047,10 @@ describe("POST /v1/auth/login with unexpected input", () => {
 		});
 
 		it.each([
-			["without the version", "/auth/login"],
-			["with a version that does not exist", "/v2/auth/login"],
-			["with a double slash", "/v1//auth/login"],
-			["with an encoded slash", "/v1/auth%2Flogin"]
+			["without the version", "/api/auth/login"],
+			["with a version that does not exist", "/api/v2/auth/login"],
+			["with a double slash", "/api/v1//auth/login"],
+			["with an encoded slash", "/api/v1/auth%2Flogin"]
 		])("answers 404 for the path %s", async (_name, path) => {
 			await createAda();
 
@@ -1182,7 +1182,7 @@ describe("POST /v1/auth/login with unexpected input", () => {
 	});
 });
 
-describe("session guard on GET /v1/users/me", () => {
+describe("session guard on GET /api/v1/users/me", () => {
 	it("answers 200 with a valid token", async () => {
 		const { user, authorization } = await createUserWithSession();
 
@@ -1392,7 +1392,7 @@ describe("session guard on GET /v1/users/me", () => {
 	});
 });
 
-describe("session guard on GET /v1/users/me with unexpected input", () => {
+describe("session guard on GET /api/v1/users/me with unexpected input", () => {
 	it("serves several parallel requests with the same token", async () => {
 		const { authorization } = await createUserWithSession();
 

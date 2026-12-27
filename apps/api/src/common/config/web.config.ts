@@ -10,7 +10,7 @@ import { IsOptional, IsString, validateSync } from "class-validator";
 import { webCacheControlOf } from "../web/web-cache-control";
 import { toOptionalString } from "./env.transforms";
 
-const API_ROUTES = "/v1/{*path}";
+const API_ROUTES = "/api/{*path}";
 
 class WebConfig {
 	@Expose()

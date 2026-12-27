@@ -19,14 +19,14 @@ import {
 } from "../../helpers/factories.helper";
 import { expectError, keysOf } from "../../helpers/http.helper";
 
-const LOGIN_PATH = "/v1/auth/login";
-const REFRESH_PATH = "/v1/auth/refresh";
-const LOGOUT_PATH = "/v1/auth/logout";
-const ME_PATH = "/v1/users/me";
-const PASSWORD_PATH = "/v1/users/me/password";
-const ADMIN_USERS_PATH = "/v1/admin/users";
+const LOGIN_PATH = "/api/v1/auth/login";
+const REFRESH_PATH = "/api/v1/auth/refresh";
+const LOGOUT_PATH = "/api/v1/auth/logout";
+const ME_PATH = "/api/v1/users/me";
+const PASSWORD_PATH = "/api/v1/users/me/password";
+const ADMIN_USERS_PATH = "/api/v1/admin/users";
 const REFRESH_COOKIE = "refresh_token";
-const COOKIE_PATH = "/v1/auth";
+const COOKIE_PATH = "/api/v1/auth";
 const REFRESH_TOKEN_LIFETIME_MS = 7 * 86_400_000;
 const SESSION_MAX_LIFETIME_MS = 30 * 86_400_000;
 const COOKIE_DATE_PRECISION_MS = 1_000;
@@ -56,8 +56,8 @@ interface Cookie {
 
 useTestApp();
 
-describe("POST /v1/auth/login", () => {
-	it("sets the refresh token in an HttpOnly, Secure and SameSite=Strict cookie scoped to /v1/auth", async () => {
+describe("POST /api/v1/auth/login", () => {
+	it("sets the refresh token in an HttpOnly, Secure and SameSite=Strict cookie scoped to /api/v1/auth", async () => {
 		await createAda();
 
 		const response = await login();
@@ -164,7 +164,7 @@ describe("POST /v1/auth/login", () => {
 	});
 });
 
-describe("POST /v1/auth/login with unexpected input", () => {
+describe("POST /api/v1/auth/login with unexpected input", () => {
 	it("opens one session per click when the login button is double clicked", async () => {
 		const ada = await createAda();
 
@@ -218,7 +218,7 @@ describe("POST /v1/auth/login with unexpected input", () => {
 	});
 });
 
-describe("POST /v1/auth/refresh", () => {
+describe("POST /api/v1/auth/refresh", () => {
 	describe("successful refresh", () => {
 		it("answers 200 with only a new access token that identifies the user", async () => {
 			const user = await createUser();
@@ -533,7 +533,7 @@ describe("POST /v1/auth/refresh", () => {
 	});
 });
 
-describe("POST /v1/auth/refresh with unexpected input", () => {
+describe("POST /api/v1/auth/refresh with unexpected input", () => {
 	describe("several tabs and double clicks", () => {
 		it("lets only one of several simultaneous refreshes with the same token rotate it", async () => {
 			const user = await createUser();
@@ -923,7 +923,7 @@ describe("POST /v1/auth/refresh with unexpected input", () => {
 			const user = await createUser();
 			const { token } = await createRefreshToken(user.id);
 			await api()
-				.patch(`/v1/admin/users/${user.id}/deactivate`)
+				.patch(`/api/v1/admin/users/${user.id}/deactivate`)
 				.set("Authorization", bearer(await signAccessToken(admin.id)))
 				.expect(204);
 
@@ -1103,7 +1103,7 @@ describe("POST /v1/auth/refresh with unexpected input", () => {
 	});
 });
 
-describe("POST /v1/auth/logout", () => {
+describe("POST /api/v1/auth/logout", () => {
 	it("answers 204, deletes the session and clears the cookie", async () => {
 		const user = await createUser();
 		const { token } = await createRefreshToken(user.id);
@@ -1171,7 +1171,7 @@ describe("POST /v1/auth/logout", () => {
 	});
 });
 
-describe("POST /v1/auth/logout with unexpected input", () => {
+describe("POST /api/v1/auth/logout with unexpected input", () => {
 	it("answers 204 to a second logout with the same token", async () => {
 		const user = await createUser();
 		const { token } = await createRefreshToken(user.id);

@@ -20,7 +20,7 @@ import {
 } from "../helpers/factories.helper";
 import { expectError, keysOf } from "../helpers/http.helper";
 
-const PERIODS_PATH = "/v1/periods";
+const PERIODS_PATH = "/api/v1/periods";
 const PERIOD_KEYS = ["id", "month", "year"];
 const MIN_YEAR = 2000;
 const MAX_YEAR = 2100;
@@ -45,7 +45,7 @@ async function sessionOfDeletedUser(): Promise<string> {
 
 useTestApp();
 
-describe("GET /v1/periods", () => {
+describe("GET /api/v1/periods", () => {
 	it("rejects a request without a session", async () => {
 		const response = await api().get(PERIODS_PATH);
 
@@ -175,7 +175,7 @@ describe("GET /v1/periods", () => {
 	});
 });
 
-describe("GET /v1/periods with unexpected input", () => {
+describe("GET /api/v1/periods with unexpected input", () => {
 	it("ignores a userId and other unexpected query params and lists only the own periods", async () => {
 		const { user, authorization } = await createUserWithSession();
 		const { user: otherUser } = await createUserWithSession();
@@ -285,7 +285,7 @@ describe("GET /v1/periods with unexpected input", () => {
 	});
 });
 
-describe("GET /v1/periods/:year/:month", () => {
+describe("GET /api/v1/periods/:year/:month", () => {
 	it("answers the period with its exact shape", async () => {
 		const { user, authorization } = await createUserWithSession();
 		const period = await createPeriod(user.id, 2026, 9);
@@ -413,7 +413,7 @@ describe("GET /v1/periods/:year/:month", () => {
 	});
 });
 
-describe("GET /v1/periods/:year/:month with unexpected input", () => {
+describe("GET /api/v1/periods/:year/:month with unexpected input", () => {
 	it.each([
 		["an exponent year", "1e3", "6", "BAD_REQUEST"],
 		["a year in exponent notation", "2.026e3", "9", "BAD_REQUEST"],
@@ -577,7 +577,7 @@ describe("GET /v1/periods/:year/:month with unexpected input", () => {
 	});
 });
 
-describe("DELETE /v1/periods/:year/:month", () => {
+describe("DELETE /api/v1/periods/:year/:month", () => {
 	it("deletes the period with its sections and rows", async () => {
 		const { user, authorization } = await createUserWithSession();
 		const period = await createPeriod(user.id, 2026, 9);
@@ -725,7 +725,7 @@ describe("DELETE /v1/periods/:year/:month", () => {
 	});
 });
 
-describe("DELETE /v1/periods/:year/:month with unexpected input", () => {
+describe("DELETE /api/v1/periods/:year/:month with unexpected input", () => {
 	it("answers 404 the second time the same period is deleted", async () => {
 		const { user, authorization } = await createUserWithSession();
 		await createPeriod(user.id, 2026, 9);

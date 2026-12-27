@@ -10,9 +10,9 @@ import { createTestApp } from "../helpers/app.helper";
 import { bearer } from "../helpers/auth.helper";
 import { keysOf } from "../helpers/http.helper";
 
-const LOGIN_PATH = "/v1/auth/login";
-const REFRESH_PATH = "/v1/auth/refresh";
-const ADMIN_USERS_PATH = "/v1/admin/users";
+const LOGIN_PATH = "/api/v1/auth/login";
+const REFRESH_PATH = "/api/v1/auth/refresh";
+const ADMIN_USERS_PATH = "/api/v1/admin/users";
 const REFRESH_COOKIE = "refresh_token";
 const PASSWORD_PATTERN = /^[0-9a-f]{8}$/;
 const INITIAL_ADMIN_LOG =
@@ -90,7 +90,7 @@ describe("Initial admin on the first start", () => {
 		);
 	});
 
-	it("operates /v1/admin/users with the access token of the refreshed session", async () => {
+	it("operates /api/v1/admin/users with the access token of the refreshed session", async () => {
 		const loginResponse = await loginAsInitialAdmin();
 		const refreshed = await http()
 			.post(REFRESH_PATH)

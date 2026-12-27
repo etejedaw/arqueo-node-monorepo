@@ -42,7 +42,7 @@ describe("webConfig", () => {
 		expect(webConfig()).toEqual([
 			expect.objectContaining({
 				rootPath: buildPath,
-				exclude: ["/v1/{*path}"]
+				exclude: ["/api/{*path}"]
 			})
 		]);
 	});

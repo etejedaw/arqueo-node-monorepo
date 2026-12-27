@@ -63,7 +63,7 @@ describe("session on every adjustments endpoint", () => {
 	);
 });
 
-describe("POST /v1/periods/:year/:month/adjustments", () => {
+describe("POST /api/v1/periods/:year/:month/adjustments", () => {
 	it("creates an adjustment and persists it", async () => {
 		const { authorization, period, contact } = await setup();
 
@@ -189,7 +189,7 @@ describe("POST /v1/periods/:year/:month/adjustments", () => {
 	});
 });
 
-describe("PATCH /v1/periods/:year/:month/adjustments/:id", () => {
+describe("PATCH /api/v1/periods/:year/:month/adjustments/:id", () => {
 	it("edits only what comes, also for a deactivated contact", async () => {
 		const { userId, authorization, period } = await setup();
 		const inactive = await createInactiveContact(userId);
@@ -229,7 +229,7 @@ describe("PATCH /v1/periods/:year/:month/adjustments/:id", () => {
 	});
 });
 
-describe("DELETE /v1/periods/:year/:month/adjustments/:id", () => {
+describe("DELETE /api/v1/periods/:year/:month/adjustments/:id", () => {
 	it("deletes it once, also for a deactivated contact", async () => {
 		const { userId, authorization, period } = await setup();
 		const inactive = await createInactiveContact(userId);

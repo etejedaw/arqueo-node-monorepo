@@ -23,15 +23,15 @@ import {
 	keysOf
 } from "../helpers/http.helper";
 
-const ME_PATH = "/v1/users/me";
-const PASSWORD_PATH = "/v1/users/me/password";
-const LOGIN_PATH = "/v1/auth/login";
+const ME_PATH = "/api/v1/users/me";
+const PASSWORD_PATH = "/api/v1/users/me/password";
+const LOGIN_PATH = "/api/v1/auth/login";
 const USER_RESPONSE_KEYS = ["email", "id", "name", "role"];
 const MAX_NAME_LENGTH = 80;
 const NEW_PASSWORD = "Arriendo475000";
 const WRONG_SECRET = "another-secret-that-is-not-the-app-one";
 const OVERSIZED_PASSWORD_LENGTH = 200_000;
-const ADMIN_USERS_PATH = "/v1/admin/users";
+const ADMIN_USERS_PATH = "/api/v1/admin/users";
 const LOCK_WAIT_ATTEMPTS = 500;
 const LOCK_POLL_INTERVAL_MS = 10;
 const MS_PER_SECOND = 1_000;
@@ -98,7 +98,7 @@ async function storedUser(id: string) {
 
 useTestApp();
 
-describe("GET /v1/users/me", () => {
+describe("GET /api/v1/users/me", () => {
 	it("returns the profile with exactly the exposed fields", async () => {
 		const { user, authorization } = await createUserWithSession({
 			name: "Ada Lovelace",
@@ -226,7 +226,7 @@ describe("GET /v1/users/me", () => {
 	});
 });
 
-describe("GET /v1/users/me with unexpected input", () => {
+describe("GET /api/v1/users/me with unexpected input", () => {
 	it("rejects the token of a deactivated user", async () => {
 		const authorization = await sessionOfDeactivatedUser();
 
@@ -305,7 +305,7 @@ describe("GET /v1/users/me with unexpected input", () => {
 			const other = await createUser();
 
 			const response = await api()
-				.get(`/v1/users/${segment(other)}`)
+				.get(`/api/v1/users/${segment(other)}`)
 				.set("Authorization", authorization);
 
 			expectError(response, 404, "NOT_FOUND");
@@ -392,7 +392,7 @@ describe("GET /v1/users/me with unexpected input", () => {
 	});
 });
 
-describe("PATCH /v1/users/me", () => {
+describe("PATCH /api/v1/users/me", () => {
 	it("changes the name and saves it", async () => {
 		const { user, authorization } = await createUserWithSession({
 			name: "Ada Lovelace",
@@ -657,7 +657,7 @@ describe("PATCH /v1/users/me", () => {
 	});
 });
 
-describe("PATCH /v1/users/me with unexpected input", () => {
+describe("PATCH /api/v1/users/me with unexpected input", () => {
 	describe("double clicks and repeated edits", () => {
 		it("applies two identical requests sent at the same time", async () => {
 			const { user, authorization } = await createUserWithSession();
@@ -1046,7 +1046,7 @@ describe("PATCH /v1/users/me with unexpected input", () => {
 				const other = await createUser({ name: "Other User" });
 
 				const response = await api()
-					.patch(`/v1/users/${segment(other)}`)
+					.patch(`/api/v1/users/${segment(other)}`)
 					.set("Authorization", authorization)
 					.send({ name: "Hijacked" });
 
@@ -1177,7 +1177,7 @@ describe("PATCH /v1/users/me with unexpected input", () => {
 	});
 });
 
-describe("PATCH /v1/users/me/password", () => {
+describe("PATCH /api/v1/users/me/password", () => {
 	it("changes the password and answers without a body", async () => {
 		const user = await createUserWithPassword();
 		const authorization = bearer(await signAccessToken(user.id));
@@ -1502,7 +1502,7 @@ describe("PATCH /v1/users/me/password", () => {
 	});
 });
 
-describe("PATCH /v1/users/me/password with unexpected input", () => {
+describe("PATCH /api/v1/users/me/password with unexpected input", () => {
 	describe("double clicks and repeated changes", () => {
 		it("never answers a server error when two changes run at the same time", async () => {
 			const user = await createUserWithPassword();
@@ -1828,7 +1828,7 @@ describe("PATCH /v1/users/me/password with unexpected input", () => {
 				const authorization = bearer(await signAccessToken(user.id));
 
 				const response = await api()
-					.patch(`/v1/users/${segment(other)}/password`)
+					.patch(`/api/v1/users/${segment(other)}/password`)
 					.set("Authorization", authorization)
 					.send({ password: NEW_PASSWORD });
 

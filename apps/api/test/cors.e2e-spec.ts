@@ -17,14 +17,14 @@ describe("CORS", () => {
 
 	function preflight(origin: string) {
 		return request(app.getHttpServer())
-			.options("/v1/auth/login")
+			.options("/api/v1/auth/login")
 			.set("Origin", origin)
 			.set("Access-Control-Request-Method", "POST");
 	}
 
 	function get(origin: string) {
 		return request(app.getHttpServer())
-			.get("/v1/no-existe")
+			.get("/api/v1/no-existe")
 			.set("Origin", origin);
 	}
 

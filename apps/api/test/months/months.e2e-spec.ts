@@ -33,7 +33,7 @@ import {
 	storedSeriesRows
 } from "../helpers/series.helper";
 
-const PERIODS_PATH = "/v1/periods";
+const PERIODS_PATH = "/api/v1/periods";
 const PERIOD_KEYS = ["id", "month", "year"];
 const MIN_YEAR = 2000;
 const MAX_YEAR = 2100;
@@ -124,7 +124,7 @@ function create(authorization: string, body: unknown) {
 
 useTestApp();
 
-describe("POST /v1/periods", () => {
+describe("POST /api/v1/periods", () => {
 	describe("session", () => {
 		it("rejects a request without a session", async () => {
 			const response = await api()
@@ -672,7 +672,7 @@ describe("POST /v1/periods", () => {
 	});
 });
 
-describe("POST /v1/periods with unexpected input", () => {
+describe("POST /api/v1/periods with unexpected input", () => {
 	describe("repeated and parallel requests", () => {
 		it("answers 409 when the period already exists and does not duplicate sections", async () => {
 			const { user, authorization } = await createUserWithSession();
@@ -1070,7 +1070,7 @@ describe("POST /v1/periods with unexpected input", () => {
 	});
 });
 
-describe("POST /v1/periods keeping the order of the month", () => {
+describe("POST /api/v1/periods keeping the order of the month", () => {
 	const SAME_INSTANT = new Date("2026-09-01T12:00:00.000Z");
 	const EARLIER_INSTANT = new Date("2026-09-01T11:00:00.000Z");
 
@@ -1253,7 +1253,7 @@ describe("POST /v1/periods keeping the order of the month", () => {
 	});
 });
 
-describe("GET /v1/periods/:year/:month/summary", () => {
+describe("GET /api/v1/periods/:year/:month/summary", () => {
 	describe("summary", () => {
 		it("answers the summary of the month with its exact shape", async () => {
 			const { user, authorization } = await createUserWithSession();
@@ -2127,7 +2127,7 @@ describe("GET /v1/periods/:year/:month/summary", () => {
 	});
 });
 
-describe("POST /v1/periods carrying the series", () => {
+describe("POST /api/v1/periods carrying the series", () => {
 	it("carries an open recurring row into the new month, unpaid, without items and in the copied section with the same code", async () => {
 		const { user, authorization } = await createUserWithSession();
 		const august = await createPeriod(user.id, 2026, 8);
@@ -2294,7 +2294,7 @@ describe("POST /v1/periods carrying the series", () => {
 		});
 		const augustRow = await seedRowInMonth(user.id, series.id, 2026, 8, 2);
 		const deleted = await api()
-			.delete(`/v1/periods/2026/8/transactions/${augustRow.id}`)
+			.delete(`/api/v1/periods/2026/8/transactions/${augustRow.id}`)
 			.query({ scope: "this" })
 			.set("Authorization", authorization);
 
@@ -2429,7 +2429,7 @@ describe("POST /v1/periods carrying the series", () => {
 	});
 });
 
-describe("POST /v1/periods carrying the series in parallel", () => {
+describe("POST /api/v1/periods carrying the series in parallel", () => {
 	it("creates two following months at once with one row of each series in each and the installment closed", async () => {
 		const { user, authorization } = await createUserWithSession();
 		const { series: rent, section } = await seedSeriesRow(
@@ -2496,7 +2496,7 @@ describe("POST /v1/periods carrying the series in parallel", () => {
 
 		const [patched, created] = await Promise.all([
 			api()
-				.patch(`/v1/periods/2026/8/transactions/${row.id}`)
+				.patch(`/api/v1/periods/2026/8/transactions/${row.id}`)
 				.query({ scope: "following" })
 				.set("Authorization", authorization)
 				.send({
@@ -2537,7 +2537,7 @@ describe("POST /v1/periods carrying the series in parallel", () => {
 
 		const [deleted, created] = await Promise.all([
 			api()
-				.delete(`/v1/periods/2026/8/transactions/${row.id}`)
+				.delete(`/api/v1/periods/2026/8/transactions/${row.id}`)
 				.query({ scope: "following" })
 				.set("Authorization", authorization),
 			create(authorization, { year: 2026, month: 10 })
@@ -2558,7 +2558,7 @@ describe("POST /v1/periods carrying the series in parallel", () => {
 
 		const [posted, created] = await Promise.all([
 			api()
-				.post("/v1/periods/2026/8/transactions")
+				.post("/api/v1/periods/2026/8/transactions")
 				.query({ scope: "following" })
 				.set("Authorization", authorization)
 				.send({

@@ -22,7 +22,7 @@ export async function send(
 	authorization?: string,
 	body?: object
 ): Promise<Response> {
-	const request = api()[method](`/v1${path}`);
+	const request = api()[method](`/api/v1${path}`);
 	if (authorization) void request.set("Authorization", authorization);
 
 	return await (body === undefined ? request : request.send(body));

@@ -420,7 +420,7 @@ export async function expectMonthInvariants(
 	}
 ): Promise<RowResponseBody[]> {
 	const response = await api()
-		.get(`/v1/periods/${month.year}/${month.month}/transactions`)
+		.get(`/api/v1/periods/${month.year}/${month.month}/transactions`)
 		.set("Authorization", month.authorization);
 	expect(response.status).toBe(200);
 	const rows = response.body as RowResponseBody[];
@@ -817,7 +817,7 @@ async function send(
 	month: ErraticMonth,
 	action: ErraticAction
 ): Promise<Response> {
-	const rowsPath = `/v1/periods/${month.year}/${month.month}/transactions`;
+	const rowsPath = `/api/v1/periods/${month.year}/${month.month}/transactions`;
 	const authorization = month.authorization;
 
 	switch (action.kind) {
