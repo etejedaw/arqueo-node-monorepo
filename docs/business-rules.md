@@ -5,7 +5,8 @@ Cómo lleva sus finanzas quien usa Arqueo. Son los hechos del negocio que el có
 ## La instancia y sus cuentas
 
 - **Arqueo no es un servicio público: cada instancia la monta alguien para sí y para quienes elija.** Por eso no hay registro: el administrador crea las cuentas. Una instancia que arranca sin ningún administrador activo crea uno con una contraseña generada, que muestra una sola vez en el log de arranque; si no puede crearlo, la API arranca igual, para que se arregle en la base sin dejar la instancia caída.
-- **Las finanzas de cada persona son solo suyas.** Por eso cada dato financiero tiene un dueño y nadie más lo ve, tampoco el administrador: administra cuentas, no finanzas. Un administrador también lleva sus propias finanzas, así que tiene lo mismo que un usuario más la administración de cuentas.
+- **Las finanzas de cada persona son solo suyas.** Por eso cada dato financiero tiene un dueño y nadie más lo ve, tampoco el administrador: administra cuentas, no finanzas.
+- **La cuenta de administrador es la cuenta personal de quien administra**, no una aparte que se usa solo para administrar. Por eso un administrador tiene lo mismo que un usuario, con sus propias finanzas, más la administración de cuentas.
 - **La instancia siempre necesita a alguien que la administre.** Puede haber varios administradores, y uno puede quitarle el rol, desactivar o borrar a otro, pero no al último administrador activo.
 - **Una persona se identifica por su email**, aunque esté desactivada. Por eso no puede haber dos cuentas con el mismo email, y a quien vuelve se le reactiva la cuenta en vez de crearle otra. El email solo lo cambia el administrador.
 - **Una cuenta se da de baja de dos formas:** desactivarla quita el acceso y se puede revertir; borrarla es definitivo y se lleva todas sus finanzas.
@@ -15,7 +16,7 @@ Cómo lleva sus finanzas quien usa Arqueo. Son los hechos del negocio que el có
 
 ## Moneda y hora
 
-- **Quien usa Arqueo vive en Chile y lleva sus cuentas en pesos chilenos.** Por eso los montos son enteros, sin decimales ni otras monedas, y las fechas se cuentan en hora de Santiago.
+- **Por ahora, quien usa Arqueo vive en Chile y lleva sus cuentas en pesos chilenos.** Por eso los montos son enteros, sin decimales ni otras monedas, y las fechas se cuentan en hora de Santiago.
 
 ## Los meses
 
