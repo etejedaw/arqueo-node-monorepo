@@ -71,7 +71,9 @@ function transactionShare(
 	section: TransactionSection
 ): number {
 	if (shareType === null || shareValue === null)
-		return calculateShare(amount, section.shareType, section.shareValue);
+		return section.type === "income"
+			? amount
+			: calculateShare(amount, section.shareType, section.shareValue);
 
 	return calculateShare(amount, shareType, shareValue);
 }

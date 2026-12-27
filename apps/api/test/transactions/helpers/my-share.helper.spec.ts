@@ -270,6 +270,40 @@ describe("my share helper", () => {
 			).toBe(950000);
 		});
 
+		it.each([
+			["percent", 50],
+			["fixed", 5000]
+		] as const)(
+			"ignores the %s share of an income section",
+			(shareType, shareValue) => {
+				expect(
+					withMyShare(buildTransaction(), {
+						...SECTION,
+						type: "income",
+						shareType,
+						shareValue
+					}).myShare
+				).toBe(950000);
+			}
+		);
+
+		it("keeps the share of the row and of its items in an income section", () => {
+			const income: TransactionSection = { ...SECTION, type: "income" };
+			const share = { shareType: "percent", shareValue: 60 } as const;
+
+			expect(withMyShare(buildTransaction(share), income).myShare).toBe(
+				570000
+			);
+			expect(
+				withMyShare(
+					buildTransaction({
+						items: [buildItem({ amount: 1000, ...share })]
+					}),
+					income
+				).myShare
+			).toBe(600);
+		});
+
 		it("applies a fixed share of the section capped at the amount", () => {
 			expect(
 				withMyShare(buildTransaction({ amount: -2000 }), {
