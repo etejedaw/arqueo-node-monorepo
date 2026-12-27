@@ -56,7 +56,6 @@
 	--color-brand-solid-hover: #2439a8;
 	--color-on-brand: #ffffff;
 	--color-brand-subtle: #e8ebfb;
-	--color-brand-glow: rgba(47, 73, 209, 0.18);
 
 	--color-income: #0e6e3f;
 	--color-income-subtle: #e6f1ea;
@@ -74,10 +73,10 @@
 	--radius-card: 14px;
 	--radius-page: 24px;
 
-	--text-tiny: 0.625rem;
-	--text-caption: 0.6875rem;
-	--text-compact: 0.8125rem;
+	--text-caption: 0.8571rem;
+	--text-compact: 0.9286rem;
 	--text-lead: 1.0625rem;
+	--text-row: 1.0714rem;
 
 	--shadow-raised: 0 1px 2px rgba(40, 30, 10, 0.1);
 	--shadow-card: 0 30px 60px -40px rgba(40, 30, 10, 0.35);
