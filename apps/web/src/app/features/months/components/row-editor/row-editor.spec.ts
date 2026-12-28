@@ -248,7 +248,10 @@ describe("RowEditor", () => {
 				items: [farmacia, savedItem("Pan", 2000, 0)]
 			});
 
-			expect(close).toHaveBeenCalledExactlyOnceWith({ changed: true });
+			expect(close).toHaveBeenCalledExactlyOnceWith({
+				changed: true,
+				addedToSectionId: "s-home"
+			});
 		});
 
 		it("edits and removes an item that is not saved yet", async () => {
@@ -316,7 +319,10 @@ describe("RowEditor", () => {
 			const creation = httpTesting.expectOne(ROWS_URL);
 			expect(creation.request.body).toMatchObject({ amount: 0 });
 			creation.flush({ ...created, propagation: null });
-			expect(close).toHaveBeenCalledExactlyOnceWith({ changed: true });
+			expect(close).toHaveBeenCalledExactlyOnceWith({
+				changed: true,
+				addedToSectionId: "s-home"
+			});
 		});
 
 		it("does not create the entry while an item is incomplete", async () => {
@@ -373,7 +379,10 @@ describe("RowEditor", () => {
 				amount: 11000,
 				items: [farmacia, savedItem("Pan", 2000, 0)]
 			});
-			expect(close).toHaveBeenCalledExactlyOnceWith({ changed: true });
+			expect(close).toHaveBeenCalledExactlyOnceWith({
+				changed: true,
+				addedToSectionId: "s-home"
+			});
 		});
 	});
 

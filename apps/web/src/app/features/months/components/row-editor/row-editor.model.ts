@@ -14,6 +14,7 @@ export interface RowEditorData {
 
 export interface RowEditorResult {
 	changed: boolean;
+	addedToSectionId?: string;
 }
 
 export type RowShareMode = "section" | "percent" | "fixed";

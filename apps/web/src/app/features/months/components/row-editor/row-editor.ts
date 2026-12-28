@@ -176,6 +176,7 @@ export class RowEditor {
 	private readonly injector = inject(Injector);
 	private readonly data = this.dialogRef.data;
 	private changed = false;
+	private addedToSectionId: string | undefined;
 	private repeatTouched = false;
 	private nextDraftId = 0;
 
@@ -877,6 +878,9 @@ export class RowEditor {
 					this.toast.warning(notice);
 				}
 				this.changed = true;
+				if (!this.data.row) {
+					this.addedToSectionId = saved.sectionId;
+				}
 				if (!this.isEditing() && this.pendingItems().length > 0) {
 					this.row.set(saved);
 					this.model.set(
@@ -1008,7 +1012,10 @@ export class RowEditor {
 	}
 
 	private close() {
-		this.dialogRef.close({ changed: this.changed });
+		this.dialogRef.close({
+			changed: this.changed,
+			addedToSectionId: this.addedToSectionId
+		});
 	}
 
 	private focusFirstInvalid() {
