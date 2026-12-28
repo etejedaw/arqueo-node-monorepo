@@ -34,6 +34,7 @@ import {
 	UiInput
 } from "../../../../../shared/ui";
 import { lacksLetterOrDigit } from "../../../../../shared/utils/description-rules";
+import { isFullEmail } from "../../../../../shared/utils/email-rules";
 import { shownError } from "../../../../../shared/utils/field-error";
 import {
 	type ContactEditorData,
@@ -47,9 +48,6 @@ const NAME_REQUIRED_MESSAGE = "Escribe el nombre del contacto.";
 const EMAIL_INVALID_MESSAGE = "Escribe un email válido, como prici@correo.cl.";
 const SAVE_FAILED_MESSAGE =
 	"No se pudo guardar el contacto. Inténtalo de nuevo.";
-
-// an address with a domain that has a dot, like "prici@correo.cl"
-const EMAIL_WITH_FULL_DOMAIN = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
 function textProblem(text: string): ValidationError | null {
 	if (text.length > TEXT_MAX_LENGTH) {
@@ -245,7 +243,7 @@ export class ContactEditor {
 		validate(path.alias, ({ value }) => textProblem(value().trim()));
 		validate(path.email, ({ value }) => {
 			const email = value().trim();
-			return email && !EMAIL_WITH_FULL_DOMAIN.test(email)
+			return email && !isFullEmail(email)
 				? { kind: "email", message: EMAIL_INVALID_MESSAGE }
 				: null;
 		});

@@ -22,6 +22,7 @@ export { UiCalendarPanel } from "./date-picker/ui-calendar-panel";
 export { UiDatePicker } from "./date-picker/ui-date-picker";
 export type { UiDialogSize, UiDialogTone } from "./dialog/ui-dialog";
 export { UiDialog } from "./dialog/ui-dialog";
+export { UiEmailList } from "./email-list/ui-email-list";
 export { UiEmptyState } from "./empty-state/ui-empty-state";
 export { UiFocusTrap } from "./focus-trap/ui-focus-trap";
 export { UiFieldError } from "./form-field/ui-field-error";
