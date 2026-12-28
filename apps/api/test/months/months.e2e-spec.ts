@@ -34,7 +34,7 @@ import {
 } from "../helpers/series.helper";
 
 const PERIODS_PATH = "/api/v1/periods";
-const PERIOD_KEYS = ["id", "month", "year"];
+const PERIOD_KEYS = ["closedAt", "id", "month", "year"];
 const MIN_YEAR = 2000;
 const MAX_YEAR = 2100;
 const MIN_MONTH = 1;
@@ -172,7 +172,8 @@ describe("POST /api/v1/periods", () => {
 			expect(response.body).toEqual({
 				id: expect.any(String) as string,
 				year: 2026,
-				month: 9
+				month: 9,
+				closedAt: null
 			});
 			expect(keysOf(response.body)).toEqual(PERIOD_KEYS);
 			const [stored] = await periodsOf(user.id);
@@ -1866,7 +1867,7 @@ describe("GET /api/v1/periods/:year/:month/summary", () => {
 				.set("Authorization", authorization);
 			const response = await summarize(authorization, 2026, 9);
 
-			expect(deleted.status).toBe(204);
+			expect(deleted.status).toBe(200);
 			expect(response.status).toBe(200);
 			expect((response.body as SummaryBody).expenses).toBe(
 				Number.MAX_SAFE_INTEGER
@@ -2109,7 +2110,7 @@ describe("GET /api/v1/periods/:year/:month/summary", () => {
 			]);
 
 			expect(responses.map(({ status }) => status)).toEqual([
-				200, 200, 200, 201, 204, 201, 200, 200
+				200, 200, 200, 201, 200, 201, 200, 200
 			]);
 			for (const response of [responses[0], responses[2], responses[7]])
 				expectSelfConsistentSummary(response.body as SummaryBody);
@@ -2360,7 +2361,7 @@ describe("POST /api/v1/periods carrying the series", () => {
 
 		await create(authorization, { year: 2026, month: 9 });
 
-		expect(deleted.status).toBe(204);
+		expect(deleted.status).toBe(200);
 		expect(
 			(await storedSeriesRows(series.id)).map(
 				({ month, installmentNumber, description }) => [
@@ -2603,7 +2604,7 @@ describe("POST /api/v1/periods carrying the series in parallel", () => {
 			create(authorization, { year: 2026, month: 10 })
 		]);
 
-		expect(deleted.status).toBe(204);
+		expect(deleted.status).toBe(200);
 		expect(created.status).toBe(201);
 		expect(await seriesMonths(series.id)).toEqual([]);
 		expect((await seriesById(series.id))?.endedAt).toBeInstanceOf(Date);

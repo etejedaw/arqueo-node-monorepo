@@ -47,7 +47,7 @@ export class AdjustmentsService {
 					userId,
 					contactId
 				);
-				const period = await this.periodsService.findOneForShare(
+				const period = await this.periodsService.findOpenForShare(
 					userId,
 					year,
 					month,
@@ -79,6 +79,7 @@ export class AdjustmentsService {
 	): Promise<Adjustment> {
 		return await this.adjustmentsRepository.manager.transaction(
 			async manager => {
+				await this.periodsService.assertOpen(periodId, manager);
 				const adjustment = await this.lockForUpdate(
 					manager,
 					periodId,
@@ -92,11 +93,14 @@ export class AdjustmentsService {
 	}
 
 	async remove(periodId: string, id: string): Promise<void> {
-		const { affected } = await this.adjustmentsRepository.delete({
-			id,
-			periodId
+		await this.adjustmentsRepository.manager.transaction(async manager => {
+			await this.periodsService.assertOpen(periodId, manager);
+			const { affected } = await manager.delete(Adjustment, {
+				id,
+				periodId
+			});
+			if (!affected) throw new AdjustmentNotFoundError(id);
 		});
-		if (!affected) throw new AdjustmentNotFoundError(id);
 	}
 
 	private async findNextSortOrder(

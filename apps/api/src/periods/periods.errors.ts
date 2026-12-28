@@ -36,8 +36,20 @@ export class InvalidPeriodError extends DomainError {
 	}
 }
 
+export class PeriodClosedError extends DomainError {
+	readonly code = "PERIOD_CLOSED";
+
+	constructor(
+		readonly year: number,
+		readonly month: number
+	) {
+		super("The month is closed: reopen it to change it");
+	}
+}
+
 export const PeriodsErrorsFilter = createErrorsFilter([
 	[PeriodNotFoundError, HttpStatus.NOT_FOUND],
 	[PeriodAlreadyExistsError, HttpStatus.CONFLICT],
+	[PeriodClosedError, HttpStatus.CONFLICT],
 	[InvalidPeriodError, HttpStatus.BAD_REQUEST]
 ]);

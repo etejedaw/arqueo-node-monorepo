@@ -21,7 +21,7 @@ import {
 import { expectError, keysOf } from "../helpers/http.helper";
 
 const PERIODS_PATH = "/api/v1/periods";
-const PERIOD_KEYS = ["id", "month", "year"];
+const PERIOD_KEYS = ["closedAt", "id", "month", "year"];
 const MIN_YEAR = 2000;
 const MAX_YEAR = 2100;
 const MIN_MONTH = 1;
@@ -104,8 +104,18 @@ describe("GET /api/v1/periods", () => {
 
 		expect(response.status).toBe(200);
 		expect(response.body).toEqual([
-			{ id: expect.any(String) as string, year: 2025, month: 12 },
-			{ id: expect.any(String) as string, year: 2026, month: 9 }
+			{
+				id: expect.any(String) as string,
+				year: 2025,
+				month: 12,
+				closedAt: null
+			},
+			{
+				id: expect.any(String) as string,
+				year: 2026,
+				month: 9,
+				closedAt: null
+			}
 		]);
 	});
 
@@ -133,7 +143,7 @@ describe("GET /api/v1/periods", () => {
 		]);
 	});
 
-	it("exposes only id, year and month in each item", async () => {
+	it("exposes only id, year, month and closedAt in each item", async () => {
 		const { user, authorization } = await createUserWithSession();
 		await createPeriod(user.id, 2026, 9);
 
@@ -171,7 +181,9 @@ describe("GET /api/v1/periods", () => {
 			.set("Authorization", authorization);
 
 		expect(response.status).toBe(200);
-		expect(response.body).toEqual([{ id: own.id, year: 2026, month: 9 }]);
+		expect(response.body).toEqual([
+			{ id: own.id, year: 2026, month: 9, closedAt: null }
+		]);
 	});
 });
 
@@ -207,7 +219,7 @@ describe("GET /api/v1/periods with unexpected input", () => {
 
 		expect(response.status).toBe(200);
 		expect(response.body).toEqual([
-			{ id: period.id, year: 2026, month: 9 }
+			{ id: period.id, year: 2026, month: 9, closedAt: null }
 		]);
 	});
 
@@ -295,7 +307,12 @@ describe("GET /api/v1/periods/:year/:month", () => {
 			.set("Authorization", authorization);
 
 		expect(response.status).toBe(200);
-		expect(response.body).toEqual({ id: period.id, year: 2026, month: 9 });
+		expect(response.body).toEqual({
+			id: period.id,
+			year: 2026,
+			month: 9,
+			closedAt: null
+		});
 		expect(keysOf(response.body)).toEqual(PERIOD_KEYS);
 	});
 
@@ -308,7 +325,12 @@ describe("GET /api/v1/periods/:year/:month", () => {
 			.set("Authorization", authorization);
 
 		expect(response.status).toBe(200);
-		expect(response.body).toEqual({ id: period.id, year: 2026, month: 9 });
+		expect(response.body).toEqual({
+			id: period.id,
+			year: 2026,
+			month: 9,
+			closedAt: null
+		});
 	});
 
 	it("rejects a request without a session", async () => {
@@ -409,7 +431,12 @@ describe("GET /api/v1/periods/:year/:month", () => {
 			.set("Authorization", authorization);
 
 		expect(response.status).toBe(200);
-		expect(response.body).toEqual({ id: period.id, year, month });
+		expect(response.body).toEqual({
+			id: period.id,
+			year,
+			month,
+			closedAt: null
+		});
 	});
 });
 
@@ -472,7 +499,12 @@ describe("GET /api/v1/periods/:year/:month with unexpected input", () => {
 			.set("Authorization", authorization);
 
 		expect(response.status).toBe(200);
-		expect(response.body).toEqual({ id: period.id, year: 2026, month: 9 });
+		expect(response.body).toEqual({
+			id: period.id,
+			year: 2026,
+			month: 9,
+			closedAt: null
+		});
 	});
 
 	it("reads the period with a trailing slash", async () => {
@@ -484,7 +516,12 @@ describe("GET /api/v1/periods/:year/:month with unexpected input", () => {
 			.set("Authorization", authorization);
 
 		expect(response.status).toBe(200);
-		expect(response.body).toEqual({ id: period.id, year: 2026, month: 9 });
+		expect(response.body).toEqual({
+			id: period.id,
+			year: 2026,
+			month: 9,
+			closedAt: null
+		});
 	});
 
 	it("answers 404 NOT_FOUND for a doubled slash between the year and the month", async () => {
@@ -533,7 +570,12 @@ describe("GET /api/v1/periods/:year/:month with unexpected input", () => {
 			.set("Authorization", authorization);
 
 		expect(response.status).toBe(200);
-		expect(response.body).toEqual({ id: period.id, year: 2026, month: 9 });
+		expect(response.body).toEqual({
+			id: period.id,
+			year: 2026,
+			month: 9,
+			closedAt: null
+		});
 	});
 
 	it("rejects the token of a user deactivated meanwhile", async () => {
@@ -560,7 +602,12 @@ describe("GET /api/v1/periods/:year/:month with unexpected input", () => {
 			.set("Authorization", authorization);
 
 		expect(response.status).toBe(200);
-		expect(response.body).toEqual({ id: period.id, year: 2026, month: 9 });
+		expect(response.body).toEqual({
+			id: period.id,
+			year: 2026,
+			month: 9,
+			closedAt: null
+		});
 	});
 
 	it("keeps reading with the same token after the password is reset meanwhile", async () => {
@@ -573,7 +620,12 @@ describe("GET /api/v1/periods/:year/:month with unexpected input", () => {
 			.set("Authorization", authorization);
 
 		expect(response.status).toBe(200);
-		expect(response.body).toEqual({ id: period.id, year: 2026, month: 9 });
+		expect(response.body).toEqual({
+			id: period.id,
+			year: 2026,
+			month: 9,
+			closedAt: null
+		});
 	});
 });
 

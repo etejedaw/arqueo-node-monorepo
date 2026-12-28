@@ -21,6 +21,7 @@ export class Period {
 
 	@Column({ type: "smallint" }) year: number;
 	@Column({ type: "smallint" }) month: number;
+	@Column({ type: "timestamptz", nullable: true }) closedAt: Date | null;
 	@CreateDateColumn({ type: "timestamptz" }) createdAt: Date;
 	@UpdateDateColumn({ type: "timestamptz" }) updatedAt: Date;
 }

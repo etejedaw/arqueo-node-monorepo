@@ -74,7 +74,7 @@ export class SectionsService {
 						userId,
 						createSectionDto.defaultContactId
 					);
-				const period = await this.periodsService.findOneForShare(
+				const period = await this.periodsService.findOpenForShare(
 					userId,
 					year,
 					month,
@@ -102,15 +102,15 @@ export class SectionsService {
 			!!defaultContactId && defaultContactId !== section.defaultContactId;
 		this.sectionsRepository.merge(section, updateSectionDto);
 
-		if (!assignsContact) return await this.sectionsRepository.save(section);
-
 		return await this.sectionsRepository.manager.transaction(
 			async manager => {
-				await this.contactsService.lockAssignable(
-					manager,
-					userId,
-					defaultContactId
-				);
+				if (assignsContact)
+					await this.contactsService.lockAssignable(
+						manager,
+						userId,
+						defaultContactId
+					);
+				await this.periodsService.assertOpen(periodId, manager);
 
 				return await manager.save(section);
 			}
@@ -127,7 +127,7 @@ export class SectionsService {
 
 		return await this.sectionsRepository.manager.transaction(
 			async manager => {
-				const period = await this.periodsService.findOneForUpdate(
+				const period = await this.periodsService.findOpenForUpdate(
 					userId,
 					year,
 					month,
@@ -167,7 +167,7 @@ export class SectionsService {
 		{ withTransactions = false }: DeleteSectionDto
 	): Promise<void> {
 		await this.sectionsRepository.manager.transaction(async manager => {
-			const period = await this.periodsService.findOneForUpdate(
+			const period = await this.periodsService.findOpenForUpdate(
 				userId,
 				year,
 				month,

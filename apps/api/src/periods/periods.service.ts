@@ -13,6 +13,7 @@ import { isValidPeriod } from "./helpers/period-range.helper";
 import {
 	InvalidPeriodError,
 	PeriodAlreadyExistsError,
+	PeriodClosedError,
 	PeriodNotFoundError
 } from "./periods.errors";
 
@@ -44,34 +45,59 @@ export class PeriodsService {
 		return period;
 	}
 
-	async findOneForUpdate(
+	async findOpenForUpdate(
 		userId: string,
 		year: number,
 		month: number,
 		manager: EntityManager
 	): Promise<Period> {
-		this.assertValid(year, month);
-		const period = await manager.findOne(Period, {
-			where: { userId, year, month },
-			lock: { mode: "pessimistic_write" }
-		});
-		if (!period) throw new PeriodNotFoundError(year, month);
+		const period = await this.lock(
+			userId,
+			year,
+			month,
+			manager,
+			"pessimistic_write"
+		);
+		assertIsOpen(period);
 		return period;
 	}
 
-	async findOneForShare(
+	async findOpenForShare(
 		userId: string,
 		year: number,
 		month: number,
 		manager: EntityManager
 	): Promise<Period> {
-		this.assertValid(year, month);
+		const period = await this.lock(
+			userId,
+			year,
+			month,
+			manager,
+			"pessimistic_read"
+		);
+		assertIsOpen(period);
+		return period;
+	}
+
+	async assertOpen(periodId: string, manager: EntityManager): Promise<void> {
 		const period = await manager.findOne(Period, {
-			where: { userId, year, month },
+			where: { id: periodId },
 			lock: { mode: "pessimistic_read" }
 		});
-		if (!period) throw new PeriodNotFoundError(year, month);
-		return period;
+		if (period) assertIsOpen(period);
+	}
+
+	async close(userId: string, year: number, month: number): Promise<Period> {
+		return await this.changeClosedAt(
+			userId,
+			year,
+			month,
+			closedAt => closedAt ?? new Date()
+		);
+	}
+
+	async reopen(userId: string, year: number, month: number): Promise<Period> {
+		return await this.changeClosedAt(userId, year, month, () => null);
 	}
 
 	async create(
@@ -82,7 +108,12 @@ export class PeriodsService {
 	): Promise<Period> {
 		this.assertValid(year, month);
 		const repository = this.repositoryFor(manager);
-		const period = repository.create({ userId, year, month });
+		const period = repository.create({
+			userId,
+			year,
+			month,
+			closedAt: null
+		});
 		const inserted = await this.insertUnlessDuplicated(repository, period);
 		if (!inserted) throw new PeriodAlreadyExistsError(year, month);
 
@@ -118,10 +149,53 @@ export class PeriodsService {
 		userId: string,
 		year: number,
 		month: number,
-		manager?: EntityManager
+		manager: EntityManager
 	): Promise<void> {
-		const period = await this.findOne(userId, year, month, manager);
-		await this.repositoryFor(manager).delete({ id: period.id });
+		const period = await this.findOpenForUpdate(
+			userId,
+			year,
+			month,
+			manager
+		);
+		await manager.delete(Period, { id: period.id });
+	}
+
+	private async changeClosedAt(
+		userId: string,
+		year: number,
+		month: number,
+		nextClosedAt: (closedAt: Date | null) => Date | null
+	): Promise<Period> {
+		return await this.periodsRepository.manager.transaction(
+			async manager => {
+				const period = await this.lock(
+					userId,
+					year,
+					month,
+					manager,
+					"pessimistic_write"
+				);
+				period.closedAt = nextClosedAt(period.closedAt);
+
+				return await manager.save(period);
+			}
+		);
+	}
+
+	private async lock(
+		userId: string,
+		year: number,
+		month: number,
+		manager: EntityManager,
+		mode: "pessimistic_read" | "pessimistic_write"
+	): Promise<Period> {
+		this.assertValid(year, month);
+		const period = await manager.findOne(Period, {
+			where: { userId, year, month },
+			lock: { mode }
+		});
+		if (!period) throw new PeriodNotFoundError(year, month);
+		return period;
 	}
 
 	private async insertUnlessDuplicated(
@@ -147,4 +221,8 @@ export class PeriodsService {
 			throw new InvalidPeriodError(year, month);
 		}
 	}
+}
+
+function assertIsOpen({ year, month, closedAt }: Period): void {
+	if (closedAt !== null) throw new PeriodClosedError(year, month);
 }

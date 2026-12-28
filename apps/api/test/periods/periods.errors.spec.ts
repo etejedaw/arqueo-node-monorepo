@@ -5,6 +5,7 @@ import { DomainError } from "../../src/common/errors/domain.error";
 import {
 	InvalidPeriodError,
 	PeriodAlreadyExistsError,
+	PeriodClosedError,
 	PeriodNotFoundError,
 	PeriodsErrorsFilter
 } from "../../src/periods/periods.errors";
@@ -25,6 +26,12 @@ describe("periods errors", () => {
 			statusCode: 409,
 			code: "PERIOD_ALREADY_EXISTS",
 			message: "That month already exists"
+		},
+		{
+			error: new PeriodClosedError(YEAR, MONTH),
+			statusCode: 409,
+			code: "PERIOD_CLOSED",
+			message: "The month is closed: reopen it to change it"
 		},
 		{
 			error: new InvalidPeriodError(YEAR, MONTH),
@@ -53,6 +60,7 @@ describe("periods errors", () => {
 		).toEqual([
 			PeriodNotFoundError,
 			PeriodAlreadyExistsError,
+			PeriodClosedError,
 			InvalidPeriodError
 		]);
 	});

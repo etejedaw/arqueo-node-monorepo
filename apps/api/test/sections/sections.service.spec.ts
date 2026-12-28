@@ -134,8 +134,9 @@ describe("SectionsService", () => {
 	let service: SectionsService;
 	let repository: ReturnType<typeof createRepositoryMock>;
 	let periodsService: {
-		findOneForShare: jest.Mock;
-		findOneForUpdate: jest.Mock;
+		findOpenForShare: jest.Mock;
+		findOpenForUpdate: jest.Mock;
+		assertOpen: jest.Mock;
 	};
 	let contactsService: {
 		findActiveForShare: jest.Mock;
@@ -145,8 +146,9 @@ describe("SectionsService", () => {
 	beforeEach(async () => {
 		repository = createRepositoryMock();
 		periodsService = {
-			findOneForShare: jest.fn().mockResolvedValue({ id: PERIOD_ID }),
-			findOneForUpdate: jest.fn().mockResolvedValue({ id: PERIOD_ID })
+			findOpenForShare: jest.fn().mockResolvedValue({ id: PERIOD_ID }),
+			findOpenForUpdate: jest.fn().mockResolvedValue({ id: PERIOD_ID }),
+			assertOpen: jest.fn().mockResolvedValue(undefined)
 		};
 
 		contactsService = {
@@ -250,7 +252,7 @@ describe("SectionsService", () => {
 			await service.create(USER_ID, YEAR, MONTH, input);
 
 			expect(repository.manager.transaction).toHaveBeenCalledTimes(1);
-			expect(periodsService.findOneForShare).toHaveBeenCalledWith(
+			expect(periodsService.findOpenForShare).toHaveBeenCalledWith(
 				USER_ID,
 				YEAR,
 				MONTH,
@@ -260,7 +262,7 @@ describe("SectionsService", () => {
 
 		it("inserts nothing when the month does not exist", async () => {
 			const notFound = new Error("month not found");
-			periodsService.findOneForShare.mockRejectedValue(notFound);
+			periodsService.findOpenForShare.mockRejectedValue(notFound);
 
 			await expect(
 				service.create(USER_ID, YEAR, MONTH, input)
@@ -511,7 +513,7 @@ describe("SectionsService", () => {
 				sectionIds: [SECTION_ID, OTHER_SECTION_ID]
 			});
 
-			expect(periodsService.findOneForUpdate).toHaveBeenCalledWith(
+			expect(periodsService.findOpenForUpdate).toHaveBeenCalledWith(
 				USER_ID,
 				YEAR,
 				MONTH,
@@ -582,7 +584,7 @@ describe("SectionsService", () => {
 			await service.remove(USER_ID, YEAR, MONTH, SECTION_ID, {});
 
 			expect(repository.manager.transaction).toHaveBeenCalledTimes(1);
-			expect(periodsService.findOneForUpdate).toHaveBeenCalledWith(
+			expect(periodsService.findOpenForUpdate).toHaveBeenCalledWith(
 				USER_ID,
 				YEAR,
 				MONTH,

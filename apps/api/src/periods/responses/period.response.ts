@@ -4,4 +4,5 @@ export class PeriodResponse {
 	@Expose() readonly id: string;
 	@Expose() readonly year: number;
 	@Expose() readonly month: number;
+	@Expose() readonly closedAt: Date | null;
 }

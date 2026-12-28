@@ -6,6 +6,7 @@ import { Period } from "../../src/periods/entities/period.entity";
 import {
 	InvalidPeriodError,
 	PeriodAlreadyExistsError,
+	PeriodClosedError,
 	PeriodNotFoundError
 } from "../../src/periods/periods.errors";
 import { PeriodsService } from "../../src/periods/periods.service";
@@ -20,6 +21,7 @@ function buildPeriod(overrides: Partial<Period> = {}): Period {
 		userId: USER_ID,
 		year: 2026,
 		month: 5,
+		closedAt: null,
 		createdAt: TIMESTAMP,
 		updatedAt: TIMESTAMP,
 		...overrides
@@ -170,13 +172,13 @@ describe("PeriodsService", () => {
 		});
 	});
 
-	describe("findOneForUpdate", () => {
+	describe("findOpenForUpdate", () => {
 		it("locks the month of the user for update", async () => {
 			const period = buildPeriod();
 			const findOne = jest.fn().mockResolvedValue(period);
 
 			await expect(
-				service.findOneForUpdate(USER_ID, 2026, 5, {
+				service.findOpenForUpdate(USER_ID, 2026, 5, {
 					findOne
 				} as unknown as EntityManager)
 			).resolves.toBe(period);
@@ -190,7 +192,7 @@ describe("PeriodsService", () => {
 			const findOne = jest.fn().mockResolvedValue(null);
 
 			await expect(
-				service.findOneForUpdate(USER_ID, 2026, 5, {
+				service.findOpenForUpdate(USER_ID, 2026, 5, {
 					findOne
 				} as unknown as EntityManager)
 			).rejects.toBeInstanceOf(PeriodNotFoundError);
@@ -200,7 +202,7 @@ describe("PeriodsService", () => {
 			const findOne = jest.fn();
 
 			await expect(
-				service.findOneForUpdate(USER_ID, 2026, 13, {
+				service.findOpenForUpdate(USER_ID, 2026, 13, {
 					findOne
 				} as unknown as EntityManager)
 			).rejects.toBeInstanceOf(InvalidPeriodError);
@@ -215,7 +217,8 @@ describe("PeriodsService", () => {
 			expect(repository.create).toHaveBeenCalledWith({
 				userId: USER_ID,
 				year: 2026,
-				month: 5
+				month: 5,
+				closedAt: null
 			});
 			expect(repository.insertBuilder.values).toHaveBeenCalledWith(
 				period
@@ -344,22 +347,62 @@ describe("PeriodsService", () => {
 	});
 
 	describe("remove", () => {
+		function managerFinding(period: Period | null) {
+			return {
+				findOne: jest.fn().mockResolvedValue(period),
+				delete: jest.fn().mockResolvedValue({ affected: 1 })
+			};
+		}
+
 		it("deletes the period of the user", async () => {
 			const period = buildPeriod();
-			repository.findOne.mockResolvedValue(period);
+			const manager = managerFinding(period);
 
-			await service.remove(USER_ID, 2026, 5);
+			await service.remove(USER_ID, 2026, 5, manager as never);
 
-			expect(repository.delete).toHaveBeenCalledWith({ id: period.id });
+			expect(manager.delete).toHaveBeenCalledWith(Period, {
+				id: period.id
+			});
 		});
 
-		it("throws PeriodNotFoundError when it does not exist", async () => {
-			repository.findOne.mockResolvedValue(null);
+		it.each([
+			["does not exist", null, PeriodNotFoundError],
+			[
+				"is closed",
+				buildPeriod({ closedAt: TIMESTAMP }),
+				PeriodClosedError
+			]
+		])("deletes nothing when it %s", async (_case, period, expected) => {
+			const manager = managerFinding(period);
 
-			await expect(service.remove(USER_ID, 2026, 5)).rejects.toThrow(
-				PeriodNotFoundError
-			);
-			expect(repository.delete).not.toHaveBeenCalled();
+			await expect(
+				service.remove(USER_ID, 2026, 5, manager as never)
+			).rejects.toBeInstanceOf(expected);
+			expect(manager.delete).not.toHaveBeenCalled();
+		});
+	});
+
+	describe("assertOpen", () => {
+		it("locks the month for share and accepts it while it is open", async () => {
+			const findOne = jest.fn().mockResolvedValue(buildPeriod());
+
+			await expect(
+				service.assertOpen(PERIOD_ID, { findOne } as never)
+			).resolves.toBeUndefined();
+			expect(findOne).toHaveBeenCalledWith(Period, {
+				where: { id: PERIOD_ID },
+				lock: { mode: "pessimistic_read" }
+			});
+		});
+
+		it("throws PeriodClosedError when it is closed", async () => {
+			const findOne = jest
+				.fn()
+				.mockResolvedValue(buildPeriod({ closedAt: TIMESTAMP }));
+
+			await expect(
+				service.assertOpen(PERIOD_ID, { findOne } as never)
+			).rejects.toBeInstanceOf(PeriodClosedError);
 		});
 	});
 });

@@ -21,6 +21,7 @@ const INPUT = {
 
 function createManagerMock() {
 	const manager = {
+		delete: jest.fn().mockResolvedValue({ affected: 1 }),
 		transaction: jest.fn(),
 		find: jest.fn(() => Promise.resolve<Adjustment[]>([])),
 		findOne: jest.fn(() => Promise.resolve<Adjustment | null>(null)),
@@ -44,16 +45,19 @@ function createManagerMock() {
 describe("AdjustmentsService", () => {
 	let service: AdjustmentsService;
 	let manager: ReturnType<typeof createManagerMock>;
-	let remove: jest.Mock;
-	let periodsService: { findOne: jest.Mock; findOneForShare: jest.Mock };
+	let periodsService: {
+		findOne: jest.Mock;
+		findOpenForShare: jest.Mock;
+		assertOpen: jest.Mock;
+	};
 	let contactsService: { lockAssignable: jest.Mock };
 
 	beforeEach(async () => {
 		manager = createManagerMock();
-		remove = jest.fn().mockResolvedValue({ affected: 1 });
 		periodsService = {
 			findOne: jest.fn().mockResolvedValue(PERIOD),
-			findOneForShare: jest.fn().mockResolvedValue(PERIOD)
+			findOpenForShare: jest.fn().mockResolvedValue(PERIOD),
+			assertOpen: jest.fn().mockResolvedValue(undefined)
 		};
 		contactsService = {
 			lockAssignable: jest.fn().mockResolvedValue({ id: CONTACT_ID })
@@ -63,7 +67,7 @@ describe("AdjustmentsService", () => {
 				AdjustmentsService,
 				{
 					provide: getRepositoryToken(Adjustment),
-					useValue: { manager, delete: remove }
+					useValue: { manager }
 				},
 				{ provide: PeriodsService, useValue: periodsService },
 				{ provide: ContactsService, useValue: contactsService }
@@ -113,7 +117,7 @@ describe("AdjustmentsService", () => {
 				USER_ID,
 				CONTACT_ID
 			);
-			expect(periodsService.findOneForShare).toHaveBeenCalledWith(
+			expect(periodsService.findOpenForShare).toHaveBeenCalledWith(
 				USER_ID,
 				2026,
 				12,
@@ -122,7 +126,7 @@ describe("AdjustmentsService", () => {
 			expect(
 				contactsService.lockAssignable.mock.invocationCallOrder[0]
 			).toBeLessThan(
-				periodsService.findOneForShare.mock.invocationCallOrder[0]
+				periodsService.findOpenForShare.mock.invocationCallOrder[0]
 			);
 			expect(manager.maximum).toHaveBeenCalledWith(
 				Adjustment,
@@ -197,14 +201,14 @@ describe("AdjustmentsService", () => {
 		it("deletes the adjustment of the month", async () => {
 			await service.remove(PERIOD.id, ADJUSTMENT_ID);
 
-			expect(remove).toHaveBeenCalledWith({
+			expect(manager.delete).toHaveBeenCalledWith(Adjustment, {
 				id: ADJUSTMENT_ID,
 				periodId: PERIOD.id
 			});
 		});
 
 		it("throws AdjustmentNotFoundError when nothing was deleted", async () => {
-			remove.mockResolvedValue({ affected: 0 });
+			manager.delete.mockResolvedValue({ affected: 0 });
 
 			await expect(
 				service.remove(PERIOD.id, ADJUSTMENT_ID)

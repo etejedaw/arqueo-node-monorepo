@@ -13,6 +13,7 @@ import { AddAutoPaidToSections1798418719232 } from "./1798418719232-AddAutoPaidT
 import { AddDateToTransactions1798421687373 } from "./1798421687373-AddDateToTransactions";
 import { AddAliasToContacts1798423045128 } from "./1798423045128-AddAliasToContacts";
 import { CreateOauthRecords1798428183395 } from "./1798428183395-CreateOauthRecords";
+import { AddClosedAtToPeriods1798484703412 } from "./1798484703412-AddClosedAtToPeriods";
 
 export const migrations: (new () => MigrationInterface)[] = [
 	CreateUsersTable1789444724360,
@@ -27,5 +28,6 @@ export const migrations: (new () => MigrationInterface)[] = [
 	AddAutoPaidToSections1798418719232,
 	AddDateToTransactions1798421687373,
 	AddAliasToContacts1798423045128,
-	CreateOauthRecords1798428183395
+	CreateOauthRecords1798428183395,
+	AddClosedAtToPeriods1798484703412
 ];
