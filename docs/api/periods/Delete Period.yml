@@ -1,42 +1,42 @@
 info:
-  name: Delete Period
-  type: http
-  seq: 4
+    name: Delete Period
+    type: http
+    seq: 4
 
 http:
-  method: DELETE
-  url: "{{BASE_URL}}/periods/{{YEAR}}/{{MONTH}}"
-  auth: inherit
+    method: DELETE
+    url: "{{BASE_URL}}/periods/{{YEAR}}/{{MONTH}}"
+    auth: inherit
 
 settings:
-  encodeUrl: true
-  timeout: 0
-  followRedirects: true
-  maxRedirects: 5
-  forwardAuthorizationHeader: true
+    encodeUrl: true
+    timeout: 0
+    followRedirects: true
+    maxRedirects: 5
+    forwardAuthorizationHeader: true
 
 docs: |-
-  # Delete Period
+    # Delete Period
 
-  Borra el mes junto con sus secciones y sus filas. No se puede deshacer.
+    Borra el mes junto con sus secciones, sus filas y sus ajustes. No se puede deshacer. Si el mes tenía la última cuota de una compra, su serie se vuelve a abrir, y la cuota regresa al crear el mes de nuevo.
 
-  **Auth:** Bearer token
+    **Auth:** Bearer token
 
-  El token lo hereda de la carpeta, que usa la variable `{{TOKEN}}` que guarda `Login` en su script `after-response`: hay que loguearse antes.
+    El token lo hereda de la carpeta, que usa la variable `{{TOKEN}}` que guarda `Login` en su script `after-response`: hay que loguearse antes.
 
-  Lleva `@Auth("periods:delete")`: `JwtAuthGuard` exige sesión y después `PermissionsGuard` exige el permiso `periods:delete`. El rol `user` y el rol `admin` lo tienen, a través de `periods:manage`.
+    Lleva `@Auth("periods:delete")`: `JwtAuthGuard` exige sesión y después `PermissionsGuard` exige el permiso `periods:delete`. El rol `user` y el rol `admin` lo tienen, a través de `periods:manage`.
 
-  ## Path params
-  - `year` (int) — año del mes, de 2000 a 2100. En la colección es `{{YEAR}}`, que setea `Create Period`.
-  - `month` (int) — mes, de 1 a 12. En la colección es `{{MONTH}}`, que setea `Create Period`.
+    ## Path params
+    - `year` (int) — año del mes, de 2000 a 2100. En la colección es `{{YEAR}}`, que setea `Create Period`.
+    - `month` (int) — mes, de 1 a 12. En la colección es `{{MONTH}}`, que setea `Create Period`.
 
-  ## Response 204
-  Sin body.
+    ## Response 204
+    Sin body.
 
-  ## Errors
-  - `401 UNAUTHORIZED` — falta el header `Authorization`, el esquema no es `Bearer`, el token está mal formado, expiró o se firmó con otro secreto, el usuario del token fue desactivado o borrado, o el token se emitió antes del último cambio de contraseña del usuario. Todos los casos responden igual.
-  - `403 FORBIDDEN` — el usuario del token no tiene el permiso requerido.
-  - `400 BAD_REQUEST` — `year` o `month` no son enteros escritos en decimal (`abc`, `9.5`, `0x9` o `9e0`).
-  - `400 INVALID_PERIOD` — `year` o `month` están fuera de rango (`year` de 2000 a 2100, `month` de 1 a 12).
-  - `404 PERIOD_NOT_FOUND` — no existe el mes, o es de otro usuario.
-  - `429 TOO_MANY_REQUESTS` — más de 300 requests por minuto desde la misma IP, sumando todas las rutas. Trae el header `Retry-After` con los segundos que faltan.
+    ## Errors
+    - `401 UNAUTHORIZED` — falta el header `Authorization`, el esquema no es `Bearer`, el token está mal formado, expiró o se firmó con otro secreto, el usuario del token fue desactivado o borrado, o el token se emitió antes del último cambio de contraseña del usuario. Todos los casos responden igual.
+    - `403 FORBIDDEN` — el usuario del token no tiene el permiso requerido.
+    - `400 BAD_REQUEST` — `year` o `month` no son enteros escritos en decimal (`abc`, `9.5`, `0x9` o `9e0`).
+    - `400 INVALID_PERIOD` — `year` o `month` están fuera de rango (`year` de 2000 a 2100, `month` de 1 a 12).
+    - `404 PERIOD_NOT_FOUND` — no existe el mes, o es de otro usuario.
+    - `429 TOO_MANY_REQUESTS` — más de 300 requests por minuto desde la misma IP, sumando todas las rutas. Trae el header `Retry-After` con los segundos que faltan.
