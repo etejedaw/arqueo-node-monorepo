@@ -1,54 +1,55 @@
 info:
-  name: Delete Section
-  type: http
-  seq: 4
+    name: Delete Section
+    type: http
+    seq: 4
 
 http:
-  method: DELETE
-  url: "{{BASE_URL}}/periods/{{YEAR}}/{{MONTH}}/sections/{{SECTION_ID}}"
-  params:
-    - name: withTransactions
-      value: "true"
-      type: query
-      disabled: true
-  auth: inherit
+    method: DELETE
+    url: "{{BASE_URL}}/periods/{{YEAR}}/{{MONTH}}/sections/{{SECTION_ID}}"
+    params:
+        - name: withTransactions
+          value: "true"
+          type: query
+          disabled: true
+    auth: inherit
 
 settings:
-  encodeUrl: true
-  timeout: 0
-  followRedirects: true
-  maxRedirects: 5
-  forwardAuthorizationHeader: true
+    encodeUrl: true
+    timeout: 0
+    followRedirects: true
+    maxRedirects: 5
+    forwardAuthorizationHeader: true
 
 docs: |-
-  # Delete Section
+    # Delete Section
 
-  Borra una sección de un mes. Si tiene filas se rechaza, salvo que se pida borrarla con ellas.
+    Borra una sección de un mes. Si tiene filas se rechaza, salvo que se pida borrarla con ellas.
 
-  **Auth:** Bearer token
+    **Auth:** Bearer token
 
-  El token lo hereda de la carpeta, que usa la variable `{{TOKEN}}` que guarda `Login` en su script `after-response`: hay que loguearse antes.
+    El token lo hereda de la carpeta, que usa la variable `{{TOKEN}}` que guarda `Login` en su script `after-response`: hay que loguearse antes.
 
-  Lleva `@Auth("sections:delete")`: `JwtAuthGuard` exige sesión y después `PermissionsGuard` exige el permiso `sections:delete`. El rol `user` y el rol `admin` lo tienen, a través de `sections:manage`.
+    Lleva `@Auth("sections:delete")`: `JwtAuthGuard` exige sesión y después `PermissionsGuard` exige el permiso `sections:delete`. El rol `user` y el rol `admin` lo tienen, a través de `sections:manage`.
 
-  ## Path params
-  - `year` (int) — año del mes, de 2000 a 2100. En la colección es `{{YEAR}}`, que setea `Create Period`.
-  - `month` (int) — mes, de 1 a 12. En la colección es `{{MONTH}}`, que setea `Create Period`.
-  - `id` (uuid) — id de la sección. En la colección es `{{SECTION_ID}}`, que setea `Create Section`.
+    ## Path params
+    - `year` (int) — año del mes, de 2000 a 2100. En la colección es `{{YEAR}}`, que setea `Create Period`.
+    - `month` (int) — mes, de 1 a 12. En la colección es `{{MONTH}}`, que setea `Create Period`.
+    - `id` (uuid) — id de la sección. En la colección es `{{SECTION_ID}}`, que setea `Create Section`.
 
-  ## Query
-  - `withTransactions` (`true` | `false`, opcional, por defecto `false`) — con `true` borra también las filas de la sección en ese mes, con sus ítems y su reparto. Las series de esas filas siguen abiertas y los otros meses conservan las suyas, igual que al borrar una fila solo de este mes.
+    ## Query
+    - `withTransactions` (`true` | `false`, opcional, por defecto `false`) — con `true` borra también las filas de la sección en ese mes, con sus ítems y su reparto. Las series de esas filas siguen abiertas y los otros meses conservan las suyas, igual que al borrar una fila solo de este mes.
 
-  ## Response 204
-  Sin body.
+    ## Response 204
+    Sin body.
 
-  ## Errors
-  - `401 UNAUTHORIZED` — falta el header `Authorization`, el esquema no es `Bearer`, el token está mal formado, expiró o se firmó con otro secreto, el usuario del token fue desactivado o borrado, o el token se emitió antes del último cambio de contraseña del usuario. Todos los casos responden igual.
-  - `403 FORBIDDEN` — el usuario del token no tiene el permiso requerido.
-  - `400 BAD_REQUEST` — `year` o `month` no son enteros escritos en decimal (`abc`, `9.5`, `0x9` o `9e0`).
-  - `400 INVALID_PERIOD` — `year` o `month` están fuera de rango (`year` de 2000 a 2100, `month` de 1 a 12).
-  - `404 PERIOD_NOT_FOUND` — no existe el mes, o es de otro usuario.
-  - `404 SECTION_NOT_FOUND` — no existe la sección en ese mes.
-  - `409 SECTION_NOT_EMPTY` — la sección tiene filas y no llegó `withTransactions=true`.
-  - `422 VALIDATION_FAILED` — `withTransactions` no es `true` ni `false`, o hay query params no permitidos. Responde `details: [{ field, messages }]` con un solo mensaje en inglés por campo.
-  - `429 TOO_MANY_REQUESTS` — más de 300 requests por minuto desde la misma IP, sumando todas las rutas. Trae el header `Retry-After` con los segundos que faltan.
+    ## Errors
+    - `401 UNAUTHORIZED` — falta el header `Authorization`, el esquema no es `Bearer`, el token está mal formado, expiró o se firmó con otro secreto, el usuario del token fue desactivado o borrado, o el token se emitió antes del último cambio de contraseña del usuario. Todos los casos responden igual.
+    - `403 FORBIDDEN` — el usuario del token no tiene el permiso requerido.
+    - `400 BAD_REQUEST` — `year` o `month` no son enteros escritos en decimal (`abc`, `9.5`, `0x9` o `9e0`).
+    - `400 INVALID_PERIOD` — `year` o `month` están fuera de rango (`year` de 2000 a 2100, `month` de 1 a 12).
+    - `404 PERIOD_NOT_FOUND` — no existe el mes, o es de otro usuario.
+    - `409 PERIOD_CLOSED` — el mes está cerrado: hay que abrirlo con `Reopen Period`.
+    - `404 SECTION_NOT_FOUND` — no existe la sección en ese mes.
+    - `409 SECTION_NOT_EMPTY` — la sección tiene filas y no llegó `withTransactions=true`.
+    - `422 VALIDATION_FAILED` — `withTransactions` no es `true` ni `false`, o hay query params no permitidos. Responde `details: [{ field, messages }]` con un solo mensaje en inglés por campo.
+    - `429 TOO_MANY_REQUESTS` — más de 300 requests por minuto desde la misma IP, sumando todas las rutas. Trae el header `Retry-After` con los segundos que faltan.

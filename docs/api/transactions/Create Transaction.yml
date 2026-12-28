@@ -121,7 +121,8 @@ docs: |-
           { "year": 2026, "month": 10 },
           { "year": 2026, "month": 11 }
         ],
-        "skipped": [{ "year": 2026, "month": 12 }]
+        "skipped": [{ "year": 2026, "month": 12 }],
+        "closed": []
       }
     }
     ```
@@ -130,7 +131,7 @@ docs: |-
     - `installment` es `{ number, total }` en una cuota (el número de esta fila y el total de la serie), o `null`. La `description` guarda solo el nombre: el texto "(3/12)" lo arma quien lo muestra.
     - `contactId` es el contacto que paga o debe la fila y `splitContactId` el que recibe su resto en vez del contacto por defecto de la sección, o `null`.
     - `debtor` es `{ contactId, amount, sectionId }` en una cuota con deudor: los datos de su fila gemela de este mes. `sectionId` es `null` si el mes no tiene fila gemela. En las demás filas es `null`.
-    - `propagation` dice a qué meses siguientes llegó el cambio: `applied` lista los meses donde se creó o cambió la fila de la serie y `skipped` los que se saltaron porque no tienen la sección con el mismo código, cada uno como `{ year, month }`, del más antiguo al más reciente. Es `null` cuando el cambio no pasó a otros meses: `scope=this` o una fila sin serie.
+    - `propagation` dice a qué meses siguientes llegó el cambio: `applied` lista los meses donde se creó o cambió la fila de la serie `skipped` los que se saltaron porque no tienen la sección con el mismo código y `closed` los que no se tocaron porque están cerrados, cada uno como `{ year, month }`, del más antiguo al más reciente. Es `null` cuando el cambio no pasó a otros meses: `scope=this` o una fila sin serie.
 
     Un script `after-response` guarda `id` en la variable `{{TRANSACTION_ID}}`, que usan `Update Transaction`, `Delete Transaction` y los requests de ítems.
 
@@ -140,6 +141,7 @@ docs: |-
     - `400 BAD_REQUEST` — `year` o `month` no son enteros escritos en decimal (`abc`, `9.5`, `0x9` o `9e0`).
     - `400 INVALID_PERIOD` — `year` o `month` están fuera de rango (`year` de 2000 a 2100, `month` de 1 a 12).
     - `404 PERIOD_NOT_FOUND` — no existe el mes, o es de otro usuario.
+    - `409 PERIOD_CLOSED` — el mes está cerrado: hay que abrirlo con `Reopen Period`.
     - `404 SECTION_NOT_FOUND` — `sectionId` no es una sección de ese mes.
     - `400 BAD_REQUEST` — el body no es JSON válido; lo rechaza el body parser de Express antes de validar el DTO.
     - `404 CONTACT_NOT_FOUND` — un contacto de `contactId`, `splitContactId` o `debtor` no existe, es de otro usuario o está desactivado.

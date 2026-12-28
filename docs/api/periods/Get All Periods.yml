@@ -1,43 +1,46 @@
 info:
-  name: Get All Periods
-  type: http
-  seq: 2
+    name: Get All Periods
+    type: http
+    seq: 2
 
 http:
-  method: GET
-  url: "{{BASE_URL}}/periods"
-  auth: inherit
+    method: GET
+    url: "{{BASE_URL}}/periods"
+    auth: inherit
 
 settings:
-  encodeUrl: true
-  timeout: 0
-  followRedirects: true
-  maxRedirects: 5
-  forwardAuthorizationHeader: true
+    encodeUrl: true
+    timeout: 0
+    followRedirects: true
+    maxRedirects: 5
+    forwardAuthorizationHeader: true
 
 docs: |-
-  # Get All Periods
+    # Get All Periods
 
-  Lista los meses del usuario, ordenados.
+    Lista los meses del usuario, ordenados.
 
-  **Auth:** Bearer token
+    **Auth:** Bearer token
 
-  El token lo hereda de la carpeta, que usa la variable `{{TOKEN}}` que guarda `Login` en su script `after-response`: hay que loguearse antes.
+    El token lo hereda de la carpeta, que usa la variable `{{TOKEN}}` que guarda `Login` en su script `after-response`: hay que loguearse antes.
 
-  Lleva `@Auth("periods:read")`: `JwtAuthGuard` exige sesión y después `PermissionsGuard` exige el permiso `periods:read`. El rol `user` y el rol `admin` lo tienen, a través de `periods:manage`.
+    Lleva `@Auth("periods:read")`: `JwtAuthGuard` exige sesión y después `PermissionsGuard` exige el permiso `periods:read`. El rol `user` y el rol `admin` lo tienen, a través de `periods:manage`.
 
-  ## Response 200
-  ```json
-  [
-    {
-      "id": "<uuid>",
-      "year": 2026,
-      "month": 9
-    }
-  ]
-  ```
+    ## Response 200
+    ```json
+    [
+      {
+        "id": "<uuid>",
+        "year": 2026,
+        "month": 9,
+        "closedAt": null
+      }
+    ]
+    ```
 
-  ## Errors
-  - `401 UNAUTHORIZED` — falta el header `Authorization`, el esquema no es `Bearer`, el token está mal formado, expiró o se firmó con otro secreto, el usuario del token fue desactivado o borrado, o el token se emitió antes del último cambio de contraseña del usuario. Todos los casos responden igual.
-  - `403 FORBIDDEN` — el usuario del token no tiene el permiso requerido.
-  - `429 TOO_MANY_REQUESTS` — más de 300 requests por minuto desde la misma IP, sumando todas las rutas. Trae el header `Retry-After` con los segundos que faltan.
+    `closedAt` es el momento en que se cerró el mes, o `null` si está abierto.
+
+    ## Errors
+    - `401 UNAUTHORIZED` — falta el header `Authorization`, el esquema no es `Bearer`, el token está mal formado, expiró o se firmó con otro secreto, el usuario del token fue desactivado o borrado, o el token se emitió antes del último cambio de contraseña del usuario. Todos los casos responden igual.
+    - `403 FORBIDDEN` — el usuario del token no tiene el permiso requerido.
+    - `429 TOO_MANY_REQUESTS` — más de 300 requests por minuto desde la misma IP, sumando todas las rutas. Trae el header `Retry-After` con los segundos que faltan.

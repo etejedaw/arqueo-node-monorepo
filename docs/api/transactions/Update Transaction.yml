@@ -119,7 +119,7 @@ docs: |-
     - `installment` es `{ number, total }` en una cuota (el número de esta fila y el total de la serie), o `null`. La `description` guarda solo el nombre: el texto "(3/12)" lo arma quien lo muestra.
     - `contactId` es el contacto que paga o debe la fila y `splitContactId` el que recibe su resto en vez del contacto por defecto de la sección, o `null`.
     - `debtor` es `{ contactId, amount, sectionId }` en una cuota con deudor: los datos de su fila gemela de este mes. `sectionId` es `null` si el mes no tiene fila gemela. En las demás filas es `null`.
-    - `propagation` (que suma los meses de la fila y los de su fila gemela; un mes saltado por una de las dos va en `skipped`) dice a qué meses siguientes llegó el cambio: `applied` lista los meses donde se creó o cambió la fila de la serie y `skipped` los que se saltaron porque no tienen la sección con el mismo código, cada uno como `{ year, month }`, del más antiguo al más reciente. Es `null` cuando el cambio no pasó a otros meses: `scope=this` o una fila sin serie. Con `scope=following` en una fila de una serie siempre es un objeto: con listas vacías si el body no trae nada que pase a otros meses, y con `recurring: false` `applied` lista los meses cuyas filas se borraron.
+    - `propagation` (que suma los meses de la fila y los de su fila gemela; un mes saltado por una de las dos va en `skipped`) dice a qué meses siguientes llegó el cambio: `applied` lista los meses donde se creó o cambió la fila de la serie `skipped` los que se saltaron porque no tienen la sección con el mismo código y `closed` los que no se tocaron porque están cerrados, cada uno como `{ year, month }`, del más antiguo al más reciente. Es `null` cuando el cambio no pasó a otros meses: `scope=this` o una fila sin serie. La excepción es `recurring: false`, que con cualquier `scope` responde el objeto si dejó filas en un mes cerrado. Con `scope=following` en una fila de una serie siempre es un objeto: con listas vacías si el body no trae nada que pase a otros meses, y con `recurring: false` `applied` lista los meses cuyas filas se borraron.
 
     ## Errors
     - `401 UNAUTHORIZED` — falta el header `Authorization`, el esquema no es `Bearer`, el token está mal formado, expiró o se firmó con otro secreto, el usuario del token fue desactivado o borrado, o el token se emitió antes del último cambio de contraseña del usuario. Todos los casos responden igual.
@@ -127,6 +127,7 @@ docs: |-
     - `400 BAD_REQUEST` — `year` o `month` no son enteros escritos en decimal (`abc`, `9.5`, `0x9` o `9e0`).
     - `400 INVALID_PERIOD` — `year` o `month` están fuera de rango (`year` de 2000 a 2100, `month` de 1 a 12).
     - `404 PERIOD_NOT_FOUND` — no existe el mes, o es de otro usuario.
+    - `409 PERIOD_CLOSED` — el mes está cerrado: hay que abrirlo con `Reopen Period`.
     - `400 BAD_REQUEST` — `id` no es un uuid válido.
     - `404 TRANSACTION_NOT_FOUND` — no existe el movimiento en ese mes, o es de otro usuario.
     - `404 SECTION_NOT_FOUND` — `sectionId` no es una sección de ese mes.

@@ -57,11 +57,14 @@ docs: |-
     {
       "id": "<uuid>",
       "year": 2026,
-      "month": 9
+      "month": 9,
+      "closedAt": null
     }
     ```
 
     Un script `after-response` guarda `year` y `month` en las variables `{{YEAR}}` y `{{MONTH}}`, que usan los demás endpoints de `periods` y `sections`. Conviene correrlo primero.
+
+    `closedAt` es el momento en que se cerró el mes, o `null` si está abierto.
 
     ## Errors
     - `401 UNAUTHORIZED` — falta el header `Authorization`, el esquema no es `Bearer`, el token está mal formado, expiró o se firmó con otro secreto, el usuario del token fue desactivado o borrado, o el token se emitió antes del último cambio de contraseña del usuario. Todos los casos responden igual.
