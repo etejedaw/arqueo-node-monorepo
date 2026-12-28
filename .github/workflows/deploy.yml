@@ -3,6 +3,9 @@ name: Deploy
 on:
     push:
         branches: [main]
+        paths-ignore:
+            - "apps/landing/**"
+            - ".github/workflows/deploy-landing.yml"
     workflow_dispatch:
 
 concurrency:
