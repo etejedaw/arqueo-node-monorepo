@@ -109,13 +109,24 @@ function createManagerMock() {
 describe("TransactionItemsService", () => {
 	let service: TransactionItemsService;
 	let manager: ReturnType<typeof createManagerMock>;
-	let transactionsService: { lockForUpdate: jest.Mock; findOne: jest.Mock };
+	let transactionsService: {
+		lockForUpdate: jest.Mock;
+		findOne: jest.Mock;
+		trackNotices: jest.Mock;
+	};
 
 	beforeEach(async () => {
 		manager = createManagerMock();
 		transactionsService = {
 			lockForUpdate: jest.fn().mockResolvedValue(buildTransaction(0)),
-			findOne: jest.fn().mockResolvedValue(ROW_WITH_SHARE)
+			findOne: jest.fn().mockResolvedValue(ROW_WITH_SHARE),
+			trackNotices: jest.fn(
+				(
+					_manager: unknown,
+					_periodId: string,
+					run: () => Promise<unknown>
+				) => run()
+			)
 		};
 
 		const moduleRef = await Test.createTestingModule({

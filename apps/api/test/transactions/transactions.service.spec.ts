@@ -5,6 +5,7 @@ import { In } from "typeorm";
 import { ContactNotFoundError } from "../../src/contacts/contacts.errors";
 import { ContactsService } from "../../src/contacts/contacts.service";
 import { PeriodsService } from "../../src/periods/periods.service";
+import { SectionNoticesService } from "../../src/section-notices/section-notices.service";
 import { SectionsService } from "../../src/sections/sections.service";
 import { Transaction } from "../../src/transactions/entities/transaction.entity";
 import { TransactionItem } from "../../src/transactions/entities/transaction-item.entity";
@@ -273,7 +274,18 @@ describe("TransactionsService", () => {
 					provide: TransactionDebtorsService,
 					useValue: debtorsService
 				},
-				{ provide: ContactsService, useValue: contactsService }
+				{ provide: ContactsService, useValue: contactsService },
+				{
+					provide: SectionNoticesService,
+					useValue: {
+						track: jest.fn(
+							(
+								_manager: unknown,
+								{ run }: { run: () => Promise<unknown> }
+							) => run()
+						)
+					}
+				}
 			]
 		}).compile();
 

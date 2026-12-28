@@ -64,24 +64,42 @@ export class TransactionItemsService {
 		itemId: string,
 		updateTransactionItemDto: UpdateTransactionItemDto
 	): Promise<TransactionWithSeries> {
-		return await this.itemsRepository.manager.transaction(async manager => {
-			await this.transactionsService.lockForUpdate(
-				manager,
-				periodId,
-				transactionId
-			);
-			const item = await this.findItem(manager, transactionId, itemId);
-			manager.merge(TransactionItem, item, updateTransactionItemDto);
-			this.assertValidShare(item);
-			await manager.save(item);
-			await this.updateTransactionAmount(manager, transactionId);
+		return await this.itemsRepository.manager.transaction(
+			async manager =>
+				await this.transactionsService.trackNotices(
+					manager,
+					periodId,
+					async () => {
+						await this.transactionsService.lockForUpdate(
+							manager,
+							periodId,
+							transactionId
+						);
+						const item = await this.findItem(
+							manager,
+							transactionId,
+							itemId
+						);
+						manager.merge(
+							TransactionItem,
+							item,
+							updateTransactionItemDto
+						);
+						this.assertValidShare(item);
+						await manager.save(item);
+						await this.updateTransactionAmount(
+							manager,
+							transactionId
+						);
 
-			return await this.transactionsService.findOne(
-				periodId,
-				transactionId,
-				manager
-			);
-		});
+						return await this.transactionsService.findOne(
+							periodId,
+							transactionId,
+							manager
+						);
+					}
+				)
+		);
 	}
 
 	async remove(
@@ -90,14 +108,24 @@ export class TransactionItemsService {
 		itemId: string
 	): Promise<void> {
 		await this.itemsRepository.manager.transaction(async manager => {
-			await this.transactionsService.lockForUpdate(
+			await this.transactionsService.trackNotices(
 				manager,
 				periodId,
-				transactionId
+				async () => {
+					await this.transactionsService.lockForUpdate(
+						manager,
+						periodId,
+						transactionId
+					);
+					const item = await this.findItem(
+						manager,
+						transactionId,
+						itemId
+					);
+					await manager.remove(item);
+					await this.updateTransactionAmount(manager, transactionId);
+				}
 			);
-			const item = await this.findItem(manager, transactionId, itemId);
-			await manager.remove(item);
-			await this.updateTransactionAmount(manager, transactionId);
 		});
 	}
 
@@ -106,29 +134,44 @@ export class TransactionItemsService {
 		transactionId: string,
 		createTransactionItemDtos: CreateTransactionItemDto[]
 	): Promise<AddedItems> {
-		return await this.itemsRepository.manager.transaction(async manager => {
-			const transaction = await this.transactionsService.lockForUpdate(
-				manager,
-				periodId,
-				transactionId
-			);
-			await this.assertAcceptsItems(manager, transaction);
-			const items = manager.create(
-				TransactionItem,
-				newItemsOf(transactionId, createTransactionItemDtos, new Date())
-			);
-			await manager.save(items);
-			await this.updateTransactionAmount(manager, transactionId);
-
-			return {
-				transaction: await this.transactionsService.findOne(
+		return await this.itemsRepository.manager.transaction(
+			async manager =>
+				await this.transactionsService.trackNotices(
+					manager,
 					periodId,
-					transactionId,
-					manager
-				),
-				itemIds: items.map(({ id }) => id)
-			};
-		});
+					async () => {
+						const transaction =
+							await this.transactionsService.lockForUpdate(
+								manager,
+								periodId,
+								transactionId
+							);
+						await this.assertAcceptsItems(manager, transaction);
+						const items = manager.create(
+							TransactionItem,
+							newItemsOf(
+								transactionId,
+								createTransactionItemDtos,
+								new Date()
+							)
+						);
+						await manager.save(items);
+						await this.updateTransactionAmount(
+							manager,
+							transactionId
+						);
+
+						return {
+							transaction: await this.transactionsService.findOne(
+								periodId,
+								transactionId,
+								manager
+							),
+							itemIds: items.map(({ id }) => id)
+						};
+					}
+				)
+		);
 	}
 
 	private async assertAcceptsItems(

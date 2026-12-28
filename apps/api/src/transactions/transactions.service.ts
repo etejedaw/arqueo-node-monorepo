@@ -11,6 +11,7 @@ import {
 import { sortOrderAfter } from "../common/sorting/sort-order-after";
 import { ContactsService } from "../contacts/contacts.service";
 import { PeriodsService } from "../periods/periods.service";
+import { SectionNoticesService } from "../section-notices/section-notices.service";
 import { SectionsService } from "../sections/sections.service";
 import { CreateTransactionDto } from "./dto/create-transaction.dto";
 import { CreateTransactionItemDto } from "./dto/create-transaction-item.dto";
@@ -70,7 +71,8 @@ export class TransactionsService {
 		private readonly seriesService: SeriesService,
 		private readonly splitsService: SplitsService,
 		private readonly debtorsService: TransactionDebtorsService,
-		private readonly contactsService: ContactsService
+		private readonly contactsService: ContactsService,
+		private readonly sectionNoticesService: SectionNoticesService
 	) {}
 
 	async findAllByPeriod(
@@ -127,6 +129,21 @@ export class TransactionsService {
 		return transaction;
 	}
 
+	async trackNotices<Result>(
+		manager: EntityManager,
+		periodId: string,
+		run: () => Promise<Result>,
+		propagationOf: (result: Result) => Propagation | null = () => null
+	): Promise<Result> {
+		return await this.sectionNoticesService.track(manager, {
+			periodId,
+			readRows: async () => await this.findAllByPeriod(periodId, manager),
+			run,
+			reachesFollowing: result =>
+				(propagationOf(result)?.applied.length ?? 0) > 0
+		});
+	}
+
 	async carryIntoPeriod(
 		period: TransactionPeriod,
 		manager: EntityManager
@@ -173,99 +190,120 @@ export class TransactionsService {
 		);
 
 		return await this.transactionsRepository.manager.transaction(
-			async manager => {
-				if (kind) await this.lockUser(manager, period.userId);
-				for (const id of contactIds)
-					await this.contactsService.lockAssignable(
-						manager,
-						period.userId,
-						id
-					);
-				const following =
-					kind && scope === "following"
-						? await this.seriesService.lockMonthsFrom(
-								manager,
-								period
-							)
-						: [];
-				await this.periodsService.assertOpen(period.id, manager);
-				const section = await this.lockSectionForShare(
+			async manager =>
+				await this.trackNotices(
 					manager,
 					period.id,
-					fields.sectionId
-				);
-				if (fields.paid && section.type === "income")
-					throw new InvalidPaidError();
-				const series = kind
-					? await this.seriesService.create(
-							manager,
-							period.userId,
-							kind,
-							installment?.total ?? null
-						)
-					: null;
-				const transaction = manager.create(Transaction, {
-					...fields,
-					sortOrder:
-						fields.sortOrder ??
-						(await this.findNextSortOrder(manager, section.id)),
-					shareType,
-					shareValue,
-					notes,
-					paidAt: fields.paid ? new Date() : null,
-					seriesId: series?.id ?? null,
-					installmentNumber: installment?.number ?? null,
-					contactId,
-					...(splitContactId && {
-						split: { contactId: splitContactId }
-					})
-				});
-				await manager.save(transaction);
-				if (batch.items.length > 0)
-					await this.saveItems(manager, transaction, batch.items);
-
-				let propagation: Propagation | null = null;
-				if (series) {
-					await this.seriesService.endIfCompleted(
-						manager,
-						series,
-						transaction.installmentNumber
-					);
-					if (scope === "following")
-						propagation = await this.seriesService.copyIntoMonths(
-							manager,
-							transaction,
-							series,
-							period,
-							following,
-							section.code
-						);
-					if (debtor) {
-						const debtorPropagation =
-							await this.debtorsService.assign(
+					async () => {
+						if (kind) await this.lockUser(manager, period.userId);
+						for (const id of contactIds)
+							await this.contactsService.lockAssignable(
 								manager,
-								{
-									transaction,
-									series,
-									debtorSeries: null,
-									period,
-									followingMonths: following
-								},
-								debtor,
-								scope
+								period.userId,
+								id
 							);
-						propagation &&= mergePropagations(
-							propagation,
-							debtorPropagation
+						const following =
+							kind && scope === "following"
+								? await this.seriesService.lockMonthsFrom(
+										manager,
+										period
+									)
+								: [];
+						await this.periodsService.assertOpen(
+							period.id,
+							manager
 						);
-					}
-				}
+						const section = await this.lockSectionForShare(
+							manager,
+							period.id,
+							fields.sectionId
+						);
+						if (fields.paid && section.type === "income")
+							throw new InvalidPaidError();
+						const series = kind
+							? await this.seriesService.create(
+									manager,
+									period.userId,
+									kind,
+									installment?.total ?? null
+								)
+							: null;
+						const transaction = manager.create(Transaction, {
+							...fields,
+							sortOrder:
+								fields.sortOrder ??
+								(await this.findNextSortOrder(
+									manager,
+									section.id
+								)),
+							shareType,
+							shareValue,
+							notes,
+							paidAt: fields.paid ? new Date() : null,
+							seriesId: series?.id ?? null,
+							installmentNumber: installment?.number ?? null,
+							contactId,
+							...(splitContactId && {
+								split: { contactId: splitContactId }
+							})
+						});
+						await manager.save(transaction);
+						if (batch.items.length > 0)
+							await this.saveItems(
+								manager,
+								transaction,
+								batch.items
+							);
 
-				return {
-					...(await this.findOne(period.id, transaction.id, manager)),
-					propagation
-				};
-			}
+						let propagation: Propagation | null = null;
+						if (series) {
+							await this.seriesService.endIfCompleted(
+								manager,
+								series,
+								transaction.installmentNumber
+							);
+							if (scope === "following")
+								propagation =
+									await this.seriesService.copyIntoMonths(
+										manager,
+										transaction,
+										series,
+										period,
+										following,
+										section.code
+									);
+							if (debtor) {
+								const debtorPropagation =
+									await this.debtorsService.assign(
+										manager,
+										{
+											transaction,
+											series,
+											debtorSeries: null,
+											period,
+											followingMonths: following
+										},
+										debtor,
+										scope
+									);
+								propagation &&= mergePropagations(
+									propagation,
+									debtorPropagation
+								);
+							}
+						}
+
+						return {
+							...(await this.findOne(
+								period.id,
+								transaction.id,
+								manager
+							)),
+							propagation
+						};
+					},
+					({ propagation }) => propagation
+				)
 		);
 	}
 
@@ -292,13 +330,19 @@ export class TransactionsService {
 			async () =>
 				await this.transactionsRepository.manager.transaction(
 					async manager =>
-						await this.updateInSeries(
+						await this.trackNotices(
 							manager,
-							period,
-							id,
-							changes,
-							{ recurring, installment, debtor },
-							scope
+							period.id,
+							async () =>
+								await this.updateInSeries(
+									manager,
+									period,
+									id,
+									changes,
+									{ recurring, installment, debtor },
+									scope
+								),
+							({ propagation }) => propagation
 						)
 				)
 		);
@@ -337,12 +381,14 @@ export class TransactionsService {
 		if (scope === "this") {
 			await this.transactionsRepository.manager.transaction(
 				async manager => {
-					const transaction = await this.lockForUpdate(
-						manager,
-						period.id,
-						id
-					);
-					await manager.remove(transaction);
+					await this.trackNotices(manager, period.id, async () => {
+						const transaction = await this.lockForUpdate(
+							manager,
+							period.id,
+							id
+						);
+						await manager.remove(transaction);
+					});
 				}
 			);
 			return null;
@@ -352,7 +398,17 @@ export class TransactionsService {
 			async () =>
 				await this.transactionsRepository.manager.transaction(
 					async manager =>
-						await this.removeWithFollowing(manager, period, id)
+						await this.trackNotices(
+							manager,
+							period.id,
+							async () =>
+								await this.removeWithFollowing(
+									manager,
+									period,
+									id
+								),
+							propagation => propagation
+						)
 				)
 		);
 	}
@@ -390,19 +446,25 @@ export class TransactionsService {
 		changes: TransactionChanges
 	): Promise<TransactionWithSeries> {
 		return await this.transactionsRepository.manager.transaction(
-			async manager => {
-				if (assignsContact(changes))
-					await this.lockUserForKeyShare(manager, period.userId);
-				const transaction = await this.lockForUpdate(
-					manager,
-					period.id,
-					id
-				);
-				await this.applyChanges(manager, period, transaction, changes);
-				await manager.save(transaction);
+			async manager =>
+				await this.trackNotices(manager, period.id, async () => {
+					if (assignsContact(changes))
+						await this.lockUserForKeyShare(manager, period.userId);
+					const transaction = await this.lockForUpdate(
+						manager,
+						period.id,
+						id
+					);
+					await this.applyChanges(
+						manager,
+						period,
+						transaction,
+						changes
+					);
+					await manager.save(transaction);
 
-				return await this.findOne(period.id, id, manager);
-			}
+					return await this.findOne(period.id, id, manager);
+				})
 		);
 	}
 

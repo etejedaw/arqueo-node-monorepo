@@ -4,6 +4,7 @@ import { TypeOrmModule } from "@nestjs/typeorm";
 
 import { ContactsModule } from "../contacts/contacts.module";
 import { PeriodsModule } from "../periods/periods.module";
+import { SectionNoticesModule } from "../section-notices/section-notices.module";
 import { SectionsModule } from "../sections/sections.module";
 import { UsersModule } from "../users/users.module";
 import { ContactRemovalController } from "./contact-removal.controller";
@@ -27,7 +28,8 @@ import { TransactionsService } from "./transactions.service";
 		ContactsModule,
 		UsersModule,
 		SeriesModule,
-		SplitsModule
+		SplitsModule,
+		SectionNoticesModule
 	],
 	controllers: [
 		ContactRemovalController,
