@@ -54,6 +54,7 @@ describe("GET /api/v1/periods/:year/:month/contacts/:contactId/summary", () => {
 		const rent = await createTransaction(home.id, { amount: 950_000 });
 		const debt = await createTransaction(others.id, {
 			description: "Deuda Prici",
+			date: "2026-12-05",
 			amount: 70_000,
 			contactId: contact.id,
 			sortOrder: 1
@@ -91,6 +92,7 @@ describe("GET /api/v1/periods/:year/:month/contacts/:contactId/summary", () => {
 						sectionName: "Hogar",
 						sectionType: "expense",
 						description: "Arriendo",
+						date: null,
 						amount: 475_000,
 						installment: null,
 						items: []
@@ -106,6 +108,7 @@ describe("GET /api/v1/periods/:year/:month/contacts/:contactId/summary", () => {
 						sectionName: "Otros",
 						sectionType: "income",
 						description: "Ripley Prici",
+						date: null,
 						amount: 210_000,
 						installment: { number: 3, total: 8 },
 						items: []
@@ -116,6 +119,7 @@ describe("GET /api/v1/periods/:year/:month/contacts/:contactId/summary", () => {
 						sectionName: "Otros",
 						sectionType: "income",
 						description: "Deuda Prici",
+						date: "2026-12-05",
 						amount: 35_000,
 						installment: null,
 						items: [
@@ -145,13 +149,12 @@ describe("GET /api/v1/periods/:year/:month/contacts/:contactId/summary", () => {
 		});
 	});
 
-	it("subtracts the part of the contact of an income and ignores the defaults of its section", async () => {
+	it("subtracts the part of the contact of an income and ignores the share of its section", async () => {
 		const { authorization, periodId, contact } = await setup();
 		const work = await createSection(periodId, {
 			name: "Trabajo",
 			type: "income",
-			shareValue: 50,
-			defaultContactId: contact.id
+			shareValue: 50
 		});
 		await createTransaction(work.id, {
 			description: "Sueldo",
@@ -198,6 +201,53 @@ describe("GET /api/v1/periods/:year/:month/contacts/:contactId/summary", () => {
 			total: -163_000
 		});
 		expect(month.body).toMatchObject({ income: 1_247_000 });
+	});
+
+	it("charges the entries of an income section to its default contact unless they name another", async () => {
+		const { userId, authorization, periodId, contact } = await setup();
+		const juan = await createContact(userId, { name: "Juan" });
+		const debts = await createSection(periodId, {
+			name: "Deuda Prici",
+			type: "income",
+			defaultContactId: contact.id
+		});
+		await createTransaction(debts.id, {
+			description: "Farmacia",
+			amount: 9_000
+		});
+		await createTransaction(debts.id, {
+			description: "Abono",
+			amount: -4_000,
+			sortOrder: 1
+		});
+		await createTransaction(debts.id, {
+			description: "Pizza",
+			amount: 14_000,
+			contactId: juan.id,
+			sortOrder: 2
+		});
+
+		const ofPrici = await send(
+			"get",
+			summaryPath(contact.id),
+			authorization
+		);
+		const ofJuan = await send("get", summaryPath(juan.id), authorization);
+
+		expect(ofPrici.body).toMatchObject({
+			shared: { lines: [] },
+			owed: {
+				lines: [
+					{ description: "Farmacia", amount: 9_000 },
+					{ description: "Abono", amount: -4_000 }
+				]
+			},
+			total: 5_000
+		});
+		expect(ofJuan.body).toMatchObject({
+			owed: { lines: [{ description: "Pizza", amount: 14_000 }] },
+			total: 14_000
+		});
 	});
 
 	it("answers empty groups for a deactivated contact without lines", async () => {

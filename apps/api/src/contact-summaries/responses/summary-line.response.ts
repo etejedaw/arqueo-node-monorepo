@@ -9,6 +9,7 @@ export class SummaryLineResponse {
 	@Expose() readonly sectionName: string;
 	@Expose() readonly sectionType: "income" | "expense";
 	@Expose() readonly description: string;
+	@Expose() readonly date: string | null;
 	@Expose() readonly amount: number;
 
 	@Expose()

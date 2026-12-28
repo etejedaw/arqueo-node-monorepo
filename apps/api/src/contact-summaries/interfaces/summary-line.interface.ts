@@ -7,6 +7,7 @@ export interface SummaryLine {
 	sectionName: string;
 	sectionType: "income" | "expense";
 	description: string;
+	date: string | null;
 	amount: number;
 	installment: SummaryInstallment | null;
 	items: SummaryLineItem[];

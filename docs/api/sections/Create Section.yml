@@ -71,7 +71,7 @@ docs: |-
     - `recurringByDefault` (boolean, opcional, por defecto `false`): los movimientos nuevos de la sección nacen como recurrentes.
     - `autoPaid` (boolean, opcional, por defecto `false`): las filas de la sección se pagan solas, así que no suman en `pendingExpenses` del resumen del mes. No cambia el `paid` de las filas. En una sección de ingreso se guarda, sin efecto.
     - `shareValue` (int de 0 a 100, opcional, por defecto 100): porcentaje propio de cada fila de la sección. En una sección de ingreso se guarda, pero no se aplica a sus filas.
-    - `defaultContactId` (uuid o `null`, opcional) — contacto activo que recibe el resto (monto menos parte propia) de las filas de la sección. En una sección de ingreso se guarda, sin efecto. Al crear un mes se copia solo si sigue activo.
+    - `defaultContactId` (uuid o `null`, opcional) — contacto activo que recibe el resto (monto menos parte propia) de las filas de la sección. En una sección de ingreso es quien debe sus filas que no tienen `contactId`. Al crear un mes se copia solo si sigue activo.
     - `code` (slug `^[a-z0-9]+(-[a-z0-9]+)*$`, opcional).
     - `connect` (boolean, opcional).
 

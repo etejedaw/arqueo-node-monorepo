@@ -5,6 +5,7 @@ export interface SummaryRow {
 	id: string;
 	sectionId: string;
 	description: string;
+	date: string | null;
 	amount: number;
 	myShare: number;
 	contactId: string | null;

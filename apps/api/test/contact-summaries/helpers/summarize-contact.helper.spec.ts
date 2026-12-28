@@ -23,6 +23,7 @@ function row(overrides: Partial<SummaryRow> = {}): SummaryRow {
 		id: "arriendo",
 		sectionId: "hogar",
 		description: "Arriendo",
+		date: null,
 		amount: 1_000,
 		myShare: 400,
 		contactId: null,
@@ -191,6 +192,68 @@ describe("summarizeContact", () => {
 		expect(
 			summarize([section({ type: "income" })], [own]).owed.subtotal
 		).toBe(400);
+	});
+
+	it("charges the rows of an income section to its default contact", () => {
+		const income = section({ type: "income" });
+
+		expect(
+			summarize(
+				[income],
+				[
+					row({ amount: 1_000, myShare: 1_000 }),
+					row({ id: "abono", amount: -300, myShare: -300 })
+				]
+			)
+		).toMatchObject({
+			shared: { lines: [] },
+			owed: { lines: [{ amount: 1_000 }, { amount: -300 }] },
+			total: 700
+		});
+	});
+
+	it("keeps the date of the row", () => {
+		expect(
+			summarize([section()], [row({ date: "2026-12-05" })]).shared.lines
+		).toMatchObject([{ date: "2026-12-05" }]);
+	});
+
+	it("lets the contact of an income row win over the one of its section", () => {
+		const owedByJuan = row({ contactId: "juan" });
+		const owedByPrici = row({ contactId: PRICI.id });
+
+		expect(
+			summarize([section({ type: "income" })], [owedByJuan]).owed.lines
+		).toEqual([]);
+		expect(
+			summarize(
+				[section({ type: "income", defaultContactId: "juan" })],
+				[owedByPrici]
+			).owed.subtotal
+		).toBe(400);
+	});
+
+	it.each([
+		["the same contact", PRICI.id, 400],
+		["someone else", "ana", 1_000]
+	])(
+		"charges the default contact of an income section when the rest is of %s",
+		(_case, splitContactId, expected) => {
+			expect(
+				summarize(
+					[section({ type: "income" })],
+					[row({ splitContactId })]
+				)
+			).toMatchObject({
+				shared: { lines: [] },
+				owed: { subtotal: expected },
+				total: expected
+			});
+		}
+	);
+
+	it("does not charge an expense to the default contact of its section", () => {
+		expect(summarize([section()], [row()]).owed.lines).toEqual([]);
 	});
 
 	it("leaves out a row of the contact without share of mine", () => {

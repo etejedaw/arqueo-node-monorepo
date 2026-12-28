@@ -59,7 +59,7 @@ docs: |-
     Se pueden editar `name`, `description`, `sortOrder`, `countsInTotal`, `recurringByDefault`, `autoPaid` y `shareValue` (porcentaje entero de 0 a 100). `code` y `type` no cambian.
 
     - `autoPaid` (boolean, opcional) — las filas de la sección se pagan solas, así que no suman en `pendingExpenses` del resumen del mes. No cambia el `paid` de las filas. En una sección de ingreso se guarda, sin efecto.
-    - `defaultContactId` (uuid o `null`, opcional) — contacto activo que recibe el resto (monto menos parte propia) de las filas de la sección. En una sección de ingreso ni este contacto ni la parte de la sección se aplican a sus filas. `null` lo quita. Repetir el que ya tenía se acepta aunque esté desactivado. Al crear un mes se copia solo si sigue activo.
+    - `defaultContactId` (uuid o `null`, opcional) — contacto activo que recibe el resto (monto menos parte propia) de las filas de la sección. En una sección de ingreso es quien debe sus filas que no tienen `contactId`, y la parte de la sección no se aplica. `null` lo quita. Repetir el que ya tenía se acepta aunque esté desactivado. Al crear un mes se copia solo si sigue activo.
 
     ## Response 200
     ```json

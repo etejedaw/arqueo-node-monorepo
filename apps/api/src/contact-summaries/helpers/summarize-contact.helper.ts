@@ -24,7 +24,7 @@ export function summarizeContact(
 	const owed = groupOf(
 		sections.flatMap(section =>
 			rowsOf(section, rows)
-				.filter(row => row.contactId === contact.id)
+				.filter(row => debtorOf(row, section) === contact.id)
 				.map(row => owedLine(row, section))
 				.filter(line => line.amount !== 0)
 		)
@@ -65,9 +65,18 @@ function isSharedWith(
 ): boolean {
 	if (row.amount === row.myShare) return false;
 	if (section.type === "income")
-		return row.splitContactId === contactId && row.contactId !== contactId;
+		return (
+			row.splitContactId === contactId &&
+			debtorOf(row, section) !== contactId
+		);
 
 	return (row.splitContactId ?? section.defaultContactId) === contactId;
+}
+
+function debtorOf(row: SummaryRow, section: SummarySection): string | null {
+	return section.type === "income"
+		? (row.contactId ?? section.defaultContactId)
+		: row.contactId;
 }
 
 function sharedLine(row: SummaryRow, section: SummarySection): SummaryLine {
@@ -96,18 +105,18 @@ function owedLine(row: SummaryRow, section: SummarySection): SummaryLine {
 }
 
 function passesRestToAnother(
-	{ contactId, splitContactId }: SummaryRow,
+	row: SummaryRow,
 	section: SummarySection
 ): boolean {
 	return (
 		section.type === "income" &&
-		splitContactId !== null &&
-		splitContactId !== contactId
+		row.splitContactId !== null &&
+		row.splitContactId !== debtorOf(row, section)
 	);
 }
 
 function lineOf(
-	{ id, description, installment }: SummaryRow,
+	{ id, description, date, installment }: SummaryRow,
 	section: SummarySection
 ): SummaryLineSource {
 	return {
@@ -116,6 +125,7 @@ function lineOf(
 		sectionName: section.name,
 		sectionType: section.type,
 		description,
+		date,
 		installment
 	};
 }
