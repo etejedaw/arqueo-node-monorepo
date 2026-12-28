@@ -1,7 +1,11 @@
 export const OAUTH_PROVIDER = Symbol("OAUTH_PROVIDER");
 
 export const FINANCES_READ_SCOPE = "finances:read";
-export const OAUTH_SCOPES = [FINANCES_READ_SCOPE] as const;
+export const FINANCES_WRITE_SCOPE = "finances:write";
+export const OAUTH_SCOPES = [
+	FINANCES_READ_SCOPE,
+	FINANCES_WRITE_SCOPE
+] as const;
 export const OFFLINE_ACCESS_SCOPE = "offline_access";
 
 export const OAUTH_ROUTES = {

@@ -90,7 +90,7 @@ El contexto de build es la raíz del repositorio, no `apps/api`. La imagen neces
 
 ## Conectar un asistente (MCP)
 
-Arqueo trae un servidor MCP en `<PUBLIC_URL>/api/mcp`, para que un asistente como Claude consulte tus finanzas. Se agrega como conector personalizado con esa URL; al conectarlo se abre Arqueo para iniciar sesión y dar el permiso.
+Arqueo trae un servidor MCP en `<PUBLIC_URL>/api/mcp`, para que un asistente como Claude consulte y anote tus finanzas. Se agrega como conector personalizado con esa URL; al conectarlo se abre Arqueo para iniciar sesión y dar el permiso.
 
 `PUBLIC_URL` es la dirección con que se abre Arqueo, sin ruta ni `/` al final (`https://arqueo.example.com`), y en producción exige `https`. Sin ella la app funciona igual, pero no se puede conectar ningún asistente. Conectarlo desde claude.ai exige que la instancia sea accesible desde internet; con Claude Code alcanza con `http://localhost:4200/api/mcp` en desarrollo.
 

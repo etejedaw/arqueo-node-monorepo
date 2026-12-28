@@ -31,7 +31,7 @@ docs: |-
       "clientName": "Claude",
       "clientHost": "claude.ai",
       "redirectHost": "claude.ai",
-      "scopes": ["finances:read"]
+      "scopes": ["finances:read", "finances:write"]
     }
     ```
 

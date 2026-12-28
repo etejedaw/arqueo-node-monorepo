@@ -80,7 +80,7 @@ export function authorizationQuery(
 		response_type: "code",
 		client_id: CLIENT_ID,
 		redirect_uri: REDIRECT_URI,
-		scope: "finances:read",
+		scope: "finances:read finances:write",
 		state: "some-state",
 		resource: MCP_RESOURCE,
 		code_challenge: createHash("sha256")
@@ -112,12 +112,14 @@ export async function startConnection(
 export async function decide(
 	{ cookies, interactionPath }: StartedConnection,
 	authorization: string,
-	decision: "approve" | "deny"
+	decision: "approve" | "deny",
+	allowWrite = true
 ): Promise<URL> {
 	const response = await api()
 		.post(`${interactionPath}/${decision}`)
 		.set("Authorization", authorization)
-		.set("Cookie", cookies.header());
+		.set("Cookie", cookies.header())
+		.send(decision === "approve" ? { allowWrite } : undefined);
 	expect(response.status).toBe(200);
 
 	const resumed = await api()
@@ -148,12 +150,22 @@ export function refreshConnection(refreshToken: string) {
 	});
 }
 
+interface ConnectOptions {
+	cookies?: CookieJar;
+	allowWrite?: boolean;
+}
+
 export async function connectAssistant(
 	authorization: string,
-	cookies?: CookieJar
+	{ cookies, allowWrite }: ConnectOptions = {}
 ): Promise<TokenSet> {
 	const connection = await startConnection(cookies);
-	const callback = await decide(connection, authorization, "approve");
+	const callback = await decide(
+		connection,
+		authorization,
+		"approve",
+		allowWrite
+	);
 	const response = await exchangeCode(
 		callback.searchParams.get("code") ?? "",
 		connection.verifier

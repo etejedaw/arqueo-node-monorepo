@@ -1,5 +1,6 @@
 import type { HttpRedirectResponse } from "@nestjs/common";
 import {
+	Body,
 	Controller,
 	Get,
 	HttpCode,
@@ -16,6 +17,7 @@ import { Auth } from "../auth/decorators/auth.decorator";
 import { CurrentUser } from "../auth/decorators/current-user.decorator";
 import type { AuthUser } from "../auth/interfaces/auth-user.interface";
 import { Serialize } from "../common/decorators/serialize.decorator";
+import { ApproveConnectionDto } from "./dto/approve-connection.dto";
 import type { ConnectionRequest } from "./interfaces/connection-request.interface";
 import { CONSENT_PAGE_PATH } from "./oauth.constants";
 import { OauthService } from "./oauth.service";
@@ -51,6 +53,7 @@ export class OauthInteractionsController {
 	@Post("approve")
 	async approve(
 		@CurrentUser() user: AuthUser,
+		@Body() { allowWrite }: ApproveConnectionDto,
 		@Req() request: Request,
 		@Res({ passthrough: true }) response: Response
 	): Promise<ConnectionDecisionResponse> {
@@ -58,7 +61,8 @@ export class OauthInteractionsController {
 			redirectTo: await this.oauthService.approve(
 				request,
 				response,
-				user.id
+				user.id,
+				allowWrite
 			)
 		};
 	}

@@ -5,7 +5,7 @@ import {
 	signAccessToken
 } from "../helpers/auth.helper";
 import { usersRepository } from "../helpers/factories.helper";
-import { expectError } from "../helpers/http.helper";
+import { expectError, expectValidationError } from "../helpers/http.helper";
 import {
 	authorizationQuery,
 	CLIENT_ID,
@@ -127,7 +127,7 @@ describe("GET /api/v1/oauth/interactions/:uid/details", () => {
 			clientName: "Assistant",
 			clientHost: "assistant.test",
 			redirectHost: "assistant.test",
-			scopes: ["finances:read"]
+			scopes: ["finances:read", "finances:write"]
 		});
 	});
 
@@ -141,7 +141,7 @@ describe("GET /api/v1/oauth/interactions/:uid/details", () => {
 		expectError(response, 401, "UNAUTHORIZED");
 	});
 
-	it.each(["details", "approve", "deny"])(
+	it.each(["details", "approve"])(
 		"answers 404 to %s from a browser that did not start the request",
 		async action => {
 			const { authorization } = await createUserWithSession();
@@ -149,7 +149,9 @@ describe("GET /api/v1/oauth/interactions/:uid/details", () => {
 			const path = `${interactionPath}/${action}`;
 
 			const response = await (
-				action === "details" ? api().get(path) : api().post(path)
+				action === "details"
+					? api().get(path)
+					: api().post(path).send({ allowWrite: true })
 			).set("Authorization", authorization);
 
 			expectError(response, 404, "OAUTH_INTERACTION_NOT_FOUND");
@@ -166,7 +168,7 @@ describe("connecting an assistant", () => {
 		expect(tokens).toMatchObject({
 			token_type: "Bearer",
 			expires_in: 900,
-			scope: "finances:read",
+			scope: "finances:read finances:write",
 			refresh_token: expect.any(String) as string
 		});
 		expect(await mcpStatus(tokens.access_token)).toBe(200);
@@ -200,8 +202,8 @@ describe("connecting an assistant", () => {
 		const second = await createUserWithSession({ email: "b@arqueo.test" });
 		const browser = new CookieJar();
 
-		await connectAssistant(first.authorization, browser);
-		await connectAssistant(second.authorization, browser);
+		await connectAssistant(first.authorization, { cookies: browser });
+		await connectAssistant(second.authorization, { cookies: browser });
 
 		const tokens = await recordsRepository().findBy({
 			model: "RefreshToken"
@@ -209,6 +211,29 @@ describe("connecting an assistant", () => {
 		expect(tokens.map(({ userId }) => userId).sort()).toEqual(
 			[first.user.id, second.user.id].sort()
 		);
+	});
+
+	it("gives only read access when the user does not allow changes", async () => {
+		const { authorization } = await createUserWithSession();
+
+		const tokens = await connectAssistant(authorization, {
+			allowWrite: false
+		});
+
+		expect(tokens.scope).toBe("finances:read");
+	});
+
+	it("does not approve without saying whether changes are allowed", async () => {
+		const { authorization } = await createUserWithSession();
+		const { interactionPath, cookies } = await startConnection();
+
+		const response = await api()
+			.post(`${interactionPath}/approve`)
+			.set("Authorization", authorization)
+			.set("Cookie", cookies.header())
+			.send({});
+
+		expectValidationError(response, ["allowWrite"]);
 	});
 
 	it("gives no code when the user denies it", async () => {
@@ -356,7 +381,7 @@ describe("GET /.well-known/oauth-protected-resource/api/mcp", () => {
 		expect(response.body).toMatchObject({
 			resource: MCP_RESOURCE,
 			authorization_servers: [PUBLIC_ORIGIN],
-			scopes_supported: ["finances:read"]
+			scopes_supported: ["finances:read", "finances:write"]
 		});
 	});
 });

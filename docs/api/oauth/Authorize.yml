@@ -5,7 +5,7 @@ info:
 
 http:
     method: GET
-    url: "{{ORIGIN}}/api/oauth/authorize?response_type=code&client_id=https://claude.ai/oauth/mcp-oauth-client-metadata&redirect_uri=https://claude.ai/api/mcp/auth_callback&scope=finances:read&resource={{ORIGIN}}/api/mcp&code_challenge=E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM&code_challenge_method=S256&state=abc"
+    url: "{{ORIGIN}}/api/oauth/authorize?response_type=code&client_id=https://claude.ai/oauth/mcp-oauth-client-metadata&redirect_uri=https://claude.ai/api/mcp/auth_callback&scope=finances:read%20finances:write&resource={{ORIGIN}}/api/mcp&code_challenge=E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM&code_challenge_method=S256&state=abc"
     auth: none
 
 settings:
@@ -26,7 +26,7 @@ docs: |-
     - `client_id` (URL) — documento que describe la app (CIMD); la API lo descarga
     - `redirect_uri` (URL) — tiene que estar en ese documento
     - `code_challenge` y `code_challenge_method` (`S256`) — PKCE, obligatorio
-    - `scope` (string) — `finances:read`
+    - `scope` (string) — `finances:read` y `finances:write`, separados por un espacio
     - `resource` (URL) — `<PUBLIC_URL>/api/mcp`; si falta, se usa ese
     - `response_type` (`code`) y `state` (string)
 

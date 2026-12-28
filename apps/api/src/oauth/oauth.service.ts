@@ -8,6 +8,7 @@ import publicUrlConfig from "../common/config/public-url.config";
 import type { ConnectionRequest } from "./interfaces/connection-request.interface";
 import type { OauthAccess } from "./interfaces/oauth-access.interface";
 import {
+	FINANCES_WRITE_SCOPE,
 	OAUTH_PROVIDER,
 	OAUTH_SCOPES,
 	OFFLINE_ACCESS_SCOPE
@@ -67,7 +68,8 @@ export class OauthService {
 	async approve(
 		request: Request,
 		response: Response,
-		userId: string
+		userId: string,
+		allowWrite: boolean
 	): Promise<string> {
 		const interaction = await this.findInteraction(request, response);
 		const grant = new this.provider.Grant({
@@ -75,10 +77,11 @@ export class OauthService {
 			clientId: String(interaction.params.client_id)
 		});
 		grant.addOIDCScope(OFFLINE_ACCESS_SCOPE);
-		grant.addResourceScope(
-			this.publicUrl.mcpUrl,
-			requestedScopes(interaction).join(" ")
-		);
+		for (const scope of requestedScopes(interaction)) {
+			if (scope === FINANCES_WRITE_SCOPE && !allowWrite)
+				grant.rejectResourceScope(this.publicUrl.mcpUrl, scope);
+			else grant.addResourceScope(this.publicUrl.mcpUrl, scope);
+		}
 
 		return await this.finish(request, response, {
 			login: { accountId: userId, remember: false },

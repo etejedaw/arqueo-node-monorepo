@@ -43,7 +43,7 @@ docs: |-
       "access_token": "<token>",
       "expires_in": 900,
       "refresh_token": "<token>",
-      "scope": "finances:read",
+      "scope": "finances:read finances:write",
       "token_type": "Bearer"
     }
     ```
