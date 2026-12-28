@@ -8,8 +8,7 @@ import { rxResource } from "@angular/core/rxjs-interop";
 
 import { UpdatesService } from "../../core/services/updates";
 import { UiButton, UiIconButton } from "../../shared/ui";
-
-const PUBLIC_CHANGELOG_URL = "https://arqueo.web.etejeda.dev/changelog/";
+import { PROJECT_CHANGELOG_URL } from "../project-links";
 
 function shortVersion(version: string): string {
 	return version.split(".").slice(0, 2).join(".");
@@ -75,7 +74,7 @@ export class ReleaseNotice {
 		this.update.hasValue() ? this.update.value().availableVersion : null
 	);
 
-	protected readonly changelogUrl = PUBLIC_CHANGELOG_URL;
+	protected readonly changelogUrl = PROJECT_CHANGELOG_URL;
 	protected readonly notice = computed(() => {
 		const available = this.availableVersion();
 		const installed = this.update.hasValue()

@@ -12,6 +12,7 @@ import { ThemeService } from "../core/services/theme";
 import { UiButton, UiIconButton, UiToastContainer } from "../shared/ui";
 import { PageScroller } from "./page-scroller/page-scroller";
 import { ReleaseNotice } from "./release-notice/release-notice";
+import { SiteFooter } from "./site-footer/site-footer";
 import { SkipLink } from "./skip-link/skip-link";
 
 const NAV_PILL_CLASS =
@@ -58,6 +59,7 @@ function accountLinkClass(active: boolean): string {
 		UiToastContainer,
 		PageScroller,
 		ReleaseNotice,
+		SiteFooter,
 		SkipLink
 	],
 	templateUrl: "./layout.html",
