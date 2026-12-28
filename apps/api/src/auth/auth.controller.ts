@@ -17,7 +17,8 @@ import { RouteThrottlerGuard } from "../common/throttling/route-throttler.guard"
 import {
 	LOGIN_THROTTLER,
 	PASSWORD_CHANGE_THROTTLER,
-	REFRESH_THROTTLER
+	REFRESH_THROTTLER,
+	SUMMARY_EMAIL_THROTTLER
 } from "../common/throttling/throttling.constants";
 import {
 	REFRESH_TOKEN_COOKIE,
@@ -37,7 +38,8 @@ export class AuthController {
 	@UseGuards(RouteThrottlerGuard)
 	@SkipThrottle({
 		[REFRESH_THROTTLER]: true,
-		[PASSWORD_CHANGE_THROTTLER]: true
+		[PASSWORD_CHANGE_THROTTLER]: true,
+		[SUMMARY_EMAIL_THROTTLER]: true
 	})
 	@Serialize(LoginResponse)
 	@HttpCode(HttpStatus.OK)
@@ -54,7 +56,8 @@ export class AuthController {
 	@UseGuards(RouteThrottlerGuard)
 	@SkipThrottle({
 		[LOGIN_THROTTLER]: true,
-		[PASSWORD_CHANGE_THROTTLER]: true
+		[PASSWORD_CHANGE_THROTTLER]: true,
+		[SUMMARY_EMAIL_THROTTLER]: true
 	})
 	@Serialize(LoginResponse)
 	@HttpCode(HttpStatus.OK)

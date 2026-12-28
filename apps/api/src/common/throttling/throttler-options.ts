@@ -14,7 +14,8 @@ import {
 	GLOBAL_LIMIT,
 	LOGIN_LIMIT,
 	PASSWORD_CHANGE_LIMIT,
-	REFRESH_LIMIT
+	REFRESH_LIMIT,
+	SUMMARY_EMAIL_LIMIT
 } from "./throttling.constants";
 
 const oneKeyForAllRoutes: ThrottlerGenerateKeyFunction = (
@@ -41,6 +42,11 @@ export function createThrottlerOptions(
 			},
 			{
 				...PASSWORD_CHANGE_LIMIT,
+				getTracker: request =>
+					trackByAuthenticatedUser(request as Request)
+			},
+			{
+				...SUMMARY_EMAIL_LIMIT,
 				getTracker: request =>
 					trackByAuthenticatedUser(request as Request)
 			}

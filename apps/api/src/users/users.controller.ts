@@ -17,7 +17,8 @@ import { Serialize } from "../common/decorators/serialize.decorator";
 import { RouteThrottlerGuard } from "../common/throttling/route-throttler.guard";
 import {
 	LOGIN_THROTTLER,
-	REFRESH_THROTTLER
+	REFRESH_THROTTLER,
+	SUMMARY_EMAIL_THROTTLER
 } from "../common/throttling/throttling.constants";
 import { ChangePasswordDto } from "./dto/change-password.dto";
 import { UpdateProfileDto } from "./dto/update-profile.dto";
@@ -56,7 +57,11 @@ export class UsersController {
 	}
 
 	@UseGuards(RouteThrottlerGuard)
-	@SkipThrottle({ [LOGIN_THROTTLER]: true, [REFRESH_THROTTLER]: true })
+	@SkipThrottle({
+		[LOGIN_THROTTLER]: true,
+		[REFRESH_THROTTLER]: true,
+		[SUMMARY_EMAIL_THROTTLER]: true
+	})
 	@Auth()
 	@HttpCode(HttpStatus.NO_CONTENT)
 	@Patch("me/password")

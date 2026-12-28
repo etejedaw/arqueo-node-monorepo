@@ -2,6 +2,7 @@ import { Test } from "@nestjs/testing";
 
 import { JwtAuthGuard } from "../../src/auth/guards/jwt-auth.guard";
 import type { AuthUser } from "../../src/auth/interfaces/auth-user.interface";
+import { RouteThrottlerGuard } from "../../src/common/throttling/route-throttler.guard";
 import { ContactSummariesController } from "../../src/contact-summaries/contact-summaries.controller";
 import { ContactSummariesService } from "../../src/contact-summaries/contact-summaries.service";
 import { MailSendError } from "../../src/mail/mail.errors";
@@ -41,6 +42,8 @@ describe("ContactSummariesController", () => {
 			]
 		})
 			.overrideGuard(JwtAuthGuard)
+			.useValue({ canActivate: () => true })
+			.overrideGuard(RouteThrottlerGuard)
 			.useValue({ canActivate: () => true })
 			.compile();
 

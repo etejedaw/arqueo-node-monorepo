@@ -4,6 +4,7 @@ export const GLOBAL_THROTTLER = "default";
 export const LOGIN_THROTTLER = "login";
 export const REFRESH_THROTTLER = "refresh";
 export const PASSWORD_CHANGE_THROTTLER = "password-change";
+export const SUMMARY_EMAIL_THROTTLER = "summary-email";
 
 export const GLOBAL_LIMIT = {
 	name: GLOBAL_THROTTLER,
@@ -28,4 +29,10 @@ export const PASSWORD_CHANGE_LIMIT = {
 	name: PASSWORD_CHANGE_THROTTLER,
 	ttl: minutes(15),
 	limit: 3
+};
+
+export const SUMMARY_EMAIL_LIMIT = {
+	name: SUMMARY_EMAIL_THROTTLER,
+	ttl: minutes(15),
+	limit: 10
 };

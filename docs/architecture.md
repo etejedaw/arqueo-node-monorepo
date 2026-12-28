@@ -139,6 +139,7 @@ Los límites viven en `src/common/throttling/throttling.constants.ts`, uno por t
 
 - **El límite global cuenta todas las rutas de una IP en un solo contador**, para que repartir los requests entre rutas no lo multiplique.
 - **El refresh cuenta por el dueño del refresh token**, y por IP si no hay uno: un token robado usado desde muchas IP suma en la misma cuenta, y varias personas detrás de una IP no se quitan intentos.
+- **Los envíos de correo tienen un límite propio por usuario**, para que una cuenta robada no gaste la cuota del proveedor ni dañe la reputación del dominio.
 - **Un throttler que cuenta por usuario corre después de `@Auth`**, porque antes no hay `request.user`. Por eso `@UseGuards(RouteThrottlerGuard)` va encima de `@Auth()`: el guard de más arriba corre al final.
 - **Hay dos guards porque Nest aplica cada throttler en todas las rutas donde corre el guard:** `GlobalThrottlerGuard` aplica solo `default` y `RouteThrottlerGuard`, los demás. Una ruta con límite propio salta con `@SkipThrottle` los de las otras rutas.
 - **Los contadores de requests y los intentos de login fallidos viven en memoria**, porque la API corre en una sola instancia: un reinicio los vacía.

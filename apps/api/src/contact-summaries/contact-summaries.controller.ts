@@ -7,13 +7,21 @@ import {
 	Param,
 	ParseIntPipe,
 	ParseUUIDPipe,
-	Post
+	Post,
+	UseGuards
 } from "@nestjs/common";
+import { SkipThrottle } from "@nestjs/throttler";
 
 import { Auth } from "../auth/decorators/auth.decorator";
 import { CurrentUser } from "../auth/decorators/current-user.decorator";
 import type { AuthUser } from "../auth/interfaces/auth-user.interface";
 import { Serialize } from "../common/decorators/serialize.decorator";
+import { RouteThrottlerGuard } from "../common/throttling/route-throttler.guard";
+import {
+	LOGIN_THROTTLER,
+	PASSWORD_CHANGE_THROTTLER,
+	REFRESH_THROTTLER
+} from "../common/throttling/throttling.constants";
 import { MailService } from "../mail/mail.service";
 import { ContactSummariesService } from "./contact-summaries.service";
 import { SendSummaryDto } from "./dto/send-summary.dto";
@@ -58,6 +66,12 @@ export class ContactSummariesController {
 		);
 	}
 
+	@UseGuards(RouteThrottlerGuard)
+	@SkipThrottle({
+		[LOGIN_THROTTLER]: true,
+		[REFRESH_THROTTLER]: true,
+		[PASSWORD_CHANGE_THROTTLER]: true
+	})
 	@Auth("periods:read")
 	@HttpCode(HttpStatus.NO_CONTENT)
 	@Post("contacts/:contactId/summary/email")

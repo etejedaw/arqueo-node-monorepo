@@ -8,10 +8,13 @@ import {
 	api,
 	createTestApp,
 	testApp,
+	testMailbox,
 	useTestApp
 } from "../../helpers/app.helper";
 import { createUserWithSession } from "../../helpers/auth.helper";
+import { monthPath, setupMonths } from "../../helpers/contacts.helper";
 import {
+	createContact,
 	createUserWithPassword,
 	DEFAULT_PASSWORD
 } from "../../helpers/factories.helper";
@@ -32,6 +35,8 @@ const OTHER_CLIENT_IP = "198.51.100.8";
 const LOGIN_LIMIT = 5;
 const REFRESH_LIMIT = 30;
 const PASSWORD_CHANGE_LIMIT = 3;
+const SUMMARY_EMAIL_LIMIT = 10;
+const MONTH = 12;
 const GLOBAL_LIMIT = 300;
 const MINUTE_SECONDS = 60;
 const FIFTEEN_MINUTES_SECONDS = 15 * MINUTE_SECONDS;
@@ -312,6 +317,50 @@ describe("PATCH /api/v1/users/me/password", () => {
 	});
 });
 
+describe("POST /api/v1/periods/:year/:month/contacts/:contactId/summary/email", () => {
+	it("blocks the eleventh email in 15 minutes of a user, from any IP and to any contact", async () => {
+		const ada = await setupMonths(MONTH);
+		const grace = await setupMonths(MONTH);
+
+		for (let attempt = 1; attempt <= SUMMARY_EMAIL_LIMIT; attempt++) {
+			const response = await emailSummary(
+				directFrom(`198.51.100.${attempt}`),
+				ada.authorization,
+				await contactOf(ada.userId, attempt)
+			);
+			expect(response.status).toBe(204);
+		}
+
+		expectThrottled(
+			await emailSummary(
+				directFrom("198.51.100.99"),
+				ada.authorization,
+				await contactOf(ada.userId, 99)
+			),
+			FIFTEEN_MINUTES_SECONDS
+		);
+		expect(testMailbox().mails).toHaveLength(SUMMARY_EMAIL_LIMIT);
+		expect(
+			(
+				await emailSummary(
+					directFrom("198.51.100.99"),
+					grace.authorization,
+					await contactOf(grace.userId, 1)
+				)
+			).status
+		).toBe(204);
+		expectError(
+			await changePassword(
+				directFrom("198.51.100.99"),
+				ada.authorization,
+				""
+			),
+			422,
+			"VALIDATION_FAILED"
+		);
+	});
+});
+
 describe("limits of different routes", () => {
 	it("does not use up the limit of another route when one route is blocked", async () => {
 		const { authorization } = await createUserWithSession();
@@ -455,6 +504,25 @@ function changePassword(
 	return authorization === undefined
 		? test
 		: test.set("Authorization", authorization);
+}
+
+async function contactOf(userId: string, number: number): Promise<string> {
+	const { id } = await createContact(userId, {
+		email: `contact${number}@example.com`
+	});
+	return id;
+}
+
+function emailSummary(
+	headers: Record<string, string>,
+	authorization: string,
+	contactId: string
+): Test {
+	return api()
+		.post(
+			`/api/v1${monthPath(MONTH, `/contacts/${contactId}/summary/email`)}`
+		)
+		.set({ ...headers, Authorization: authorization });
 }
 
 function expectThrottled(response: Response, retryAfterSeconds: number): void {
