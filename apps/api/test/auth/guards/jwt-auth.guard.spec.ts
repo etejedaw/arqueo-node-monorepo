@@ -4,6 +4,7 @@ import { Test } from "@nestjs/testing";
 
 import { JwtAuthGuard } from "../../../src/auth/guards/jwt-auth.guard";
 import { AuthUser } from "../../../src/auth/interfaces/auth-user.interface";
+import { SessionsService } from "../../../src/auth/sessions/sessions.service";
 import { User } from "../../../src/users/entities/user.entity";
 import { UserNotFoundError } from "../../../src/users/users.errors";
 import { UsersService } from "../../../src/users/users.service";
@@ -11,11 +12,12 @@ import { UsersService } from "../../../src/users/users.service";
 const USER_ID = "3f1c2a9e-6b1d-4c3e-9a7f-2d5e8b0c4a11";
 const TIMESTAMP = new Date("2026-09-01T12:00:00.000Z");
 const ACCESS_TOKEN = "header.payload.signature";
-const ISSUED_AT_SECONDS = TIMESTAMP.getTime() / 1000;
+const SESSION_ID = "6a0d5c0e-7f52-4b8e-9d0b-3f3c0e9a1b22";
 
 interface FakeRequest {
 	headers: { authorization?: string };
 	user?: AuthUser;
+	sessionId?: string;
 }
 
 function buildUser(): User {
@@ -32,14 +34,6 @@ function buildUser(): User {
 	});
 }
 
-function withPasswordChangedAt(passwordChangedAt: Date): User {
-	return Object.assign(buildUser(), { passwordChangedAt });
-}
-
-function secondsAfterIssue(seconds: number): Date {
-	return new Date((ISSUED_AT_SECONDS + seconds) * 1000);
-}
-
 function buildContext(request: FakeRequest): ExecutionContext {
 	return {
 		switchToHttp: () => ({ getRequest: () => request })
@@ -54,20 +48,23 @@ describe("JwtAuthGuard", () => {
 	let guard: JwtAuthGuard;
 	let jwtService: { verifyAsync: jest.Mock };
 	let usersService: { findById: jest.Mock };
+	let sessionsService: { isOpen: jest.Mock };
 
 	beforeEach(async () => {
 		jwtService = {
 			verifyAsync: jest
 				.fn()
-				.mockResolvedValue({ sub: USER_ID, iat: ISSUED_AT_SECONDS })
+				.mockResolvedValue({ sub: USER_ID, sid: SESSION_ID })
 		};
 		usersService = { findById: jest.fn().mockResolvedValue(buildUser()) };
+		sessionsService = { isOpen: jest.fn().mockResolvedValue(true) };
 
 		const moduleRef = await Test.createTestingModule({
 			providers: [
 				JwtAuthGuard,
 				{ provide: JwtService, useValue: jwtService },
-				{ provide: UsersService, useValue: usersService }
+				{ provide: UsersService, useValue: usersService },
+				{ provide: SessionsService, useValue: sessionsService }
 			]
 		}).compile();
 
@@ -187,70 +184,42 @@ describe("JwtAuthGuard", () => {
 		).rejects.toBeInstanceOf(UnauthorizedException);
 	});
 
-	describe("after a password change", () => {
-		const request = (): FakeRequest =>
-			withAuthorization(`Bearer ${ACCESS_TOKEN}`);
+	it("asks for the session of the token on behalf of its user", async () => {
+		const user = buildUser();
+		usersService.findById.mockResolvedValue(user);
+		const request = withAuthorization(`Bearer ${ACCESS_TOKEN}`);
 
-		it("rejects a token issued in a second before the change", async () => {
-			usersService.findById.mockResolvedValue(
-				withPasswordChangedAt(secondsAfterIssue(1))
-			);
+		await guard.canActivate(buildContext(request));
 
-			await expect(
-				guard.canActivate(buildContext(request()))
-			).rejects.toBeInstanceOf(UnauthorizedException);
-		});
+		expect(sessionsService.isOpen).toHaveBeenCalledWith(SESSION_ID, user);
+		expect(request.sessionId).toBe(SESSION_ID);
+	});
 
-		it("rejects a token issued long before the change", async () => {
-			usersService.findById.mockResolvedValue(
-				withPasswordChangedAt(secondsAfterIssue(3_600))
-			);
+	it("rejects a token whose session was closed and leaves the request without a user", async () => {
+		sessionsService.isOpen.mockResolvedValue(false);
+		const request = withAuthorization(`Bearer ${ACCESS_TOKEN}`);
 
-			await expect(
-				guard.canActivate(buildContext(request()))
-			).rejects.toBeInstanceOf(UnauthorizedException);
-		});
+		await expect(
+			guard.canActivate(buildContext(request))
+		).rejects.toBeInstanceOf(UnauthorizedException);
+		expect(request.user).toBeUndefined();
+	});
 
-		it("leaves the request without a user when it rejects the token", async () => {
-			usersService.findById.mockResolvedValue(
-				withPasswordChangedAt(secondsAfterIssue(1))
-			);
-			const rejected = request();
+	it.each([
+		[
+			"without a session, like the ones issued before sessions existed",
+			undefined
+		],
+		["whose session is not an id", "current"]
+	])("rejects a token %s", async (_name, sid) => {
+		jwtService.verifyAsync.mockResolvedValue({ sub: USER_ID, sid });
 
-			await guard.canActivate(buildContext(rejected)).catch(() => false);
-
-			expect(rejected.user).toBeUndefined();
-		});
-
-		it("accepts a token issued in the same second as the change, even if the change came later within that second", async () => {
-			usersService.findById.mockResolvedValue(
-				withPasswordChangedAt(secondsAfterIssue(0.999))
-			);
-
-			await expect(
-				guard.canActivate(buildContext(request()))
-			).resolves.toBe(true);
-		});
-
-		it("accepts a token issued at the exact second of the change", async () => {
-			usersService.findById.mockResolvedValue(
-				withPasswordChangedAt(secondsAfterIssue(0))
-			);
-
-			await expect(
-				guard.canActivate(buildContext(request()))
-			).resolves.toBe(true);
-		});
-
-		it("accepts a token issued after the change", async () => {
-			usersService.findById.mockResolvedValue(
-				withPasswordChangedAt(secondsAfterIssue(-1))
-			);
-
-			await expect(
-				guard.canActivate(buildContext(request()))
-			).resolves.toBe(true);
-		});
+		await expect(
+			guard.canActivate(
+				buildContext(withAuthorization(`Bearer ${ACCESS_TOKEN}`))
+			)
+		).rejects.toBeInstanceOf(UnauthorizedException);
+		expect(sessionsService.isOpen).not.toHaveBeenCalled();
 	});
 
 	it("rethrows an unexpected error from the users service untouched", async () => {

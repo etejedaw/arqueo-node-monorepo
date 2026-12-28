@@ -6,6 +6,7 @@ import { DataSource } from "typeorm";
 
 import { AdjustmentsService } from "../src/adjustments/adjustments.service";
 import { Adjustment } from "../src/adjustments/entities/adjustment.entity";
+import { ChangePasswordDto } from "../src/auth/dto/change-password.dto";
 import appConfig from "../src/common/config/app.config";
 import databaseConfig from "../src/common/config/database.config";
 import { HashingService } from "../src/common/hashing/hashing.service";
@@ -28,7 +29,6 @@ import { TransactionItemsService } from "../src/transactions/transaction-items.s
 import { TransactionsService } from "../src/transactions/transactions.service";
 import type { SeriesScope } from "../src/transactions/types/series-scope.type";
 import type { ShareType } from "../src/transactions/types/share-type.type";
-import { ChangePasswordDto } from "../src/users/dto/change-password.dto";
 import { User } from "../src/users/entities/user.entity";
 import { UsersService } from "../src/users/users.service";
 
@@ -338,7 +338,10 @@ function assertDevelopmentEnvironment(): void {
 
 function assertSeedPasswordIsValid(): void {
 	const errors = validateSync(
-		Object.assign(new ChangePasswordDto(), { password: SEED_PASSWORD })
+		Object.assign(new ChangePasswordDto(), {
+			currentPassword: SEED_PASSWORD,
+			password: SEED_PASSWORD
+		})
 	);
 	if (errors.length > 0)
 		throw new Error(

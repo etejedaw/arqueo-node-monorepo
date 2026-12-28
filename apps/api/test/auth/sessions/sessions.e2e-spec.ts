@@ -1,8 +1,8 @@
-import { JwtService } from "@nestjs/jwt";
 import type { Response, Test } from "supertest";
 import { DataSource, Repository } from "typeorm";
 
 import { RefreshToken } from "../../../src/auth/sessions/entities/refresh-token.entity";
+import { Session } from "../../../src/auth/sessions/entities/session.entity";
 import {
 	generateRefreshToken,
 	hashRefreshToken
@@ -36,7 +36,6 @@ const EPOCH = new Date(0);
 const ADA_EMAIL = "ada@arqueo.local";
 const JOURNEY_ADMIN_EMAIL = "grace@arqueo.local";
 const NEW_PASSWORD = "Arriendo475000";
-const MS_PER_SECOND = 1_000;
 const LOCK_WAIT_ATTEMPTS = 500;
 const LOCK_POLL_INTERVAL_MS = 10;
 
@@ -122,10 +121,10 @@ describe("POST /api/v1/auth/login", () => {
 		const after = Date.now();
 		const [stored] = await refreshTokensOf(ada.id);
 
-		expect(stored.sessionExpiresAt.getTime()).toBeGreaterThanOrEqual(
+		expect(stored.session.expiresAt.getTime()).toBeGreaterThanOrEqual(
 			before + SESSION_MAX_LIFETIME_MS
 		);
-		expect(stored.sessionExpiresAt.getTime()).toBeLessThanOrEqual(
+		expect(stored.session.expiresAt.getTime()).toBeLessThanOrEqual(
 			after + SESSION_MAX_LIFETIME_MS
 		);
 	});
@@ -283,7 +282,7 @@ describe("POST /api/v1/auth/refresh", () => {
 
 			expectExpiresWithin(refreshCookieOf(response), before, after);
 			expect(replacement.rotatedAt).toBeNull();
-			expect(replacement.userId).toBe(user.id);
+			expect(replacement.session.userId).toBe(user.id);
 			expect(replacement.expiresAt.getTime()).toBeGreaterThanOrEqual(
 				before + REFRESH_TOKEN_LIFETIME_MS
 			);
@@ -297,8 +296,8 @@ describe("POST /api/v1/auth/refresh", () => {
 			const replacement = await storedTokenOf(response);
 
 			expect(response.status).toBe(200);
-			expect(replacement.sessionExpiresAt).toEqual(
-				refreshToken.sessionExpiresAt
+			expect(replacement.session.expiresAt).toEqual(
+				refreshToken.session.expiresAt
 			);
 		});
 
@@ -316,9 +315,9 @@ describe("POST /api/v1/auth/refresh", () => {
 
 			const stored = await refreshTokensOf(ada.id);
 			expect(stored).toHaveLength(4);
-			expect(
-				stored.map(({ sessionExpiresAt }) => sessionExpiresAt)
-			).toEqual(Array(4).fill(opened.sessionExpiresAt));
+			expect(stored.map(({ session }) => session.expiresAt)).toEqual(
+				Array(4).fill(opened.session.expiresAt)
+			);
 		});
 
 		it("makes the new token and its cookie expire with the session when less than the whole lifetime is left", async () => {
@@ -334,7 +333,7 @@ describe("POST /api/v1/auth/refresh", () => {
 
 			expect(response.status).toBe(200);
 			expect(replacement.expiresAt).toEqual(sessionExpiresAt);
-			expect(replacement.sessionExpiresAt).toEqual(sessionExpiresAt);
+			expect(replacement.session.expiresAt).toEqual(sessionExpiresAt);
 			expect(expires).toBeGreaterThan(
 				sessionExpiresAt.getTime() - COOKIE_DATE_PRECISION_MS
 			);
@@ -652,7 +651,7 @@ describe("POST /api/v1/auth/refresh with unexpected input", () => {
 		});
 
 		it("leaves no usable session when the password changes during a refresh", async () => {
-			const user = await createUser();
+			const user = await createUserWithPassword();
 			const { token } = await createRefreshToken(user.id);
 			const authorization = bearer(await signAccessToken(user.id));
 
@@ -993,7 +992,7 @@ describe("POST /api/v1/auth/refresh with unexpected input", () => {
 		});
 
 		it("answers 401 and closes every session of the user after the user changes the password", async () => {
-			const user = await createUser();
+			const user = await createUserWithPassword();
 			const { token } = await createRefreshToken(user.id);
 			const otherDevice = await createRefreshToken(user.id);
 			await changePasswordRequest(
@@ -1035,7 +1034,7 @@ describe("POST /api/v1/auth/refresh with unexpected input", () => {
 		});
 
 		it("answers 401 to a token rotated moments ago, not the grace window conflict, once the password changed", async () => {
-			const user = await createUser();
+			const user = await createUserWithPassword();
 			const { token } = await createRefreshToken(user.id);
 			await refreshRequest(token).expect(200);
 			await changePasswordRequest(
@@ -1048,15 +1047,17 @@ describe("POST /api/v1/auth/refresh with unexpected input", () => {
 			expect(await refreshTokensOf(user.id)).toHaveLength(0);
 		});
 
-		it("answers 401 to an expired token after a password change without deleting any session", async () => {
+		it("answers 401 to an expired token after a password reset without deleting any session", async () => {
 			const user = await createUser();
+			const admin = await createUser({ isAdmin: true });
 			const { token } = await createRefreshToken(user.id, {
 				expiresAt: new Date(Date.now() - 1_000)
 			});
 			await createRefreshToken(user.id);
-			await changePasswordRequest(
-				bearer(await signAccessToken(user.id))
-			).expect(204);
+			await api()
+				.post(`${ADMIN_USERS_PATH}/${user.id}/reset-password`)
+				.set("Authorization", bearer(await signAccessToken(admin.id)))
+				.expect(200);
 
 			const response = await refreshRequest(token);
 
@@ -1065,7 +1066,7 @@ describe("POST /api/v1/auth/refresh with unexpected input", () => {
 		});
 
 		it("does not close the sessions of other users when one changes the password", async () => {
-			const user = await createUser();
+			const user = await createUserWithPassword();
 			const bystander = await createUser();
 			const { token } = await createRefreshToken(user.id);
 			const theirs = await createRefreshToken(bystander.id);
@@ -1179,17 +1180,19 @@ describe("POST /api/v1/auth/logout", () => {
 		expect(await refreshTokensOf(user.id)).toHaveLength(1);
 	});
 
-	it("deletes an already rotated token without closing its replacement", async () => {
+	it("closes the whole session with an already rotated token", async () => {
 		const user = await createUser();
 		const { token } = await createRefreshToken(user.id);
 		const refresh = await refreshRequest(token);
 
 		await logoutRequest(token);
 
-		expect(await refreshTokensOf(user.id)).toHaveLength(1);
-		expect(
-			(await refreshRequest(refreshCookieOf(refresh)?.value)).status
-		).toBe(200);
+		expect(await refreshTokensOf(user.id)).toHaveLength(0);
+		expectError(
+			await refreshRequest(refreshCookieOf(refresh)?.value),
+			401,
+			"INVALID_REFRESH_TOKEN"
+		);
 	});
 });
 
@@ -1368,8 +1371,8 @@ describe("Session journey over HTTP", () => {
 		const loggedIn = await login();
 		const [opened] = await refreshTokensOf(ada.id);
 		const sessionEndsSoon = new Date(Date.now() + 60_000);
-		await refreshTokens().update(opened.id, {
-			sessionExpiresAt: sessionEndsSoon
+		await sessions().update(opened.sessionId, {
+			expiresAt: sessionEndsSoon
 		});
 
 		const lastRefresh = await refreshRequest(
@@ -1377,8 +1380,10 @@ describe("Session journey over HTTP", () => {
 		);
 		const last = await storedTokenOf(lastRefresh);
 		await refreshTokens().update(last.id, {
-			expiresAt: new Date(Date.now() - 1_000),
-			sessionExpiresAt: new Date(Date.now() - 1_000)
+			expiresAt: new Date(Date.now() - 1_000)
+		});
+		await sessions().update(last.sessionId, {
+			expiresAt: new Date(Date.now() - 1_000)
 		});
 		const afterSessionEnd = await refreshRequest(
 			refreshCookieOf(lastRefresh)?.value
@@ -1393,10 +1398,10 @@ describe("Session journey over HTTP", () => {
 		expectError(afterSessionEnd, 401, "INVALID_REFRESH_TOKEN");
 		expectClearedCookie(afterSessionEnd);
 		expect(loggedInAgain.status).toBe(200);
-		expect(reopened.sessionExpiresAt.getTime()).toBeGreaterThanOrEqual(
+		expect(reopened.session.expiresAt.getTime()).toBeGreaterThanOrEqual(
 			before + SESSION_MAX_LIFETIME_MS
 		);
-		expect(reopened.sessionExpiresAt.getTime()).toBeLessThanOrEqual(
+		expect(reopened.session.expiresAt.getTime()).toBeLessThanOrEqual(
 			after + SESSION_MAX_LIFETIME_MS
 		);
 		expect(
@@ -1448,35 +1453,37 @@ describe("Session journey over HTTP", () => {
 		expect(profile.body).toMatchObject({ email: ADA_EMAIL });
 	});
 
-	it("logs in, changes the password, finds the old access token and the old cookie closed, and logs in again with the new password", async () => {
+	it("logs in on two devices, changes the password on one, stays in it and finds the other closed", async () => {
 		const ada = await createAda();
-		const loggedIn = await login();
-		await waitForTheSecondAfterIssue(accessTokenOf(loggedIn));
+		const laptop = await login();
+		const phone = await login();
 
 		const changed = await changePasswordRequest(
-			bearer(accessTokenOf(loggedIn))
+			bearer(accessTokenOf(laptop))
 		);
-		const oldProfile = await meRequest(accessTokenOf(loggedIn));
-		const oldRefresh = await refreshRequest(
-			refreshCookieOf(loggedIn)?.value
+		const laptopProfile = await meRequest(accessTokenOf(laptop));
+		const phoneProfile = await meRequest(accessTokenOf(phone));
+		const laptopRefresh = await refreshRequest(
+			refreshCookieOf(laptop)?.value
+		);
+		const phoneRefresh = await refreshRequest(
+			refreshCookieOf(phone)?.value
 		);
 		const loggedInAgain = await api()
 			.post(LOGIN_PATH)
 			.send({ email: ADA_EMAIL, password: NEW_PASSWORD });
-		const newProfile = await meRequest(accessTokenOf(loggedInAgain));
-		const newRefresh = await refreshRequest(
-			refreshCookieOf(loggedInAgain)?.value
-		);
 
 		expect(changed.status).toBe(204);
-		expectError(oldProfile, 401, "UNAUTHORIZED");
-		expectError(oldRefresh, 401, "INVALID_REFRESH_TOKEN");
-		expectClearedCookie(oldRefresh);
+		expect(laptopProfile.status).toBe(200);
+		expectError(phoneProfile, 401, "UNAUTHORIZED");
+		expect(laptopRefresh.status).toBe(200);
+		expect((await meRequest(accessTokenOf(laptopRefresh))).status).toBe(
+			200
+		);
+		expectError(phoneRefresh, 401, "INVALID_REFRESH_TOKEN");
+		expectClearedCookie(phoneRefresh);
 		expect(loggedInAgain.status).toBe(200);
-		expect(newProfile.status).toBe(200);
-		expect(newProfile.body).toMatchObject({ email: ADA_EMAIL });
-		expect(newRefresh.status).toBe(200);
-		expect(await refreshTokensOf(ada.id)).toHaveLength(2);
+		expect(await sessions().countBy({ userId: ada.id })).toBe(2);
 	});
 
 	it("logs in, has the password reset by the admin, finds the old access token and the old cookie closed, and logs in again with the generated password", async () => {
@@ -1486,7 +1493,6 @@ describe("Session journey over HTTP", () => {
 			accessTokenOf(await loginAs(JOURNEY_ADMIN_EMAIL))
 		);
 		const loggedIn = await login();
-		await waitForTheSecondAfterIssue(accessTokenOf(loggedIn));
 
 		const reset = await api()
 			.post(`${ADMIN_USERS_PATH}/${ada.id}/reset-password`)
@@ -1543,7 +1549,7 @@ function changePasswordRequest(authorization: string): Test {
 	return api()
 		.patch(PASSWORD_PATH)
 		.set("Authorization", authorization)
-		.send({ password: NEW_PASSWORD });
+		.send({ currentPassword: DEFAULT_PASSWORD, password: NEW_PASSWORD });
 }
 
 function logoutRequest(token: string): Test {
@@ -1554,36 +1560,53 @@ function accessTokenOf(response: Response): string {
 	return (response.body as { accessToken: string }).accessToken;
 }
 
+function sessions(): Repository<Session> {
+	return testApp().get(DataSource).getRepository(Session);
+}
+
 function refreshTokens(): Repository<RefreshToken> {
 	return testApp().get(DataSource).getRepository(RefreshToken);
 }
 
 async function refreshTokensOf(userId: string): Promise<RefreshToken[]> {
 	return await refreshTokens().find({
-		where: { userId },
+		where: { session: { userId } },
+		relations: { session: true },
 		order: { createdAt: "ASC", id: "ASC" }
 	});
 }
 
 async function storedTokenOf(response: Response): Promise<RefreshToken> {
-	return await refreshTokens().findOneByOrFail({
-		tokenHash: hashRefreshToken(refreshCookieOf(response)?.value ?? "")
+	return await refreshTokens().findOneOrFail({
+		where: {
+			tokenHash: hashRefreshToken(refreshCookieOf(response)?.value ?? "")
+		},
+		relations: { session: true }
 	});
 }
 
 async function createRefreshToken(
 	userId: string,
-	overrides: Partial<
-		Pick<RefreshToken, "expiresAt" | "sessionExpiresAt" | "rotatedAt">
-	> = {}
+	{
+		sessionExpiresAt = new Date(Date.now() + SESSION_MAX_LIFETIME_MS),
+		...overrides
+	}: Partial<Pick<RefreshToken, "expiresAt" | "rotatedAt">> & {
+		sessionExpiresAt?: Date;
+	} = {}
 ): Promise<{ token: string; refreshToken: RefreshToken }> {
 	const token = generateRefreshToken();
+	const session = await sessions().save(
+		sessions().create({
+			userId,
+			lastUsedAt: new Date(),
+			expiresAt: sessionExpiresAt
+		})
+	);
 	const refreshToken = await refreshTokens().save(
 		refreshTokens().create({
-			userId,
+			session,
 			tokenHash: hashRefreshToken(token),
 			expiresAt: new Date(Date.now() + REFRESH_TOKEN_LIFETIME_MS),
-			sessionExpiresAt: new Date(Date.now() + SESSION_MAX_LIFETIME_MS),
 			rotatedAt: null,
 			...overrides
 		})
@@ -1662,17 +1685,6 @@ function loginAs(email: string): Test {
 
 function meRequest(accessToken: string): Test {
 	return api().get(ME_PATH).set("Authorization", bearer(accessToken));
-}
-
-async function waitForTheSecondAfterIssue(accessToken: string): Promise<void> {
-	const { iat } = testApp()
-		.get(JwtService)
-		.decode<{ iat: number }>(accessToken);
-	const nextSecond = (iat + 1) * MS_PER_SECOND;
-
-	await new Promise(resolve =>
-		setTimeout(resolve, Math.max(0, nextSecond - Date.now()))
-	);
 }
 
 async function whileUserRowIsLocked(

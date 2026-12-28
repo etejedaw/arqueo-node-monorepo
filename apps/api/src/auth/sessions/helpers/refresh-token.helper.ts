@@ -38,11 +38,11 @@ export function isWithinReuseGracePeriod(rotatedAt: Date, now: Date): boolean {
 	return now.getTime() - rotatedAt.getTime() <= REUSE_GRACE_PERIOD_MS;
 }
 
-export function isIssuedBeforePasswordChange(
-	createdAt: Date,
+export function isAuthenticatedBeforePasswordChange(
+	authenticatedAt: Date,
 	passwordChangedAt: Date | null
 ): boolean {
 	if (!passwordChangedAt) return false;
 
-	return createdAt.getTime() <= passwordChangedAt.getTime();
+	return authenticatedAt.getTime() < passwordChangedAt.getTime();
 }

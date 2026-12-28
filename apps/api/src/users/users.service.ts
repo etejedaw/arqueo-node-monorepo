@@ -3,12 +3,13 @@ import { InjectRepository } from "@nestjs/typeorm";
 import { EntityManager, Repository } from "typeorm";
 
 import { HashingService } from "../common/hashing/hashing.service";
-import { ChangePasswordDto } from "./dto/change-password.dto";
 import { CreateUserDto } from "./dto/create-user.dto";
 import { UpdateUserDto } from "./dto/update-user.dto";
 import { User } from "./entities/user.entity";
+import { PasswordChange } from "./interfaces/password-change.interface";
 import { UserScope } from "./types/user-scope.type";
 import {
+	CurrentPasswordIncorrectError,
 	EmailAlreadyInUseError,
 	LastAdminError,
 	UserNotFoundError
@@ -93,13 +94,18 @@ export class UsersService {
 	}
 
 	async changePassword(
+		manager: EntityManager,
 		id: string,
-		changePasswordDto: ChangePasswordDto
+		{ currentPassword, password }: PasswordChange
 	): Promise<void> {
-		const password = await this.hashingService.hash(
-			changePasswordDto.password
-		);
-		await this.updatePassword(id, password);
+		const user = await this.lockUser(manager, id, "active");
+		if (!(await this.hashingService.verify(currentPassword, user.password)))
+			throw new CurrentPasswordIncorrectError();
+
+		await manager.update(User, id, {
+			password: await this.hashingService.hash(password),
+			passwordChangedAt: () => "CURRENT_TIMESTAMP"
+		});
 	}
 
 	async remove(id: string): Promise<boolean> {

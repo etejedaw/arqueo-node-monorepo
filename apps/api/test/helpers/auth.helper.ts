@@ -1,5 +1,8 @@
+import { randomUUID } from "node:crypto";
+
 import { JwtService } from "@nestjs/jwt";
 import type { Response } from "supertest";
+import { DataSource } from "typeorm";
 
 import { User } from "../../src/users/entities/user.entity";
 import { api, testApp } from "./app.helper";
@@ -33,6 +36,7 @@ export async function signAccessToken(
 		.signAsync(
 			{
 				sub: userId,
+				sid: await openSession(userId, issuedAt),
 				...(issuedAt === undefined
 					? {}
 					: { iat: Math.floor(issuedAt.getTime() / MS_PER_SECOND) })
@@ -42,6 +46,23 @@ export async function signAccessToken(
 				...(secret === undefined ? {} : { secret })
 			}
 		);
+}
+
+async function openSession(
+	userId: string,
+	authenticatedAt = new Date()
+): Promise<string> {
+	const id = randomUUID();
+	await testApp()
+		.get(DataSource)
+		.query(
+			`INSERT INTO sessions (id, user_id, last_used_at, authenticated_at, expires_at)
+			SELECT $1, id, now(), $3, now() + interval '30 days'
+			FROM users WHERE id::text = $2`,
+			[id, userId, authenticatedAt]
+		);
+
+	return id;
 }
 
 export async function createUserWithSession(

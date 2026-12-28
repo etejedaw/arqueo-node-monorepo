@@ -4,6 +4,7 @@ import { FILTER_CATCH_EXCEPTIONS } from "@nestjs/common/constants";
 import {
 	InvalidRefreshTokenError,
 	RefreshTokenAlreadyRotatedError,
+	SessionNotFoundError,
 	SessionsErrorsFilter
 } from "../../../src/auth/sessions/sessions.errors";
 import { DomainError } from "../../../src/common/errors/domain.error";
@@ -23,6 +24,12 @@ describe("sessions errors", () => {
 			code: "REFRESH_TOKEN_ALREADY_ROTATED",
 			message:
 				"Your session was already renewed in another tab. Please try again"
+		},
+		{
+			error: new SessionNotFoundError("a-session"),
+			statusCode: 404,
+			code: "SESSION_NOT_FOUND",
+			message: "The session does not exist"
 		}
 	])(
 		"answers $code with status $statusCode and its Spanish message",
@@ -42,7 +49,11 @@ describe("sessions errors", () => {
 	it("catches exactly the errors of the sessions module", () => {
 		expect(
 			Reflect.getMetadata(FILTER_CATCH_EXCEPTIONS, SessionsErrorsFilter)
-		).toEqual([InvalidRefreshTokenError, RefreshTokenAlreadyRotatedError]);
+		).toEqual([
+			InvalidRefreshTokenError,
+			RefreshTokenAlreadyRotatedError,
+			SessionNotFoundError
+		]);
 	});
 });
 

@@ -1185,7 +1185,10 @@ describe("PATCH /api/v1/users/me/password", () => {
 		const response = await api()
 			.patch(PASSWORD_PATH)
 			.set("Authorization", authorization)
-			.send({ password: NEW_PASSWORD });
+			.send({
+				currentPassword: DEFAULT_PASSWORD,
+				password: NEW_PASSWORD
+			});
 
 		expect(response.status).toBe(204);
 		expect(response.body).toEqual({});
@@ -1199,7 +1202,10 @@ describe("PATCH /api/v1/users/me/password", () => {
 		await api()
 			.patch(PASSWORD_PATH)
 			.set("Authorization", authorization)
-			.send({ password: NEW_PASSWORD });
+			.send({
+				currentPassword: DEFAULT_PASSWORD,
+				password: NEW_PASSWORD
+			});
 
 		const response = await login(user.email, NEW_PASSWORD);
 
@@ -1216,7 +1222,10 @@ describe("PATCH /api/v1/users/me/password", () => {
 		await api()
 			.patch(PASSWORD_PATH)
 			.set("Authorization", authorization)
-			.send({ password: NEW_PASSWORD });
+			.send({
+				currentPassword: DEFAULT_PASSWORD,
+				password: NEW_PASSWORD
+			});
 
 		const response = await login(user.email, DEFAULT_PASSWORD);
 
@@ -1230,7 +1239,10 @@ describe("PATCH /api/v1/users/me/password", () => {
 		await api()
 			.patch(PASSWORD_PATH)
 			.set("Authorization", authorization)
-			.send({ password: NEW_PASSWORD });
+			.send({
+				currentPassword: DEFAULT_PASSWORD,
+				password: NEW_PASSWORD
+			});
 
 		const { password } = await storedUser(user.id);
 		expect(password).not.toBe(NEW_PASSWORD);
@@ -1248,7 +1260,10 @@ describe("PATCH /api/v1/users/me/password", () => {
 			await api()
 				.patch(PASSWORD_PATH)
 				.set("Authorization", bearer(await signAccessToken(user.id)))
-				.send({ password: NEW_PASSWORD });
+				.send({
+					currentPassword: DEFAULT_PASSWORD,
+					password: NEW_PASSWORD
+				});
 
 		expect((await storedUser(first.id)).password).not.toBe(
 			(await storedUser(second.id)).password
@@ -1265,7 +1280,10 @@ describe("PATCH /api/v1/users/me/password", () => {
 		await api()
 			.patch(PASSWORD_PATH)
 			.set("Authorization", authorization)
-			.send({ password: NEW_PASSWORD });
+			.send({
+				currentPassword: DEFAULT_PASSWORD,
+				password: NEW_PASSWORD
+			});
 
 		const after = await storedUser(user.id);
 		expect(after).toMatchObject({
@@ -1286,26 +1304,63 @@ describe("PATCH /api/v1/users/me/password", () => {
 		await api()
 			.patch(PASSWORD_PATH)
 			.set("Authorization", authorization)
-			.send({ password: NEW_PASSWORD });
+			.send({
+				currentPassword: DEFAULT_PASSWORD,
+				password: NEW_PASSWORD
+			});
 
 		expect((await storedUser(other.id)).password).toBe(other.password);
 		expect((await login(other.email, DEFAULT_PASSWORD)).status).toBe(200);
 	});
 
-	it("closes the session used for the change too, so its token answers 401 afterwards", async () => {
+	it("keeps the session used for the change open and closes the others at once", async () => {
 		const user = await createUserWithPassword();
-		const authorization = bearer(
-			await signAccessToken(user.id, {
-				issuedAt: new Date(Date.now() - ISSUED_BEFORE_THE_CHANGE_MS)
-			})
+		const current = bearer(await signAccessToken(user.id));
+		const other = bearer(await signAccessToken(user.id));
+
+		await changePassword(current, NEW_PASSWORD).expect(204);
+
+		await api().get(ME_PATH).set("Authorization", current).expect(200);
+		expectError(
+			await api().get(ME_PATH).set("Authorization", other),
+			401,
+			"UNAUTHORIZED"
+		);
+	});
+
+	it("rejects a wrong current password, keeping the password and every session", async () => {
+		const user = await createUserWithPassword();
+		const current = bearer(await signAccessToken(user.id));
+		const other = bearer(await signAccessToken(user.id));
+
+		const response = await changePassword(
+			current,
+			NEW_PASSWORD,
+			"NotMyPass1"
 		);
 
-		await changePassword(authorization, NEW_PASSWORD).expect(204);
-		const response = await api()
-			.get(ME_PATH)
-			.set("Authorization", authorization);
+		expectError(response, 400, "CURRENT_PASSWORD_INCORRECT");
+		expect((await storedUser(user.id)).password).toBe(user.password);
+		await api().get(ME_PATH).set("Authorization", current).expect(200);
+		await api().get(ME_PATH).set("Authorization", other).expect(200);
+	});
 
-		expectError(response, 401, "UNAUTHORIZED");
+	it.each([
+		["missing", undefined],
+		["empty", ""],
+		["null", null],
+		["a number", 12345678]
+	])("rejects a current password that is %s", async (_case, value) => {
+		const user = await createUserWithPassword();
+		const authorization = bearer(await signAccessToken(user.id));
+
+		const response = await api()
+			.patch(PASSWORD_PATH)
+			.set("Authorization", authorization)
+			.send({ currentPassword: value, password: NEW_PASSWORD });
+
+		expectValidationError(response, ["currentPassword"]);
+		expect((await storedUser(user.id)).password).toBe(user.password);
 	});
 
 	it("records when the password changed without exposing it", async () => {
@@ -1345,7 +1400,7 @@ describe("PATCH /api/v1/users/me/password", () => {
 			const response = await api()
 				.patch(PASSWORD_PATH)
 				.set("Authorization", authorization)
-				.send({ password });
+				.send({ currentPassword: DEFAULT_PASSWORD, password });
 
 			expect(response.status).toBe(204);
 			expect((await login(user.email, password)).status).toBe(200);
@@ -1368,7 +1423,7 @@ describe("PATCH /api/v1/users/me/password", () => {
 			const response = await api()
 				.patch(PASSWORD_PATH)
 				.set("Authorization", authorization)
-				.send({ password });
+				.send({ currentPassword: DEFAULT_PASSWORD, password });
 
 			expectValidationError(response, ["password"]);
 			expect((await storedUser(user.id)).password).toBe(user.password);
@@ -1385,7 +1440,10 @@ describe("PATCH /api/v1/users/me/password", () => {
 		const response = await api()
 			.patch(PASSWORD_PATH)
 			.set("Authorization", authorization)
-			.send({ password: "abcdefgh12345678" });
+			.send({
+				currentPassword: DEFAULT_PASSWORD,
+				password: "abcdefgh12345678"
+			});
 
 		expectValidationError(response, ["password"]);
 		expect(detailsOf(response)).toContainEqual({
@@ -1403,7 +1461,7 @@ describe("PATCH /api/v1/users/me/password", () => {
 			.set("Authorization", authorization)
 			.send({});
 
-		expectValidationError(response, ["password"]);
+		expectValidationError(response, ["currentPassword", "password"]);
 		expect((await storedUser(user.id)).password).toBe(user.password);
 	});
 
@@ -1415,7 +1473,7 @@ describe("PATCH /api/v1/users/me/password", () => {
 			.patch(PASSWORD_PATH)
 			.set("Authorization", authorization);
 
-		expectValidationError(response, ["password"]);
+		expectValidationError(response, ["currentPassword", "password"]);
 		expect((await storedUser(user.id)).password).toBe(user.password);
 	});
 
@@ -1426,7 +1484,7 @@ describe("PATCH /api/v1/users/me/password", () => {
 		const response = await api()
 			.patch(PASSWORD_PATH)
 			.set("Authorization", authorization)
-			.send({ password: "" });
+			.send({ currentPassword: DEFAULT_PASSWORD, password: "" });
 
 		expectValidationError(response, ["password"]);
 		expect((await storedUser(user.id)).password).toBe(user.password);
@@ -1434,7 +1492,7 @@ describe("PATCH /api/v1/users/me/password", () => {
 	});
 
 	it.each([
-		["currentPassword", DEFAULT_PASSWORD],
+		["newPassword", NEW_PASSWORD],
 		["email", "other@arqueo.test"],
 		["isAdmin", true],
 		["name", "Other Name"]
@@ -1447,7 +1505,11 @@ describe("PATCH /api/v1/users/me/password", () => {
 			const response = await api()
 				.patch(PASSWORD_PATH)
 				.set("Authorization", authorization)
-				.send({ password: NEW_PASSWORD, [field]: value });
+				.send({
+					currentPassword: DEFAULT_PASSWORD,
+					password: NEW_PASSWORD,
+					[field]: value
+				});
 
 			expectUnknownFields(response, [field]);
 			expect(await storedUser(user.id)).toEqual(user);
@@ -1469,9 +1531,10 @@ describe("PATCH /api/v1/users/me/password", () => {
 	});
 
 	it("rejects a request without a session", async () => {
-		const response = await api()
-			.patch(PASSWORD_PATH)
-			.send({ password: NEW_PASSWORD });
+		const response = await api().patch(PASSWORD_PATH).send({
+			currentPassword: DEFAULT_PASSWORD,
+			password: NEW_PASSWORD
+		});
 
 		expectError(response, 401, "UNAUTHORIZED");
 	});
@@ -1482,7 +1545,10 @@ describe("PATCH /api/v1/users/me/password", () => {
 		const response = await api()
 			.patch(PASSWORD_PATH)
 			.set("Authorization", "Bearer not-a-token")
-			.send({ password: NEW_PASSWORD });
+			.send({
+				currentPassword: DEFAULT_PASSWORD,
+				password: NEW_PASSWORD
+			});
 
 		expectError(response, 401, "UNAUTHORIZED");
 		expect((await storedUser(user.id)).password).toBe(user.password);
@@ -1495,7 +1561,10 @@ describe("PATCH /api/v1/users/me/password", () => {
 		const response = await api()
 			.patch(PASSWORD_PATH)
 			.set("Authorization", bearer(token))
-			.send({ password: NEW_PASSWORD });
+			.send({
+				currentPassword: DEFAULT_PASSWORD,
+				password: NEW_PASSWORD
+			});
 
 		expectError(response, 401, "UNAUTHORIZED");
 		expect((await storedUser(user.id)).password).toBe(user.password);
@@ -1515,11 +1584,14 @@ describe("PATCH /api/v1/users/me/password with unexpected input", () => {
 						await api()
 							.patch(PASSWORD_PATH)
 							.set("Authorization", authorization)
-							.send({ password })
+							.send({
+								currentPassword: DEFAULT_PASSWORD,
+								password
+							})
 				)
 			);
 
-			expectEachChangeAppliedOrClosedByTheOther(responses);
+			expectOneChangeAppliedAndTheOtherRejected(responses);
 			const logins = await Promise.all(
 				[...passwords, DEFAULT_PASSWORD].map(
 					async password => (await login(user.email, password)).status
@@ -1541,7 +1613,8 @@ describe("PATCH /api/v1/users/me/password with unexpected input", () => {
 
 			await changePassword(
 				bearer(accessTokenOf(relogin)),
-				NEW_PASSWORD
+				NEW_PASSWORD,
+				"FirstNewPass1"
 			).expect(204);
 
 			expect((await login(user.email, NEW_PASSWORD)).status).toBe(200);
@@ -1567,7 +1640,7 @@ describe("PATCH /api/v1/users/me/password with unexpected input", () => {
 			);
 		});
 
-		it("applies a double clicked change once or twice, never a server error, and keeps the new password", async () => {
+		it("applies a double clicked change once, never a server error, and keeps the new password", async () => {
 			const user = await createUserWithPassword();
 			const authorization = bearer(await signAccessToken(user.id));
 
@@ -1575,7 +1648,7 @@ describe("PATCH /api/v1/users/me/password with unexpected input", () => {
 				[1, 2].map(() => changePassword(authorization, NEW_PASSWORD))
 			);
 
-			expectEachChangeAppliedOrClosedByTheOther(responses);
+			expectOneChangeAppliedAndTheOtherRejected(responses);
 			expect((await login(user.email, NEW_PASSWORD)).status).toBe(200);
 			expectError(
 				await login(user.email, DEFAULT_PASSWORD),
@@ -1595,7 +1668,9 @@ describe("PATCH /api/v1/users/me/password with unexpected input", () => {
 					.set("Authorization", await adminAuthorization())
 			]);
 
-			expect([204, 401]).toContain(own.status);
+			expect([204, 400, 401]).toContain(own.status);
+			if (own.status === 400)
+				expectError(own, 400, "CURRENT_PASSWORD_INCORRECT");
 			if (own.status === 401) expectError(own, 401, "UNAUTHORIZED");
 			expect(reset.status).toBe(200);
 			const generated = (reset.body as { password: string }).password;
@@ -1619,7 +1694,8 @@ describe("PATCH /api/v1/users/me/password with unexpected input", () => {
 
 			const response = await changePassword(
 				bearer(accessTokenOf(relogin)),
-				NEW_PASSWORD
+				NEW_PASSWORD,
+				generated
 			);
 
 			expect(response.status).toBe(204);
@@ -1640,7 +1716,7 @@ describe("PATCH /api/v1/users/me/password with unexpected input", () => {
 			const response = await api()
 				.patch(PASSWORD_PATH)
 				.set("Authorization", authorization)
-				.send({ password: null });
+				.send({ currentPassword: DEFAULT_PASSWORD, password: null });
 
 			expectValidationError(response, ["password"]);
 			expect((await storedUser(user.id)).password).toBe(user.password);
@@ -1655,7 +1731,10 @@ describe("PATCH /api/v1/users/me/password with unexpected input", () => {
 				const response = await api()
 					.patch(PASSWORD_PATH)
 					.set("Authorization", authorization)
-					.send({ password: value });
+					.send({
+						currentPassword: DEFAULT_PASSWORD,
+						password: value
+					});
 
 				expectValidationError(response, ["password"]);
 				expect((await storedUser(user.id)).password).toBe(
@@ -1713,7 +1792,7 @@ describe("PATCH /api/v1/users/me/password with unexpected input", () => {
 				.set("Authorization", authorization)
 				.send([{ password: NEW_PASSWORD }]);
 
-			expectValidationError(response, ["password"]);
+			expectValidationError(response, ["currentPassword", "password"]);
 			expect((await storedUser(user.id)).password).toBe(user.password);
 		});
 
@@ -1725,7 +1804,10 @@ describe("PATCH /api/v1/users/me/password with unexpected input", () => {
 				.patch(PASSWORD_PATH)
 				.set("Authorization", authorization)
 				.type("form")
-				.send({ password: NEW_PASSWORD });
+				.send({
+					currentPassword: DEFAULT_PASSWORD,
+					password: NEW_PASSWORD
+				});
 
 			expectError(response, 415, "UNSUPPORTED_MEDIA_TYPE");
 			expect((await storedUser(user.id)).password).toBe(user.password);
@@ -1738,7 +1820,10 @@ describe("PATCH /api/v1/users/me/password with unexpected input", () => {
 			const response = await api()
 				.patch(PASSWORD_PATH)
 				.set("Authorization", authorization)
-				.send({ password: "a".repeat(OVERSIZED_PASSWORD_LENGTH) });
+				.send({
+					currentPassword: DEFAULT_PASSWORD,
+					password: "a".repeat(OVERSIZED_PASSWORD_LENGTH)
+				});
 
 			expectError(response, 413, "PAYLOAD_TOO_LARGE");
 			expect((await storedUser(user.id)).password).toBe(user.password);
@@ -1769,7 +1854,7 @@ describe("PATCH /api/v1/users/me/password with unexpected input", () => {
 				const response = await api()
 					.patch(PASSWORD_PATH)
 					.set("Authorization", authorization)
-					.send({ password });
+					.send({ currentPassword: DEFAULT_PASSWORD, password });
 
 				expectValidationError(response, ["password"]);
 				expect((await storedUser(user.id)).password).toBe(
@@ -1810,7 +1895,7 @@ describe("PATCH /api/v1/users/me/password with unexpected input", () => {
 				.query({ password: NEW_PASSWORD })
 				.set("Authorization", authorization);
 
-			expectValidationError(response, ["password"]);
+			expectValidationError(response, ["currentPassword", "password"]);
 			expect((await storedUser(user.id)).password).toBe(user.password);
 		});
 
@@ -1830,7 +1915,10 @@ describe("PATCH /api/v1/users/me/password with unexpected input", () => {
 				const response = await api()
 					.patch(`/api/v1/users/${segment(other)}/password`)
 					.set("Authorization", authorization)
-					.send({ password: NEW_PASSWORD });
+					.send({
+						currentPassword: DEFAULT_PASSWORD,
+						password: NEW_PASSWORD
+					});
 
 				expectError(response, 404, "NOT_FOUND");
 				expect((await storedUser(other.id)).password).toBe(
@@ -1849,7 +1937,10 @@ describe("PATCH /api/v1/users/me/password with unexpected input", () => {
 			const response = await api()
 				.patch(`${PASSWORD_PATH}/`)
 				.set("Authorization", authorization)
-				.send({ password: NEW_PASSWORD });
+				.send({
+					currentPassword: DEFAULT_PASSWORD,
+					password: NEW_PASSWORD
+				});
 
 			expect(response.status).toBe(204);
 			expect((await login(user.email, NEW_PASSWORD)).status).toBe(200);
@@ -1865,7 +1956,10 @@ describe("PATCH /api/v1/users/me/password with unexpected input", () => {
 			const response = await api()
 				.patch(PASSWORD_PATH)
 				.set("Authorization", authorization)
-				.send({ password: NEW_PASSWORD });
+				.send({
+					currentPassword: DEFAULT_PASSWORD,
+					password: NEW_PASSWORD
+				});
 
 			expectError(response, 401, "UNAUTHORIZED");
 			expect((await storedUser(user.id)).password).toBe(user.password);
@@ -1877,7 +1971,10 @@ describe("PATCH /api/v1/users/me/password with unexpected input", () => {
 			const response = await api()
 				.patch(PASSWORD_PATH)
 				.set("Authorization", authorization)
-				.send({ password: NEW_PASSWORD });
+				.send({
+					currentPassword: DEFAULT_PASSWORD,
+					password: NEW_PASSWORD
+				});
 
 			expectError(response, 401, "UNAUTHORIZED");
 		});
@@ -1930,21 +2027,26 @@ function accessTokenOf(response: Response): string {
 	return (response.body as { accessToken: string }).accessToken;
 }
 
-function expectEachChangeAppliedOrClosedByTheOther(
+function expectOneChangeAppliedAndTheOtherRejected(
 	responses: Response[]
 ): void {
-	const statuses = responses.map(({ status }) => status);
+	const [rejected, ...others] = responses.filter(
+		({ status }) => status !== 204
+	);
 
-	expect(statuses).toContain(204);
-	for (const response of responses)
-		if (response.status !== 204) expectError(response, 401, "UNAUTHORIZED");
+	expect(others).toHaveLength(0);
+	expectError(rejected, 400, "CURRENT_PASSWORD_INCORRECT");
 }
 
-function changePassword(authorization: string, password: unknown) {
+function changePassword(
+	authorization: string,
+	password: unknown,
+	currentPassword: unknown = DEFAULT_PASSWORD
+) {
 	return api()
 		.patch(PASSWORD_PATH)
 		.set("Authorization", authorization)
-		.send({ password });
+		.send({ currentPassword, password });
 }
 
 async function adminAuthorization(): Promise<string> {

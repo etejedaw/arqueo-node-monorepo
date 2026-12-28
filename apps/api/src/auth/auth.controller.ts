@@ -13,6 +13,7 @@ import type { Request, Response } from "express";
 
 import { ClientIp } from "../common/decorators/client-ip.decorator";
 import { Serialize } from "../common/decorators/serialize.decorator";
+import { UserAgent } from "../common/decorators/user-agent.decorator";
 import { RouteThrottlerGuard } from "../common/throttling/route-throttler.guard";
 import {
 	LOGIN_THROTTLER,
@@ -47,9 +48,14 @@ export class AuthController {
 	async login(
 		@Body() loginUserDto: LoginUserDto,
 		@ClientIp() clientIp: string,
+		@UserAgent() userAgent: string | null,
 		@Res({ passthrough: true }) response: Response
 	): Promise<LoginResponse> {
-		const tokens = await this.authService.login(loginUserDto, clientIp);
+		const tokens = await this.authService.login(
+			loginUserDto,
+			clientIp,
+			userAgent
+		);
 		return this.sendTokens(response, tokens);
 	}
 
@@ -64,11 +70,13 @@ export class AuthController {
 	@Post("refresh")
 	async refresh(
 		@Req() request: Request,
+		@UserAgent() userAgent: string | null,
 		@Res({ passthrough: true }) response: Response
 	): Promise<LoginResponse> {
 		try {
 			const tokens = await this.authService.refresh(
-				readRefreshTokenCookie(request)
+				readRefreshTokenCookie(request),
+				userAgent
 			);
 			return this.sendTokens(response, tokens);
 		} catch (error) {

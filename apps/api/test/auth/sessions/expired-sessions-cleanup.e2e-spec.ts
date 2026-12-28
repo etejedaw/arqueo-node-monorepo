@@ -1,6 +1,7 @@
 import { DataSource } from "typeorm";
 
 import { RefreshToken } from "../../../src/auth/sessions/entities/refresh-token.entity";
+import { Session } from "../../../src/auth/sessions/entities/session.entity";
 import { ExpiredSessionsCleanupService } from "../../../src/auth/sessions/expired-sessions-cleanup.service";
 import { hashRefreshToken } from "../../../src/auth/sessions/helpers/refresh-token.helper";
 import { testApp, useTestApp } from "../../helpers/app.helper";
@@ -44,7 +45,45 @@ describe("ExpiredSessionsCleanupService", () => {
 		);
 		expect(remainingIds).not.toContain(expired.id);
 	});
+
+	it("deletes the sessions that ended or went unused for longer than a refresh token lasts, with their tokens", async () => {
+		const user = await createUser();
+		const now = Date.now();
+		await insertSession(user.id, { expiresAt: new Date(now - ONE_DAY_MS) });
+		await insertSession(user.id, {
+			lastUsedAt: new Date(now - 8 * ONE_DAY_MS)
+		});
+		const inUse = await insertSession(user.id, {
+			lastUsedAt: new Date(now - 6 * ONE_DAY_MS)
+		});
+
+		await testApp()
+			.get(ExpiredSessionsCleanupService)
+			.deleteEndedSessions();
+
+		expect((await sessions().find()).map(({ id }) => id)).toEqual([
+			inUse.id
+		]);
+	});
 });
+
+function sessions() {
+	return testApp().get(DataSource).getRepository(Session);
+}
+
+async function insertSession(
+	userId: string,
+	overrides: Partial<Session> = {}
+): Promise<Session> {
+	return await sessions().save(
+		sessions().create({
+			userId,
+			lastUsedAt: new Date(),
+			expiresAt: new Date(Date.now() + SESSION_MAX_LIFETIME_MS),
+			...overrides
+		})
+	);
+}
 
 function refreshTokens() {
 	return testApp().get(DataSource).getRepository(RefreshToken);
@@ -57,9 +96,8 @@ async function insertRefreshToken(
 ): Promise<RefreshToken> {
 	return await refreshTokens().save(
 		refreshTokens().create({
-			userId,
+			sessionId: (await insertSession(userId)).id,
 			tokenHash: hashRefreshToken(label),
-			sessionExpiresAt: new Date(Date.now() + SESSION_MAX_LIFETIME_MS),
 			rotatedAt: null,
 			...overrides
 		})

@@ -3,6 +3,7 @@ import { FILTER_CATCH_EXCEPTIONS } from "@nestjs/common/constants";
 
 import { DomainError } from "../../src/common/errors/domain.error";
 import {
+	CurrentPasswordIncorrectError,
 	EmailAlreadyInUseError,
 	LastAdminError,
 	UserNotFoundError,
@@ -19,6 +20,12 @@ describe("users errors", () => {
 			statusCode: 404,
 			code: "USER_NOT_FOUND",
 			message: "The user does not exist"
+		},
+		{
+			error: new CurrentPasswordIncorrectError(),
+			statusCode: 400,
+			code: "CURRENT_PASSWORD_INCORRECT",
+			message: "The current password is incorrect"
 		},
 		{
 			error: new EmailAlreadyInUseError(EMAIL),
@@ -48,7 +55,12 @@ describe("users errors", () => {
 	it("catches exactly the errors of the users module", () => {
 		expect(
 			Reflect.getMetadata(FILTER_CATCH_EXCEPTIONS, UsersErrorsFilter)
-		).toEqual([UserNotFoundError, EmailAlreadyInUseError, LastAdminError]);
+		).toEqual([
+			UserNotFoundError,
+			CurrentPasswordIncorrectError,
+			EmailAlreadyInUseError,
+			LastAdminError
+		]);
 	});
 });
 

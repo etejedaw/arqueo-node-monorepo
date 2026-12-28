@@ -1,8 +1,8 @@
 import {
 	generateRefreshToken,
 	hashRefreshToken,
+	isAuthenticatedBeforePasswordChange,
 	isExpired,
-	isIssuedBeforePasswordChange,
 	isWithinReuseGracePeriod,
 	refreshTokenExpiresAt,
 	sessionExpiresAt
@@ -148,24 +148,28 @@ describe("isWithinReuseGracePeriod", () => {
 	});
 });
 
-describe("isIssuedBeforePasswordChange", () => {
+describe("isAuthenticatedBeforePasswordChange", () => {
 	it("is false when the password never changed", () => {
-		expect(isIssuedBeforePasswordChange(ISSUED_AT, null)).toBe(false);
+		expect(isAuthenticatedBeforePasswordChange(ISSUED_AT, null)).toBe(
+			false
+		);
 	});
 
-	it("is true for a token created before the change", () => {
+	it("is true for a session authenticated before the change", () => {
 		expect(
-			isIssuedBeforePasswordChange(ISSUED_AT, after(ISSUED_AT, 1))
+			isAuthenticatedBeforePasswordChange(ISSUED_AT, after(ISSUED_AT, 1))
 		).toBe(true);
 	});
 
-	it("is true for a token created in the same millisecond as the change, since the database keeps microseconds the date drops", () => {
-		expect(isIssuedBeforePasswordChange(ISSUED_AT, ISSUED_AT)).toBe(true);
+	it("is false for the session that made the change, which is authenticated at its same moment", () => {
+		expect(isAuthenticatedBeforePasswordChange(ISSUED_AT, ISSUED_AT)).toBe(
+			false
+		);
 	});
 
-	it("is false for a token created after the change", () => {
+	it("is false for a session authenticated after the change", () => {
 		expect(
-			isIssuedBeforePasswordChange(after(ISSUED_AT, 1), ISSUED_AT)
+			isAuthenticatedBeforePasswordChange(after(ISSUED_AT, 1), ISSUED_AT)
 		).toBe(false);
 	});
 });

@@ -2,25 +2,14 @@ import {
 	Body,
 	Controller,
 	Get,
-	HttpCode,
-	HttpStatus,
 	Patch,
-	UnauthorizedException,
-	UseGuards
+	UnauthorizedException
 } from "@nestjs/common";
-import { SkipThrottle } from "@nestjs/throttler";
 
 import { Auth } from "../auth/decorators/auth.decorator";
 import { CurrentUser } from "../auth/decorators/current-user.decorator";
 import type { AuthUser } from "../auth/interfaces/auth-user.interface";
 import { Serialize } from "../common/decorators/serialize.decorator";
-import { RouteThrottlerGuard } from "../common/throttling/route-throttler.guard";
-import {
-	LOGIN_THROTTLER,
-	REFRESH_THROTTLER,
-	SUMMARY_EMAIL_THROTTLER
-} from "../common/throttling/throttling.constants";
-import { ChangePasswordDto } from "./dto/change-password.dto";
 import { UpdateProfileDto } from "./dto/update-profile.dto";
 import { UserResponse } from "./responses/user.response";
 import { UserNotFoundError } from "./users.errors";
@@ -54,24 +43,6 @@ export class UsersController {
 			isAdmin: updated.isAdmin,
 			role: user.role
 		};
-	}
-
-	@UseGuards(RouteThrottlerGuard)
-	@SkipThrottle({
-		[LOGIN_THROTTLER]: true,
-		[REFRESH_THROTTLER]: true,
-		[SUMMARY_EMAIL_THROTTLER]: true
-	})
-	@Auth()
-	@HttpCode(HttpStatus.NO_CONTENT)
-	@Patch("me/password")
-	async changePassword(
-		@CurrentUser() user: AuthUser,
-		@Body() changePasswordDto: ChangePasswordDto
-	): Promise<void> {
-		await this.asSessionUser(() =>
-			this.usersService.changePassword(user.id, changePasswordDto)
-		);
 	}
 
 	private async asSessionUser<T>(operation: () => Promise<T>): Promise<T> {

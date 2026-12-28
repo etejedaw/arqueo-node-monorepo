@@ -9,6 +9,7 @@ import { AuthController } from "./auth.controller";
 import { AuthErrorsFilter, LoginLockedErrorFilter } from "./auth.errors";
 import { AuthService } from "./auth.service";
 import { LockoutsModule } from "./lockouts/lockouts.module";
+import { PasswordController } from "./password.controller";
 import { SessionsModule } from "./sessions/sessions.module";
 
 @Module({
@@ -19,7 +20,7 @@ import { SessionsModule } from "./sessions/sessions.module";
 		SessionsModule,
 		LockoutsModule
 	],
-	controllers: [AuthController],
+	controllers: [AuthController, PasswordController],
 	providers: [
 		AuthService,
 		{ provide: APP_FILTER, useClass: AuthErrorsFilter },

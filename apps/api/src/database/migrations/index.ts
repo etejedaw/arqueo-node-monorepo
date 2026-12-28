@@ -15,6 +15,7 @@ import { AddAliasToContacts1798423045128 } from "./1798423045128-AddAliasToConta
 import { CreateOauthRecords1798428183395 } from "./1798428183395-CreateOauthRecords";
 import { AddClosedAtToPeriods1798484703412 } from "./1798484703412-AddClosedAtToPeriods";
 import { AddSectionNotices1798488000000 } from "./1798488000000-AddSectionNotices";
+import { CreateSessions1798491770341 } from "./1798491770341-CreateSessions";
 
 export const migrations: (new () => MigrationInterface)[] = [
 	CreateUsersTable1789444724360,
@@ -31,5 +32,6 @@ export const migrations: (new () => MigrationInterface)[] = [
 	AddAliasToContacts1798423045128,
 	CreateOauthRecords1798428183395,
 	AddClosedAtToPeriods1798484703412,
-	AddSectionNotices1798488000000
+	AddSectionNotices1798488000000,
+	CreateSessions1798491770341
 ];

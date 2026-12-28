@@ -14,13 +14,15 @@ import { UsersService } from "../../users/users.service";
 import { roleOf } from "../auth.permissions";
 import { AuthUser } from "../interfaces/auth-user.interface";
 import { AuthenticatedRequest } from "../interfaces/authenticated-request.interface";
-import { VerifiedJwtPayload } from "../interfaces/verified-jwt-payload.interface";
+import { JwtPayload } from "../interfaces/jwt-payload.interface";
+import { SessionsService } from "../sessions/sessions.service";
 
 @Injectable()
 export class JwtAuthGuard implements CanActivate {
 	constructor(
 		private readonly jwtService: JwtService,
-		private readonly usersService: UsersService
+		private readonly usersService: UsersService,
+		private readonly sessionsService: SessionsService
 	) {}
 
 	async canActivate(context: ExecutionContext): Promise<boolean> {
@@ -33,10 +35,11 @@ export class JwtAuthGuard implements CanActivate {
 
 		const payload = await this.verify(token);
 		const user = await this.findUser(payload.sub);
-		if (this.isIssuedBeforePasswordChange(payload.iat, user))
+		if (!(await this.sessionsService.isOpen(payload.sid, user)))
 			throw new UnauthorizedException();
 
 		request.user = this.toAuthUser(user);
+		request.sessionId = payload.sid;
 
 		return true;
 	}
@@ -47,13 +50,14 @@ export class JwtAuthGuard implements CanActivate {
 		return type === "Bearer" && rest.length === 0 ? token : undefined;
 	}
 
-	private async verify(token: string): Promise<VerifiedJwtPayload> {
+	private async verify(token: string): Promise<JwtPayload> {
 		const payload = await this.jwtService
-			.verifyAsync<VerifiedJwtPayload>(token)
+			.verifyAsync<JwtPayload>(token)
 			.catch(() => {
 				throw new UnauthorizedException();
 			});
-		if (!isUUID(payload.sub)) throw new UnauthorizedException();
+		if (!isUUID(payload.sub) || !isUUID(payload.sid))
+			throw new UnauthorizedException();
 
 		return payload;
 	}
@@ -76,17 +80,5 @@ export class JwtAuthGuard implements CanActivate {
 			isAdmin: user.isAdmin,
 			role: roleOf(user)
 		};
-	}
-
-	private isIssuedBeforePasswordChange(
-		issuedAtSeconds: number,
-		user: User
-	): boolean {
-		if (!user.passwordChangedAt) return false;
-
-		const passwordChangedAtSeconds = Math.floor(
-			user.passwordChangedAt.getTime() / 1000
-		);
-		return issuedAtSeconds < passwordChangedAtSeconds;
 	}
 }

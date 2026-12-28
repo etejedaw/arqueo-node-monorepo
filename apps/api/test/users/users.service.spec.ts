@@ -1,10 +1,12 @@
 import { Test } from "@nestjs/testing";
 import { getRepositoryToken } from "@nestjs/typeorm";
+import type { EntityManager } from "typeorm";
 
 import { HashingService } from "../../src/common/hashing/hashing.service";
 import { CreateUserDto } from "../../src/users/dto/create-user.dto";
 import { User } from "../../src/users/entities/user.entity";
 import {
+	CurrentPasswordIncorrectError,
 	EmailAlreadyInUseError,
 	LastAdminError,
 	UserNotFoundError
@@ -44,6 +46,7 @@ function createManagerMock() {
 		findOne: jest.fn(),
 		merge: jest.fn(),
 		save: jest.fn(),
+		update: jest.fn(),
 		softDelete: jest.fn(),
 		delete: jest.fn().mockResolvedValue({ raw: [], affected: 1 })
 	};
@@ -425,46 +428,58 @@ describe("UsersService", () => {
 	});
 
 	describe("changePassword", () => {
-		const input = { password: "arriendo-marzo-475000" };
+		const change = {
+			currentPassword: "OldPass123",
+			password: "NewPass123"
+		};
 
-		it("stores only the hash of the given password", async () => {
-			repository.findOne.mockResolvedValue(buildUser());
+		function changePassword(): Promise<void> {
+			return service.changePassword(
+				manager as unknown as EntityManager,
+				USER_ID,
+				change
+			);
+		}
 
-			await service.changePassword(USER_ID, input);
+		it("compares the current password with the stored one of the locked active user and stores only the hash of the new one", async () => {
+			manager.findOne.mockResolvedValue(buildUser());
+			hashingService.verify.mockResolvedValue(true);
 
-			expect(hashingService.hash).toHaveBeenCalledWith(input.password);
-			expect(repository.update).toHaveBeenCalledWith(USER_ID, {
+			await changePassword();
+
+			expect(manager.findOne).toHaveBeenCalledWith(User, {
+				where: { id: USER_ID },
+				withDeleted: false,
+				lock: { mode: "pessimistic_write" }
+			});
+			expect(hashingService.verify).toHaveBeenCalledWith(
+				change.currentPassword,
+				buildUser().password
+			);
+			expect(hashingService.hash).toHaveBeenCalledWith(change.password);
+			expect(manager.update).toHaveBeenCalledWith(User, USER_ID, {
 				password: "new-hashed-password",
 				passwordChangedAt: expect.any(Function) as () => string
 			});
 		});
 
-		it("does not ask for or compare the current password", async () => {
-			repository.findOne.mockResolvedValue(buildUser());
+		it("throws CurrentPasswordIncorrectError without updating when the current password does not match", async () => {
+			manager.findOne.mockResolvedValue(buildUser());
+			hashingService.verify.mockResolvedValue(false);
 
-			await service.changePassword(USER_ID, input);
-
-			expect(hashingService.verify).not.toHaveBeenCalled();
-		});
-
-		it("looks only among the active users", async () => {
-			repository.findOne.mockResolvedValue(buildUser());
-
-			await service.changePassword(USER_ID, input);
-
-			expect(repository.findOne).toHaveBeenCalledWith({
-				where: { id: USER_ID },
-				withDeleted: false
-			});
+			await expect(changePassword()).rejects.toBeInstanceOf(
+				CurrentPasswordIncorrectError
+			);
+			expect(manager.update).not.toHaveBeenCalled();
 		});
 
 		it("throws UserNotFoundError without updating when the user does not exist or is deactivated", async () => {
-			repository.findOne.mockResolvedValue(null);
+			manager.findOne.mockResolvedValue(null);
 
-			await expect(
-				service.changePassword(USER_ID, input)
-			).rejects.toBeInstanceOf(UserNotFoundError);
-			expect(repository.update).not.toHaveBeenCalled();
+			await expect(changePassword()).rejects.toBeInstanceOf(
+				UserNotFoundError
+			);
+			expect(manager.update).not.toHaveBeenCalled();
 		});
 	});
 

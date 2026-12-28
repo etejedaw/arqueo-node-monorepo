@@ -27,8 +27,17 @@ export class LastAdminError extends DomainError {
 	}
 }
 
+export class CurrentPasswordIncorrectError extends DomainError {
+	readonly code = "CURRENT_PASSWORD_INCORRECT";
+
+	constructor() {
+		super("The current password is incorrect");
+	}
+}
+
 export const UsersErrorsFilter = createErrorsFilter([
 	[UserNotFoundError, HttpStatus.NOT_FOUND],
+	[CurrentPasswordIncorrectError, HttpStatus.BAD_REQUEST],
 	[EmailAlreadyInUseError, HttpStatus.CONFLICT],
 	[LastAdminError, HttpStatus.CONFLICT]
 ]);

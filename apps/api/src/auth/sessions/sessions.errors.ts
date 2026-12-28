@@ -21,7 +21,16 @@ export class RefreshTokenAlreadyRotatedError extends DomainError {
 	}
 }
 
+export class SessionNotFoundError extends DomainError {
+	readonly code = "SESSION_NOT_FOUND";
+
+	constructor(readonly sessionId: string) {
+		super("The session does not exist");
+	}
+}
+
 export const SessionsErrorsFilter = createErrorsFilter([
 	[InvalidRefreshTokenError, HttpStatus.UNAUTHORIZED],
-	[RefreshTokenAlreadyRotatedError, HttpStatus.CONFLICT]
+	[RefreshTokenAlreadyRotatedError, HttpStatus.CONFLICT],
+	[SessionNotFoundError, HttpStatus.NOT_FOUND]
 ]);

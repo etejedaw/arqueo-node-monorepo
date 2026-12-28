@@ -85,22 +85,17 @@ describe("Database migrations", () => {
 					type: "timestamp with time zone",
 					nullable: "YES"
 				},
-				{
-					name: "session_expires_at",
-					type: "timestamp with time zone",
-					nullable: "NO"
-				},
+				{ name: "session_id", type: "uuid", nullable: "NO" },
 				{ name: "token_hash", type: "text", nullable: "NO" },
 				{
 					name: "updated_at",
 					type: "timestamp with time zone",
 					nullable: "NO"
-				},
-				{ name: "user_id", type: "uuid", nullable: "NO" }
+				}
 			]);
 		});
 
-		it("has its primary key, its unique hash and its foreign key to users that cascades on delete", async () => {
+		it("has its primary key, its unique hash and its foreign key to sessions that cascades on delete", async () => {
 			const constraints = await dataSource().query<
 				{ name: string; definition: string }[]
 			>(
@@ -112,9 +107,9 @@ describe("Database migrations", () => {
 
 			expect(constraints).toEqual([
 				{
-					name: "fk_refresh_tokens_user_id",
+					name: "fk_refresh_tokens_session_id",
 					definition:
-						"FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE"
+						"FOREIGN KEY (session_id) REFERENCES sessions(id) ON DELETE CASCADE"
 				},
 				{ name: "pk_refresh_tokens", definition: "PRIMARY KEY (id)" },
 				{
@@ -124,7 +119,7 @@ describe("Database migrations", () => {
 			]);
 		});
 
-		it("has an index on user_id", async () => {
+		it("has an index on session_id", async () => {
 			const indexes = await dataSource().query<{ name: string }[]>(
 				`SELECT indexname AS name
 				FROM pg_indexes
@@ -133,7 +128,7 @@ describe("Database migrations", () => {
 			);
 
 			expect(indexes.map(({ name }) => name)).toEqual([
-				"idx_refresh_tokens_user_id",
+				"idx_refresh_tokens_session_id",
 				"pk_refresh_tokens",
 				"uq_refresh_tokens_token_hash"
 			]);

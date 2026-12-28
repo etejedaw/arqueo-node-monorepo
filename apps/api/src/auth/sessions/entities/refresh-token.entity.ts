@@ -6,8 +6,11 @@ import {
 	JoinColumn,
 	ManyToOne,
 	PrimaryGeneratedColumn,
+	type Relation,
 	UpdateDateColumn
 } from "typeorm";
+
+import { Session } from "./session.entity";
 
 @Entity("refresh_tokens")
 export class RefreshToken {
@@ -15,15 +18,14 @@ export class RefreshToken {
 
 	@Index()
 	@Column("uuid")
-	userId: string;
+	sessionId: string;
 
-	@ManyToOne("User", { onDelete: "CASCADE", nullable: false })
+	@ManyToOne(() => Session, { onDelete: "CASCADE", nullable: false })
 	@JoinColumn()
-	user: unknown;
+	session: Relation<Session>;
 
 	@Column({ type: "text", unique: true }) tokenHash: string;
 	@Column({ type: "timestamptz" }) expiresAt: Date;
-	@Column({ type: "timestamptz" }) sessionExpiresAt: Date;
 	@Column({ type: "timestamptz", nullable: true }) rotatedAt: Date | null;
 	@CreateDateColumn({ type: "timestamptz" }) createdAt: Date;
 	@UpdateDateColumn({ type: "timestamptz" }) updatedAt: Date;

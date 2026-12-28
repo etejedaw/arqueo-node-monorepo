@@ -4,4 +4,5 @@ import { AuthUser } from "./auth-user.interface";
 
 export interface AuthenticatedRequest extends Request {
 	user: AuthUser;
+	sessionId: string;
 }

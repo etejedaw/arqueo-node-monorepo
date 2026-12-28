@@ -491,7 +491,7 @@ function refresh(headers: Record<string, string>, refreshToken?: string): Test {
 }
 
 async function refreshTokenOf(userId: string): Promise<string> {
-	const { token } = await testApp().get(SessionsService).create(userId);
+	const { token } = await testApp().get(SessionsService).create(userId, null);
 	return token;
 }
 
@@ -500,7 +500,10 @@ function changePassword(
 	authorization: string | undefined,
 	password: string
 ): Test {
-	const test = api().patch(PASSWORD_PATH).set(headers).send({ password });
+	const test = api()
+		.patch(PASSWORD_PATH)
+		.set(headers)
+		.send({ currentPassword: DEFAULT_PASSWORD, password });
 	return authorization === undefined
 		? test
 		: test.set("Authorization", authorization);
