@@ -134,6 +134,7 @@ Los roles y los permisos de cada uno se definen en `src/auth/auth.permissions.ts
 - **Un token de OAuth solo sirve en `/api/mcp`, y uno de la sesión no sirve ahí.** Por eso los de OAuth son opacos y no un JWT firmado con el secreto de la sesión.
 - **`PUBLIC_URL` es el origen con que los tokens quedan atados a esta instancia**, y las URLs que publica OAuth salen de ella y no de los headers del request, que un cliente puede inventar. Cambiarla desconecta las apps.
 - **Los clientes se identifican con la URL de su documento (CIMD)**, sin registro previo: un registro abierto dejaría que cualquiera llenara la base. En `oidc-provider` esto es experimental y puede cambiar en una versión menor, por eso va fijado con `~`.
+- **`/api/oauth/*` recibe el body sin parsear**: la app se crea con `bodyParser: false` y `configureApp` parsea JSON solo en las demás rutas, porque `oidc-provider` lee el body por su cuenta y avisa si otro ya lo leyó.
 - **La cookie de sesión de `oidc-provider` se descarta en cada request**, para que siempre se pida permiso y una cuenta no herede la conexión que otra dejó en el mismo navegador.
 - **Las claves de `oidc-provider` se generan al arrancar**: solo firman cookies de una autorización en curso y tokens de identidad, que no se usan. Un reinicio corta las autorizaciones a medias, no las conexiones.
 - **`oauth_records` guarda el hash de cada código y token**, nunca su valor, y una tarea diaria borra los vencidos.
