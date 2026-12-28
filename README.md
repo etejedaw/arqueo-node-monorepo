@@ -82,7 +82,7 @@ La API corre las migraciones pendientes al arrancar (`migrationsRun: true`), as√
 ## Docker
 
 ```bash
-docker build -f apps/api/Dockerfile -t arqueo .
+docker build -t arqueo .
 docker run -p 3000:3000 --env-file apps/api/.env arqueo
 ```
 
