@@ -21,10 +21,12 @@ WORKDIR /usr/app
 ENV NODE_ENV=prod
 ENV WEB_DIST_PATH=/usr/app/apps/web/dist/browser
 ENV TRUST_PROXY=1
+ENV RELEASES_PATH=/usr/app/releases
 COPY package.json package-lock.json ./
 COPY apps/api/package.json apps/api/
 RUN npm ci --omit=dev -w apps/api --ignore-scripts
 COPY --from=builder --chown=node:node /usr/app/apps/api/dist ./apps/api/dist
 COPY --from=web-builder --chown=node:node /usr/app/apps/web/dist/arqueo/browser ./apps/web/dist/browser
+COPY --chown=node:node apps/landing/src/content/releases ./releases
 USER node
 CMD ["node", "apps/api/dist/src/main.js"]
