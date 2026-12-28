@@ -66,7 +66,7 @@ Las decisiones del negocio que no se pueden inferir leyendo el código, con su r
 ## Los contactos
 
 - **Un contacto es alguien con quien se llevan cuentas, no un usuario.** Por eso no tiene login, es solo de quien lo anota y dos pueden llamarse igual.
-- **El alias y el email de un contacto son solo datos.** Por eso son opcionales, no lo vinculan con la cuenta de un usuario ni hacen que se le envíe nada. El email identifica a una persona, así que no se repite entre los contactos del mismo dueño, aunque uno esté desactivado; el alias sí puede repetirse.
+- **El alias y el email de un contacto son solo datos.** Por eso son opcionales y no lo vinculan con la cuenta de un usuario. El email identifica a una persona, así que no se repite entre los contactos del mismo dueño, aunque uno esté desactivado; el alias sí puede repetirse.
 - **Dejar de llevar cuentas con alguien no borra lo que ya hubo.** Por eso un contacto se desactiva y se reactiva: desactivado sigue en las filas, secciones, ajustes y resúmenes que ya lo tenían, y no se puede asignar a nada nuevo. Mantenerlo donde ya estaba no es asignarlo, así que editar otra cosa de ese registro no se rechaza.
 - **Eliminar un contacto es definitivo y no puede cambiar lo que ya hubo.** Por eso solo se elimina uno desactivado que no se usa en ningún mes ni en ninguna serie: sin él, las cuentas de esos meses quedarían sin la persona a la que corresponden.
 - **Con una misma persona se suele compartir una sección entera.** Por eso la sección tiene un contacto por defecto, que recibe el resto de sus filas (el monto menos la parte propia), y una fila puede mandar su resto a otro contacto.
