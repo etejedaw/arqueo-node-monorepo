@@ -304,7 +304,7 @@ const SEED_MONTHS: SeedMonth[] = [
 				amount: 8_000
 			}
 		],
-		paid: ["Sueldo", "Arriendo", "Gastos comunes", "Internet", "Notebook"]
+		paid: ["Arriendo", "Gastos comunes", "Internet", "Notebook"]
 	},
 	{
 		offset: 1,
@@ -541,11 +541,18 @@ async function markPaid(
 ): Promise<void> {
 	if (paid === "none") return;
 
+	const sections = await context.services.sections.findAllByPeriod(period.id);
+	const expenseSectionIds = new Set(
+		sections
+			.filter(section => section.type === "expense")
+			.map(section => section.id)
+	);
 	const rows = await context.services.transactions.findAllByPeriod(period.id);
+	const expenses = rows.filter(row => expenseSectionIds.has(row.sectionId));
 	const rowsToPay =
 		paid === "all"
-			? rows
-			: rows.filter(row => paid.includes(row.description));
+			? expenses
+			: expenses.filter(row => paid.includes(row.description));
 	for (const row of rowsToPay)
 		await context.services.transactions.update(period, row.id, {
 			paid: true
