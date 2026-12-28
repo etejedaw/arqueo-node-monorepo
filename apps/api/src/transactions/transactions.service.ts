@@ -3,6 +3,7 @@ import { InjectRepository } from "@nestjs/typeorm";
 import {
 	Brackets,
 	EntityManager,
+	In,
 	Repository,
 	SelectQueryBuilder
 } from "typeorm";
@@ -278,6 +279,30 @@ export class TransactionsService {
 						)
 				)
 		);
+	}
+
+	async payAllInSection(periodId: string, sectionId: string): Promise<void> {
+		await this.transactionsRepository.manager.transaction(async manager => {
+			const section = await this.lockSectionForShare(
+				manager,
+				periodId,
+				sectionId
+			);
+			if (section.type === "income") throw new InvalidPaidError();
+
+			const unpaid = await manager.find(Transaction, {
+				where: { sectionId, paid: false },
+				order: { id: "ASC" },
+				lock: { mode: "pessimistic_write" }
+			});
+			if (unpaid.length === 0) return;
+
+			await manager.update(
+				Transaction,
+				{ id: In(unpaid.map(({ id }) => id)) },
+				{ paid: true, paidAt: new Date() }
+			);
+		});
 	}
 
 	async remove(

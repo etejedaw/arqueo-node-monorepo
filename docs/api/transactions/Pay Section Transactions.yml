@@ -1,0 +1,69 @@
+info:
+    name: Pay Section Transactions
+    type: http
+    seq: 8
+
+http:
+    method: PATCH
+    url: "{{BASE_URL}}/periods/{{YEAR}}/{{MONTH}}/sections/{{SECTION_ID}}/transactions"
+    body:
+        type: json
+        data: |-
+            {
+              "paid": true
+            }
+    auth: inherit
+
+settings:
+    encodeUrl: true
+    timeout: 0
+    followRedirects: true
+    maxRedirects: 5
+    forwardAuthorizationHeader: true
+
+docs: |-
+    # Pay Section Transactions
+
+    Marca como pagadas todas las filas sin pagar de una sección de egreso en ese mes.
+
+    **Auth:** Bearer token
+
+    El token lo hereda de la carpeta, que usa la variable `{{TOKEN}}` que guarda `Login` en su script `after-response`: hay que loguearse antes.
+
+    Lleva `@Auth("transactions:update")`: `JwtAuthGuard` exige sesión y después `PermissionsGuard` exige el permiso `transactions:update`. El rol `user` y el rol `admin` lo tienen, a través de `transactions:manage`.
+
+    ## Path params
+    - `year` (int) — año del mes, de 2000 a 2100. En la colección es `{{YEAR}}`, que setea `Create Period`.
+    - `month` (int) — mes, de 1 a 12. En la colección es `{{MONTH}}`, que setea `Create Period`.
+    - `id` (uuid) — id de la sección. En la colección es `{{SECTION_ID}}`, que setea `Create Section`.
+
+    ## Request body
+    ```json
+    {
+      "paid": true
+    }
+    ```
+
+    `paid` es obligatorio y solo acepta `true`: no se pueden desmarcar todas las filas a la vez, porque se perderían sus fechas de pago. Para desmarcar una se usa `Update Transaction`.
+
+    ## Response 204
+    Sin body.
+
+    - Las filas que estaban sin pagar quedan todas con el mismo `paidAt`, y las que ya estaban pagadas conservan el suyo.
+    - Una sección sin filas, o con todas pagadas, responde igual y no cambia nada.
+    - No cambia las filas de otros meses, aunque sean de la misma serie.
+    - Una sección de pago automático (`autoPaid`) se acepta y sus filas quedan pagadas, igual que en `Update Transaction`.
+
+    ## Errors
+    - `401 UNAUTHORIZED` — falta el header `Authorization`, el esquema no es `Bearer`, el token está mal formado, expiró o se firmó con otro secreto, el usuario del token fue desactivado o borrado, o el token se emitió antes del último cambio de contraseña del usuario. Todos los casos responden igual.
+    - `403 FORBIDDEN` — el usuario del token no tiene el permiso requerido.
+    - `400 BAD_REQUEST` — `year` o `month` no son enteros escritos en decimal (`abc`, `9.5`, `0x9` o `9e0`).
+    - `400 INVALID_PERIOD` — `year` o `month` están fuera de rango (`year` de 2000 a 2100, `month` de 1 a 12).
+    - `404 PERIOD_NOT_FOUND` — no existe el mes, o es de otro usuario.
+    - `400 BAD_REQUEST` — `id` no es un uuid válido.
+    - `404 SECTION_NOT_FOUND` — no existe la sección en ese mes.
+    - `400 BAD_REQUEST` — el body no es JSON válido; lo rechaza el body parser de Express antes de validar el DTO.
+    - `415 UNSUPPORTED_MEDIA_TYPE` — el request trae body y su `Content-Type` no es `application/json` (con o sin `charset`).
+    - `422 VALIDATION_FAILED` — `paid` falta, es `false` o no es un booleano, o el body trae otros campos. Responde `details: [{ field, messages }]` con un solo mensaje en inglés por campo.
+    - `422 VALIDATION_FAILED` en `paid` — la sección es de ingreso, aunque no tenga filas.
+    - `429 TOO_MANY_REQUESTS` — más de 300 requests por minuto desde la misma IP, sumando todas las rutas. Trae el header `Retry-After` con los segundos que faltan.

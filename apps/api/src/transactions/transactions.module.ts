@@ -8,6 +8,7 @@ import { SectionsModule } from "../sections/sections.module";
 import { UsersModule } from "../users/users.module";
 import { Transaction } from "./entities/transaction.entity";
 import { TransactionItem } from "./entities/transaction-item.entity";
+import { SectionTransactionsController } from "./section-transactions.controller";
 import { SeriesModule } from "./series/series.module";
 import { SplitsModule } from "./splits/splits.module";
 import { TransactionDebtorsService } from "./transaction-debtors.service";
@@ -27,7 +28,11 @@ import { TransactionsService } from "./transactions.service";
 		SeriesModule,
 		SplitsModule
 	],
-	controllers: [TransactionsController, TransactionItemsController],
+	controllers: [
+		TransactionsController,
+		TransactionItemsController,
+		SectionTransactionsController
+	],
 	providers: [
 		TransactionsService,
 		TransactionItemsService,

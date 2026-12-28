@@ -1,5 +1,6 @@
 import { Test } from "@nestjs/testing";
 import { getRepositoryToken } from "@nestjs/typeorm";
+import { In } from "typeorm";
 
 import { ContactNotFoundError } from "../../src/contacts/contacts.errors";
 import { ContactsService } from "../../src/contacts/contacts.service";
@@ -182,7 +183,9 @@ function createManagerMock() {
 			entity.id ??= TRANSACTION_ID;
 			return Promise.resolve(entity);
 		}),
-		remove: jest.fn(() => Promise.resolve())
+		remove: jest.fn(() => Promise.resolve()),
+		find: jest.fn(() => Promise.resolve<unknown[]>([])),
+		update: jest.fn(() => Promise.resolve())
 	};
 	manager.transaction.mockImplementation(
 		(work: (transactionManager: typeof manager) => Promise<unknown>) =>
@@ -950,6 +953,69 @@ describe("TransactionsService", () => {
 			expect(manager.remove).not.toHaveBeenCalled();
 		});
 	});
+
+	describe("payAllInSection", () => {
+		it("pays every unpaid row of the section at the same moment", async () => {
+			useClockAt(NOW);
+			manager.find.mockResolvedValue([
+				buildLockedTransaction(),
+				buildLockedTransaction({ id: FOLLOWING_ID })
+			]);
+
+			await service.payAllInSection(PERIOD_ID, SECTION_ID);
+
+			expect(manager.transaction).toHaveBeenCalledTimes(1);
+			expect(manager.update).toHaveBeenCalledTimes(1);
+			expect(manager.update).toHaveBeenCalledWith(
+				Transaction,
+				{ id: In([TRANSACTION_ID, FOLLOWING_ID]) },
+				{ paid: true, paidAt: NOW }
+			);
+		});
+
+		it("locks the section of the month before its unpaid rows in id order", async () => {
+			await service.payAllInSection(PERIOD_ID, SECTION_ID);
+
+			expect(manager.findOne).toHaveBeenCalledWith("Section", {
+				where: { id: SECTION_ID, periodId: PERIOD_ID },
+				lock: { mode: "pessimistic_read" }
+			});
+			expect(manager.find).toHaveBeenCalledWith(Transaction, {
+				where: { sectionId: SECTION_ID, paid: false },
+				order: { id: "ASC" },
+				lock: { mode: "pessimistic_write" }
+			});
+			expect(manager.findOne.mock.invocationCallOrder[0]).toBeLessThan(
+				manager.find.mock.invocationCallOrder[0]
+			);
+		});
+
+		it("writes nothing when the section has no unpaid rows", async () => {
+			await service.payAllInSection(PERIOD_ID, SECTION_ID);
+
+			expect(manager.update).not.toHaveBeenCalled();
+		});
+
+		it("throws InvalidPaidError for an income section without reading its rows", async () => {
+			manager.findOne.mockResolvedValue(INCOME_SECTION);
+
+			await expect(
+				service.payAllInSection(PERIOD_ID, SECTION_ID)
+			).rejects.toBeInstanceOf(InvalidPaidError);
+			expect(manager.find).not.toHaveBeenCalled();
+			expect(manager.update).not.toHaveBeenCalled();
+		});
+
+		it("propagates the error of a section that is not in the month", async () => {
+			const notFound = givenSectionMissing();
+
+			await expect(
+				service.payAllInSection(PERIOD_ID, SECTION_ID)
+			).rejects.toBe(notFound);
+			expect(manager.update).not.toHaveBeenCalled();
+		});
+	});
+
 	describe("carryIntoPeriod", () => {
 		it("lets the series service carry the series into the month with the given manager", async () => {
 			await service.carryIntoPeriod(OCTOBER, manager as never);
