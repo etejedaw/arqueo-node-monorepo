@@ -5,6 +5,7 @@ import type { InteractionResults } from "oidc-provider";
 import { errors, Provider } from "oidc-provider";
 
 import publicUrlConfig from "../common/config/public-url.config";
+import { clientHostOf } from "./helpers/client-host.helper";
 import type { ConnectionRequest } from "./interfaces/connection-request.interface";
 import type { OauthAccess } from "./interfaces/oauth-access.interface";
 import {
@@ -59,7 +60,7 @@ export class OauthService {
 
 		return {
 			clientName: client.clientName ?? clientId,
-			clientHost: URL.canParse(clientId) ? new URL(clientId).host : null,
+			clientHost: clientHostOf(clientId),
 			redirectHost: new URL(String(interaction.params.redirect_uri)).host,
 			scopes: requestedScopes(interaction)
 		};

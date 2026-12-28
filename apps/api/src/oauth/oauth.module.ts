@@ -13,6 +13,8 @@ import { OauthController } from "./oauth.controller";
 import { OauthErrorsFilter } from "./oauth.errors";
 import { OauthService } from "./oauth.service";
 import { OauthAccountsService } from "./oauth-accounts.service";
+import { OauthConnectionsController } from "./oauth-connections.controller";
+import { OauthConnectionsService } from "./oauth-connections.service";
 import { OauthInteractionsController } from "./oauth-interactions.controller";
 import { createOauthProvider } from "./oauth-provider.factory";
 import { OauthRecordsCleanupService } from "./oauth-records-cleanup.service";
@@ -23,7 +25,11 @@ import { OauthRecordsCleanupService } from "./oauth-records-cleanup.service";
 		ConfigModule.forFeature(publicUrlConfig),
 		UsersModule
 	],
-	controllers: [OauthController, OauthInteractionsController],
+	controllers: [
+		OauthController,
+		OauthInteractionsController,
+		OauthConnectionsController
+	],
 	providers: [
 		OauthAccountsService,
 		OauthService,
@@ -47,7 +53,8 @@ import { OauthRecordsCleanupService } from "./oauth-records-cleanup.service";
 					accountsService
 				)
 		},
-		{ provide: APP_FILTER, useClass: OauthErrorsFilter }
+		{ provide: APP_FILTER, useClass: OauthErrorsFilter },
+		OauthConnectionsService
 	],
 	exports: [OauthService]
 })

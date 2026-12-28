@@ -11,6 +11,15 @@ export class OauthInteractionNotFoundError extends DomainError {
 	}
 }
 
+export class OauthConnectionNotFoundError extends DomainError {
+	readonly code = "OAUTH_CONNECTION_NOT_FOUND";
+
+	constructor(readonly connectionId: string) {
+		super("The connection does not exist");
+	}
+}
+
 export const OauthErrorsFilter = createErrorsFilter([
-	[OauthInteractionNotFoundError, HttpStatus.NOT_FOUND]
+	[OauthInteractionNotFoundError, HttpStatus.NOT_FOUND],
+	[OauthConnectionNotFoundError, HttpStatus.NOT_FOUND]
 ]);
