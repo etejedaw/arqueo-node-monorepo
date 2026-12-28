@@ -12,6 +12,8 @@ import { UiMonthYearGrid } from "./ui-month-year-grid";
 		[month]="month()"
 		[min]="min()"
 		[max]="max()"
+		[unavailableMonths]="unavailable()"
+		unavailableLabel="ya existe"
 		(yearChosen)="chooseYear($event)"
 		(monthChosen)="months.push($event)"
 	/>`
@@ -20,6 +22,7 @@ class Host {
 	readonly month = signal(new Date(2026, 11, 8));
 	readonly min = signal<Date | null>(null);
 	readonly max = signal<Date | null>(null);
+	readonly unavailable = signal<readonly Date[]>([]);
 	readonly grid = viewChild.required(UiMonthYearGrid);
 	readonly years: Date[] = [];
 	readonly months: Date[] = [];
@@ -41,7 +44,12 @@ describe("UiMonthYearGrid", () => {
 	});
 
 	async function renderGrid(
-		setup: Partial<{ month: Date; min: Date; max: Date }> = {}
+		setup: Partial<{
+			month: Date;
+			min: Date;
+			max: Date;
+			unavailable: Date[];
+		}> = {}
 	) {
 		const { fixture } = await render(Host);
 		const host = fixture.componentInstance;
@@ -50,6 +58,7 @@ describe("UiMonthYearGrid", () => {
 		}
 		host.min.set(setup.min ?? null);
 		host.max.set(setup.max ?? null);
+		host.unavailable.set(setup.unavailable ?? []);
 		fixture.detectChanges();
 		await fixture.whenStable();
 		return { host, fixture, user: userEvent.setup() };
@@ -113,6 +122,26 @@ describe("UiMonthYearGrid", () => {
 		expect(
 			months().getByRole("button", { name: "Abril de 2026" })
 		).toBeEnabled();
+	});
+
+	it("disables the unavailable months, says why and keeps the rest reachable", async () => {
+		const { host } = await renderGrid({
+			unavailable: [new Date(2026, 11, 1), new Date(2025, 0, 1)]
+		});
+
+		expect(
+			months().getByRole("button", {
+				name: "Diciembre de 2026, ya existe"
+			})
+		).toBeDisabled();
+		const january = months().getByRole("button", {
+			name: "Enero de 2026"
+		});
+		expect(january).toBeEnabled();
+		expect(january).toHaveAttribute("tabindex", "0");
+
+		host.grid().focusShownMonth();
+		expect(january).toHaveFocus();
 	});
 
 	it("moves the focus by rows with the arrow keys", async () => {

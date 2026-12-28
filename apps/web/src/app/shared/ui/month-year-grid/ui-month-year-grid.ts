@@ -58,6 +58,8 @@ export class UiMonthYearGrid {
 	readonly month = input.required<Date>();
 	readonly min = input<Date | null | undefined>(null);
 	readonly max = input<Date | null | undefined>(null);
+	readonly unavailableMonths = input<readonly Date[]>([]);
+	readonly unavailableLabel = input("no disponible");
 	readonly yearChosen = output<Date>();
 	readonly monthChosen = output<Date>();
 
@@ -115,13 +117,22 @@ export class UiMonthYearGrid {
 		const year = this.shownYear();
 		const min = this.minDay();
 		const max = this.maxDay();
-		return MONTH_SHORT_NAMES.map((short, index) => ({
-			short,
-			label: formatMonthLabel(new Date(year, index, 1)),
-			disabled:
-				(!!min && new Date(year, index + 1, 0) < min) ||
-				(!!max && new Date(year, index, 1) > max)
-		}));
+		return MONTH_SHORT_NAMES.map((short, index) => {
+			const label = formatMonthLabel(new Date(year, index, 1));
+			const unavailable = this.unavailableMonths().some(
+				date => date.getFullYear() === year && date.getMonth() === index
+			);
+			return {
+				short,
+				label: unavailable
+					? `${label}, ${this.unavailableLabel()}`
+					: label,
+				disabled:
+					unavailable ||
+					(!!min && new Date(year, index + 1, 0) < min) ||
+					(!!max && new Date(year, index, 1) > max)
+			};
+		});
 	});
 
 	protected readonly yearTabStop = computed(
@@ -129,9 +140,13 @@ export class UiMonthYearGrid {
 	);
 	protected readonly monthTabStop = computed(() => {
 		const closest = this.closestAllowedDay();
-		return closest.getFullYear() === this.shownYear()
-			? closest.getMonth()
-			: -1;
+		if (closest.getFullYear() !== this.shownYear()) {
+			return -1;
+		}
+		const months = this.months();
+		return months[closest.getMonth()].disabled
+			? months.findIndex(({ disabled }) => !disabled)
+			: closest.getMonth();
 	});
 
 	constructor() {
