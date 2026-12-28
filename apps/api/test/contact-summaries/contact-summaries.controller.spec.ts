@@ -4,9 +4,11 @@ import { JwtAuthGuard } from "../../src/auth/guards/jwt-auth.guard";
 import type { AuthUser } from "../../src/auth/interfaces/auth-user.interface";
 import { ContactSummariesController } from "../../src/contact-summaries/contact-summaries.controller";
 import { ContactSummariesService } from "../../src/contact-summaries/contact-summaries.service";
+import { MailSendError } from "../../src/mail/mail.errors";
+import { MailService } from "../../src/mail/mail.service";
+import { SUMMARY } from "../helpers/contact-summary.helper";
 
 const CONTACT_ID = "aa11bb22-cc33-4d44-8e55-ff6677889900";
-const SUMMARY = { total: 810_000 };
 const USER: AuthUser = {
 	id: "3f1c2a9e-6b1d-4c3e-9a7f-2d5e8b0c4a11",
 	name: "Ada",
@@ -19,8 +21,12 @@ describe("ContactSummariesController", () => {
 	let controller: ContactSummariesController;
 	const contactSummariesService = {
 		findAll: jest.fn().mockResolvedValue([SUMMARY]),
-		findOne: jest.fn().mockResolvedValue(SUMMARY)
+		findOne: jest.fn().mockResolvedValue(SUMMARY),
+		findOneToSend: jest
+			.fn()
+			.mockResolvedValue({ to: "prici@example.com", summary: SUMMARY })
 	};
+	const mailService = { send: jest.fn() };
 
 	beforeEach(async () => {
 		jest.clearAllMocks();
@@ -30,7 +36,8 @@ describe("ContactSummariesController", () => {
 				{
 					provide: ContactSummariesService,
 					useValue: contactSummariesService
-				}
+				},
+				{ provide: MailService, useValue: mailService }
 			]
 		})
 			.overrideGuard(JwtAuthGuard)
@@ -61,5 +68,35 @@ describe("ContactSummariesController", () => {
 			12,
 			CONTACT_ID
 		);
+	});
+
+	it("only sends an email from its own endpoint", async () => {
+		await controller.findOne(USER, 2026, 12, CONTACT_ID);
+		await controller.findAll(USER, 2026, 12);
+		expect(mailService.send).not.toHaveBeenCalled();
+
+		await controller.sendByEmail(USER, 2026, 12, CONTACT_ID);
+		expect(contactSummariesService.findOneToSend).toHaveBeenCalledWith(
+			USER.id,
+			2026,
+			12,
+			CONTACT_ID
+		);
+		expect(mailService.send).toHaveBeenCalledTimes(1);
+		expect(mailService.send).toHaveBeenCalledWith(
+			"prici@example.com",
+			expect.objectContaining({
+				subject: "Resumen de diciembre 2026 con Ada",
+				replyTo: { name: USER.name, address: USER.email }
+			})
+		);
+	});
+
+	it("lets a failed delivery through", async () => {
+		mailService.send.mockRejectedValueOnce(new MailSendError());
+
+		await expect(
+			controller.sendByEmail(USER, 2026, 12, CONTACT_ID)
+		).rejects.toBeInstanceOf(MailSendError);
 	});
 });

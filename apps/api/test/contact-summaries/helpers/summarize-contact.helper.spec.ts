@@ -6,7 +6,7 @@ import {
 import type { SummaryRow } from "../../../src/contact-summaries/interfaces/summary-row.interface";
 import type { SummarySection } from "../../../src/contact-summaries/interfaces/summary-section.interface";
 
-const PRICI = { id: "prici", name: "Prici", deletedAt: null };
+const PRICI = { id: "prici", name: "Prici", email: null, deletedAt: null };
 
 function section(overrides: Partial<SummarySection> = {}): SummarySection {
 	return {
@@ -144,7 +144,7 @@ describe("summarizeContact", () => {
 		});
 		expect(
 			summarizeContact(
-				{ id: "ana", name: "Ana", deletedAt: null },
+				{ id: "ana", name: "Ana", email: null, deletedAt: null },
 				{ sections: [income], rows: [owedByPrici], adjustments: [] }
 			).total
 		).toBe(-600);

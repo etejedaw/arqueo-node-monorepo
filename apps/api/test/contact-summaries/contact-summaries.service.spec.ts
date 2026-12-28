@@ -2,6 +2,7 @@ import { Test } from "@nestjs/testing";
 import { DataSource } from "typeorm";
 
 import { AdjustmentsService } from "../../src/adjustments/adjustments.service";
+import { ContactWithoutEmailError } from "../../src/contact-summaries/contact-summaries.errors";
 import { ContactSummariesService } from "../../src/contact-summaries/contact-summaries.service";
 import { ContactNotFoundError } from "../../src/contacts/contacts.errors";
 import { ContactsService } from "../../src/contacts/contacts.service";
@@ -144,6 +145,33 @@ describe("ContactSummariesService", () => {
 			await expect(
 				service.findOne(USER_ID, 2026, 12, PRICI.id)
 			).rejects.toBeInstanceOf(ContactNotFoundError);
+		});
+	});
+
+	describe("findOneToSend", () => {
+		it("answers the summary with the address of its contact", async () => {
+			contactsService.findOne.mockResolvedValue({
+				...PRICI,
+				email: "prici@example.com"
+			});
+
+			await expect(
+				service.findOneToSend(USER_ID, 2026, 12, PRICI.id)
+			).resolves.toMatchObject({
+				to: "prici@example.com",
+				summary: { total: 600 }
+			});
+		});
+
+		it("rejects a contact without an email", async () => {
+			contactsService.findOne.mockResolvedValue({
+				...PRICI,
+				email: null
+			});
+
+			await expect(
+				service.findOneToSend(USER_ID, 2026, 12, PRICI.id)
+			).rejects.toBeInstanceOf(ContactWithoutEmailError);
 		});
 	});
 

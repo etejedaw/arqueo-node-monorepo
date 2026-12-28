@@ -1,24 +1,31 @@
 import {
 	Controller,
 	Get,
+	HttpCode,
+	HttpStatus,
 	Param,
 	ParseIntPipe,
-	ParseUUIDPipe
+	ParseUUIDPipe,
+	Post
 } from "@nestjs/common";
 
 import { Auth } from "../auth/decorators/auth.decorator";
 import { CurrentUser } from "../auth/decorators/current-user.decorator";
 import type { AuthUser } from "../auth/interfaces/auth-user.interface";
 import { Serialize } from "../common/decorators/serialize.decorator";
+import { MailService } from "../mail/mail.service";
 import { ContactSummariesService } from "./contact-summaries.service";
+import { composeSummaryEmail } from "./helpers/compose-summary-email.helper";
 import type { ContactSummary } from "./interfaces/contact-summary.interface";
 import { ContactSummaryResponse } from "./responses/contact-summary.response";
 import { ContactTotalResponse } from "./responses/contact-total.response";
+import { renderSummaryEmail } from "./utils/render-summary-email";
 
 @Controller("periods/:year/:month")
 export class ContactSummariesController {
 	constructor(
-		private readonly contactSummariesService: ContactSummariesService
+		private readonly contactSummariesService: ContactSummariesService,
+		private readonly mailService: MailService
 	) {}
 
 	@Auth("periods:read")
@@ -47,5 +54,29 @@ export class ContactSummariesController {
 			month,
 			contactId
 		);
+	}
+
+	@Auth("periods:read")
+	@HttpCode(HttpStatus.NO_CONTENT)
+	@Post("contacts/:contactId/summary/email")
+	async sendByEmail(
+		@CurrentUser() user: AuthUser,
+		@Param("year", ParseIntPipe) year: number,
+		@Param("month", ParseIntPipe) month: number,
+		@Param("contactId", ParseUUIDPipe) contactId: string
+	): Promise<void> {
+		const { to, summary } =
+			await this.contactSummariesService.findOneToSend(
+				user.id,
+				year,
+				month,
+				contactId
+			);
+		const email = composeSummaryEmail(summary, { year, month }, user.name);
+
+		await this.mailService.send(to, {
+			...renderSummaryEmail(email),
+			replyTo: { name: user.name, address: user.email }
+		});
 	}
 }

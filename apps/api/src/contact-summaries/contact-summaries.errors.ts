@@ -11,6 +11,15 @@ export class ContactSummaryOutOfRangeError extends DomainError {
 	}
 }
 
+export class ContactWithoutEmailError extends DomainError {
+	readonly code = "CONTACT_WITHOUT_EMAIL";
+
+	constructor() {
+		super("The contact has no email");
+	}
+}
+
 export const ContactSummariesErrorsFilter = createErrorsFilter([
-	[ContactSummaryOutOfRangeError, HttpStatus.UNPROCESSABLE_ENTITY]
+	[ContactSummaryOutOfRangeError, HttpStatus.UNPROCESSABLE_ENTITY],
+	[ContactWithoutEmailError, HttpStatus.CONFLICT]
 ]);

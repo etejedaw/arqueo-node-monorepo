@@ -1,4 +1,8 @@
-import { useTestApp } from "../helpers/app.helper";
+import { MailError } from "@nestjs/mail";
+import { DataSource } from "typeorm";
+
+import { User } from "../../src/users/entities/user.entity";
+import { testApp, testMailbox, useTestApp } from "../helpers/app.helper";
 import {
 	monthPath,
 	send,
@@ -83,7 +87,12 @@ describe("GET /api/v1/periods/:year/:month/contacts/:contactId/summary", () => {
 
 		expect(response.status).toBe(200);
 		expect(response.body).toEqual({
-			contact: { id: contact.id, name: "Prici", deletedAt: null },
+			contact: {
+				id: contact.id,
+				name: "Prici",
+				email: null,
+				deletedAt: null
+			},
 			shared: {
 				lines: [
 					{
@@ -264,6 +273,7 @@ describe("GET /api/v1/periods/:year/:month/contacts/:contactId/summary", () => {
 			contact: {
 				id: inactive.id,
 				name: "Prici",
+				email: null,
 				deletedAt: expect.any(String) as string
 			},
 			shared: { lines: [], subtotal: 0 },
@@ -336,19 +346,30 @@ describe("GET /api/v1/periods/:year/:month/contact-summaries", () => {
 		expect(response.status).toBe(200);
 		expect(response.body).toEqual([
 			{
-				contact: { id: ana.id, name: "Ana", deletedAt: null },
+				contact: {
+					id: ana.id,
+					name: "Ana",
+					email: null,
+					deletedAt: null
+				},
 				total: 0
 			},
 			{
 				contact: {
 					id: beto.id,
 					name: "beto",
+					email: null,
 					deletedAt: expect.any(String) as string
 				},
 				total: 300
 			},
 			{
-				contact: { id: contact.id, name: "Prici", deletedAt: null },
+				contact: {
+					id: contact.id,
+					name: "Prici",
+					email: null,
+					deletedAt: null
+				},
 				total: 500
 			}
 		]);
@@ -370,5 +391,109 @@ describe("GET /api/v1/periods/:year/:month/contact-summaries", () => {
 			404,
 			"PERIOD_NOT_FOUND"
 		);
+	});
+});
+
+describe("POST /api/v1/periods/:year/:month/contacts/:contactId/summary/email", () => {
+	const EMAIL = "prici@example.com";
+
+	function emailPath(contactId: string, month = MONTH): string {
+		return `${summaryPath(contactId, month)}/email`;
+	}
+
+	it("emails the summary of the month only to the contact", async () => {
+		const { userId, authorization, months } = await setupMonths(MONTH);
+		const owner = await testApp()
+			.get(DataSource)
+			.getRepository(User)
+			.findOneByOrFail({ id: userId });
+		const contact = await createContact(userId, { email: EMAIL });
+		const section = await createSection(months[0].id, {
+			shareValue: 50,
+			defaultContactId: contact.id
+		});
+		await createTransaction(section.id, {
+			description: "Arriendo & <b>agua</b>",
+			amount: 950_000
+		});
+
+		const response = await send(
+			"post",
+			emailPath(contact.id),
+			authorization
+		);
+
+		expect(response.status).toBe(204);
+		expect(response.body).toEqual({});
+		expect(testMailbox().mails).toHaveLength(1);
+		const mail = testMailbox().assertSent({ to: EMAIL });
+		expect(mail.cc).toEqual([]);
+		expect(mail.bcc).toEqual([]);
+		expect(mail.message.replyTo).toEqual([
+			{ name: owner.name, address: owner.email }
+		]);
+		expect(mail.subject).toMatch(/^Resumen de diciembre 2026 con /);
+		expect(mail.html).toContain("Arriendo &amp; &lt;b&gt;agua&lt;/b&gt;");
+		expect(mail.text).toContain("Arriendo & <b>agua</b>");
+		expect(mail.text).toContain("$475.000");
+	});
+
+	it("also emails a deactivated contact", async () => {
+		const { userId, authorization } = await setup();
+		const contact = await createInactiveContact(userId, { email: EMAIL });
+
+		const response = await send(
+			"post",
+			emailPath(contact.id),
+			authorization
+		);
+
+		expect(response.status).toBe(204);
+		testMailbox().assertSent({ to: EMAIL });
+	});
+
+	it("rejects a contact without an email", async () => {
+		const { authorization, contact } = await setup();
+
+		expectError(
+			await send("post", emailPath(contact.id), authorization),
+			409,
+			"CONTACT_WITHOUT_EMAIL"
+		);
+		testMailbox().assertNotSent();
+	});
+
+	it("answers 502 when the mail server rejects the email", async () => {
+		const { userId, authorization } = await setup();
+		const contact = await createContact(userId, { email: EMAIL });
+		testMailbox().failNext(new MailError("rejected", { permanent: true }));
+
+		expectError(
+			await send("post", emailPath(contact.id), authorization),
+			502,
+			"MAIL_SEND_ERROR"
+		);
+	});
+
+	it("sends nothing without a session, a month or a contact of the user", async () => {
+		const { authorization, userId } = await setup();
+		const contact = await createContact(userId, { email: EMAIL });
+		const other = await setupMonths(MONTH);
+		const foreign = await createContact(other.userId, { email: EMAIL });
+
+		expectError(await send("post", emailPath(contact.id)), 401);
+		expectError(
+			await send("post", emailPath(contact.id, 1), authorization),
+			404,
+			"PERIOD_NOT_FOUND"
+		);
+		for (const id of [foreign.id, UNKNOWN_ID])
+			expectError(
+				await send("post", emailPath(id), authorization),
+				404,
+				"CONTACT_NOT_FOUND"
+			);
+		expectError(await send("post", emailPath("abc"), authorization), 400);
+		testMailbox().assertNotSent();
 	});
 });

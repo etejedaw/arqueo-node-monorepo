@@ -34,7 +34,7 @@ docs: |-
     ## Response 200
     ```json
     {
-      "contact": { "id": "<uuid>", "name": "Prici", "deletedAt": null },
+      "contact": { "id": "<uuid>", "name": "Prici", "email": "prici@example.com", "deletedAt": null },
       "shared": {
         "lines": [
           {
@@ -101,6 +101,7 @@ docs: |-
     }
     ```
 
+    - `contact.email` — el email del contacto, o `null` si no tiene. Sin él no se le puede enviar el resumen.
     - `shared` — las filas cuyo resto va a este contacto. Una fila sin resto no sale, e `items` va siempre vacío.
       - En una sección de egreso, el contacto es el `splitContactId` de la fila o, si no tiene, el `defaultContactId` de su sección. `amount` es el resto: el monto menos la parte propia.
       - En una sección de ingreso cuenta solo el `splitContactId` de la fila. `amount` es la parte propia menos el monto, negativo en una entrada positiva: quien anota recibió todo el dinero y le debe su parte. Si quien debe la fila es la misma persona, no sale aquí: `owed` ya le cobra solo la parte propia.

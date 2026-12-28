@@ -1,0 +1,51 @@
+info:
+    name: Send Contact Summary
+    type: http
+    seq: 3
+
+http:
+    method: POST
+    url: "{{BASE_URL}}/periods/{{YEAR}}/{{MONTH}}/contacts/{{CONTACT_ID}}/summary/email"
+    auth: inherit
+
+settings:
+    encodeUrl: true
+    timeout: 0
+    followRedirects: true
+    maxRedirects: 5
+    forwardAuthorizationHeader: true
+
+docs: |-
+    # Send Contact Summary
+
+    Envía por correo al contacto su resumen del mes, calculado en el momento, también si está desactivado. No recibe body: la dirección es la del contacto. Cada llamada envía un correo.
+
+    **Auth:** Bearer token
+
+    El token lo hereda de la carpeta, que usa la variable `{{TOKEN}}` que guarda `Login` en su script `after-response`: hay que loguearse antes.
+
+    Lleva `@Auth("periods:read")`: `JwtAuthGuard` exige sesión y después `PermissionsGuard` exige el permiso `periods:read`. El rol `user` y el rol `admin` lo tienen, a través de `periods:manage`.
+
+    ## Path params
+    - `year` (int) — año del mes, de 2000 a 2100. En la colección es `{{YEAR}}`, que setea `Create Period`.
+    - `month` (int) — mes, de 1 a 12. En la colección es `{{MONTH}}`, que setea `Create Period`.
+    - `contactId` (uuid) — id del contacto. En la colección es `{{CONTACT_ID}}`, que setea `Create Contact`.
+
+    ## Response 204
+    Sin contenido. El servidor de correo aceptó el mensaje, que no garantiza que haya llegado.
+
+    El correo va en HTML y en texto, con el mismo contenido que la imagen que comparte el frontend. El asunto es `Resumen de <mes> <año> con <nombre del usuario>`, y las respuestas del contacto llegan al email del usuario (`Reply-To`).
+
+    ## Errors
+    - `401 UNAUTHORIZED` — falta el header `Authorization`, el esquema no es `Bearer`, el token está mal formado, expiró o se firmó con otro secreto, el usuario del token fue desactivado o borrado, o el token se emitió antes del último cambio de contraseña del usuario. Todos los casos responden igual.
+    - `403 FORBIDDEN` — el usuario del token no tiene el permiso requerido.
+    - `400 BAD_REQUEST` — `year` o `month` no son enteros escritos en decimal (`abc`, `9.5`, `0x9` o `9e0`).
+    - `400 INVALID_PERIOD` — `year` o `month` están fuera de rango (`year` de 2000 a 2100, `month` de 1 a 12).
+    - `404 PERIOD_NOT_FOUND` — no existe el mes, o es de otro usuario.
+    - `400 BAD_REQUEST` — `contactId` no es un uuid válido.
+    - `404 CONTACT_NOT_FOUND` — no existe el contacto, o es de otro usuario.
+    - `422 SUMMARY_OUT_OF_RANGE` — una línea, un subtotal o el total pasa de ±`Number.MAX_SAFE_INTEGER`.
+    - `409 CONTACT_WITHOUT_EMAIL` — el contacto no tiene email.
+    - `502 MAIL_SEND_ERROR` — el servidor de correo no respondió o rechazó el envío. La causa queda en el log de la API.
+    - `503 MAIL_DISABLED` — la instancia no tiene configurado el envío de correos (`SMTP_HOST`).
+    - `429 TOO_MANY_REQUESTS` — más de 300 requests por minuto desde la misma IP, sumando todas las rutas. Trae el header `Retry-After` con los segundos que faltan.

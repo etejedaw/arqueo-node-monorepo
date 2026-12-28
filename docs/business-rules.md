@@ -94,6 +94,8 @@ Las decisiones del negocio que no se pueden inferir leyendo el código, con su r
 
 - **El resumen de un contacto dice cuánto le toca pagar este mes.** Por eso suma tres grupos: lo que se comparte con esa persona, la parte propia de las filas que debe y los ajustes. Incluye las secciones que no cuentan en el total del mes, porque la deuda existe igual.
 - **De una entrada repartida, quien anota recibió todo el dinero y le debe su parte a la otra persona.** Por eso ese resto se descuenta de lo que esa persona debe, al revés que el de un gasto. Por lo mismo, a quien debe esa entrada se le cobra completa. Si es la misma persona, no se descuenta y se le cobra solo la parte propia; si el resto no es de nadie en particular, también, porque a cada uno se le paga por separado.
+- **La otra persona tiene que poder revisar sus cuentas sin entrar a Arqueo.** Por eso el resumen se le puede enviar a su email, si el contacto tiene uno. Lo envía a mano el dueño y confirma antes la dirección, porque un correo no se puede deshacer; una app conectada no puede enviarlo. Si el contacto responde, le llega al dueño, así que ve su email.
+- **El correo y la imagen que se comparte dicen lo mismo**, para que el contacto no vea dos versiones de su cuenta. Están escritos dos veces, en `composeSummaryEmail` de la API y en `summaryPicture` del frontend: si cambia uno, cambia el otro.
 - **No toda cuenta con alguien es un gasto o un ingreso**, como un saldo a favor que quedó del mes anterior. Por eso un ajuste es una línea con signo que solo existe en el resumen del contacto: no suma a los totales del mes ni se copia al siguiente. Los ajustes de un contacto desactivado se pueden corregir y borrar, pero no agregar.
 
 ## El resumen del mes

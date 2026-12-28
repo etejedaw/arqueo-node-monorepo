@@ -6,9 +6,11 @@ import { ContactsService } from "../contacts/contacts.service";
 import { PeriodsService } from "../periods/periods.service";
 import { SectionsService } from "../sections/sections.service";
 import { TransactionsService } from "../transactions/transactions.service";
+import { ContactWithoutEmailError } from "./contact-summaries.errors";
 import { hasLines, summarizeContact } from "./helpers/summarize-contact.helper";
 import type { ContactMonth } from "./interfaces/contact-month.interface";
 import type { ContactSummary } from "./interfaces/contact-summary.interface";
+import type { SendableSummary } from "./interfaces/sendable-summary.interface";
 
 @Injectable()
 export class ContactSummariesService {
@@ -72,6 +74,19 @@ export class ContactSummariesService {
 				return summarizeContact(contact, contactMonth);
 			}
 		);
+	}
+
+	async findOneToSend(
+		userId: string,
+		year: number,
+		month: number,
+		contactId: string
+	): Promise<SendableSummary> {
+		const summary = await this.findOne(userId, year, month, contactId);
+		const { email } = summary.contact;
+		if (!email) throw new ContactWithoutEmailError();
+
+		return { to: email, summary };
 	}
 
 	private async findMonth(
