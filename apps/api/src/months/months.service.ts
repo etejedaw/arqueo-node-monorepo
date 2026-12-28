@@ -49,6 +49,22 @@ export class MonthsService {
 		});
 	}
 
+	async remove(userId: string, year: number, month: number): Promise<void> {
+		await this.dataSource.transaction(async manager => {
+			const period = await this.periodsService.findOne(
+				userId,
+				year,
+				month,
+				manager
+			);
+			await this.transactionsService.reopenSeriesCompletedIn(
+				period,
+				manager
+			);
+			await this.periodsService.remove(userId, year, month, manager);
+		});
+	}
+
 	async summarize(
 		userId: string,
 		year: number,

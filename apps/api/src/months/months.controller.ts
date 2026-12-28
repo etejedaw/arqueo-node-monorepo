@@ -1,7 +1,10 @@
 import {
 	Body,
 	Controller,
+	Delete,
 	Get,
+	HttpCode,
+	HttpStatus,
 	Param,
 	ParseIntPipe,
 	Post
@@ -45,5 +48,16 @@ export class MonthsController {
 		@Param("month", ParseIntPipe) month: number
 	): Promise<MonthSummary> {
 		return await this.monthsService.summarize(user.id, year, month);
+	}
+
+	@Auth("periods:delete")
+	@HttpCode(HttpStatus.NO_CONTENT)
+	@Delete(":year/:month")
+	async remove(
+		@CurrentUser() user: AuthUser,
+		@Param("year", ParseIntPipe) year: number,
+		@Param("month", ParseIntPipe) month: number
+	): Promise<void> {
+		await this.monthsService.remove(user.id, year, month);
 	}
 }

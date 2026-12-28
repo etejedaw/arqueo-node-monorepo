@@ -67,6 +67,7 @@ describe("MonthsService", () => {
 		findNearest: jest.Mock;
 		create: jest.Mock;
 		findOne: jest.Mock;
+		remove: jest.Mock;
 	};
 	let sectionsService: {
 		copyToPeriod: jest.Mock;
@@ -75,6 +76,7 @@ describe("MonthsService", () => {
 	let transactionsService: {
 		findAllByPeriod: jest.Mock;
 		carryIntoPeriod: jest.Mock;
+		reopenSeriesCompletedIn: jest.Mock;
 	};
 
 	beforeEach(async () => {
@@ -92,6 +94,10 @@ describe("MonthsService", () => {
 			findOne: jest.fn().mockImplementation(() => {
 				calls.push("findOne");
 				return Promise.resolve(SOURCE);
+			}),
+			remove: jest.fn().mockImplementation(() => {
+				calls.push("remove");
+				return Promise.resolve();
 			})
 		};
 		sectionsService = {
@@ -111,6 +117,10 @@ describe("MonthsService", () => {
 			}),
 			carryIntoPeriod: jest.fn().mockImplementation(() => {
 				calls.push("carryIntoPeriod");
+				return Promise.resolve();
+			}),
+			reopenSeriesCompletedIn: jest.fn().mockImplementation(() => {
+				calls.push("reopenSeriesCompletedIn");
 				return Promise.resolve();
 			})
 		};
@@ -328,6 +338,36 @@ describe("MonthsService", () => {
 			await expect(
 				service.summarize(USER_ID, 2026, 5)
 			).rejects.toBeInstanceOf(SummaryOutOfRangeError);
+		});
+	});
+
+	describe("remove", () => {
+		it("reopens the completed series before deleting the period, in one transaction", async () => {
+			await service.remove(USER_ID, 2026, 5);
+
+			expect(calls).toEqual([
+				"transaction",
+				"findOne",
+				"reopenSeriesCompletedIn",
+				"remove"
+			]);
+			expect(periodsService.remove).toHaveBeenCalledWith(
+				USER_ID,
+				2026,
+				5,
+				manager
+			);
+		});
+
+		it("deletes nothing when the period does not exist", async () => {
+			periodsService.findOne.mockRejectedValue(
+				new PeriodNotFoundError(2026, 5)
+			);
+
+			await expect(service.remove(USER_ID, 2026, 5)).rejects.toThrow(
+				PeriodNotFoundError
+			);
+			expect(periodsService.remove).not.toHaveBeenCalled();
 		});
 	});
 });

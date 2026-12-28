@@ -121,6 +121,28 @@ export class SeriesService {
 		await manager.save(series);
 	}
 
+	async reopenCompletedIn(
+		manager: EntityManager,
+		period: TransactionPeriod
+	): Promise<void> {
+		const completed = await manager
+			.createQueryBuilder(TransactionSeries, "series")
+			.innerJoin(
+				Transaction,
+				"transaction",
+				"transaction.seriesId = series.id"
+			)
+			.innerJoin("transaction.section", "section")
+			.where("section.periodId = :periodId", { periodId: period.id })
+			.andWhere("transaction.installmentNumber = series.installmentTotal")
+			.orderBy("series.id", "ASC")
+			.setLock("pessimistic_write", undefined, ["series"])
+			.getMany();
+
+		for (const series of completed) series.endedAt = null;
+		await manager.save(completed);
+	}
+
 	async findLastPosition(
 		manager: EntityManager,
 		seriesId: string

@@ -3022,3 +3022,91 @@ async function seedRowInMonth(
 		amount: 45_990
 	});
 }
+
+describe("DELETE /api/v1/periods/:year/:month with a series", () => {
+	async function seedInstallment(installmentNumber: number, total: number) {
+		const { user, authorization } = await createUserWithSession();
+		const october = await createPeriod(user.id, 2026, 10);
+		const section = await createSection(october.id, {
+			code: "creditos",
+			type: "expense"
+		});
+		const series = await createSeries(user.id, {
+			kind: "installment",
+			installmentTotal: total
+		});
+		await createTransaction(section.id, {
+			seriesId: series.id,
+			installmentNumber
+		});
+
+		return { series, authorization };
+	}
+
+	async function createNovember(authorization: string): Promise<void> {
+		await api()
+			.post(PERIODS_PATH)
+			.set("Authorization", authorization)
+			.send({ year: 2026, month: 11 })
+			.expect(201);
+	}
+
+	async function deleteNovember(authorization: string): Promise<void> {
+		await api()
+			.delete(`${PERIODS_PATH}/2026/11`)
+			.set("Authorization", authorization)
+			.expect(204);
+	}
+
+	it("brings the last installment back when its month is created again", async () => {
+		const { series, authorization } = await seedInstallment(7, 8);
+		await createNovember(authorization);
+		expect((await seriesById(series.id))?.endedAt).not.toBeNull();
+
+		await deleteNovember(authorization);
+		expect((await seriesById(series.id))?.endedAt).toBeNull();
+
+		await createNovember(authorization);
+		expect(
+			(await storedSeriesRows(series.id)).map(
+				({ installmentNumber }) => installmentNumber
+			)
+		).toEqual([7, 8]);
+		expect((await seriesById(series.id))?.endedAt).not.toBeNull();
+		await expectSeriesInvariants();
+	});
+
+	it("reopens the series of the debtor too", async () => {
+		const purchase = await seedInstallment(7, 8);
+		await createNovember(purchase.authorization);
+		const november = (await storedSeriesRows(purchase.series.id))[1];
+		const debtorSeries = await createSeries(purchase.series.userId, {
+			kind: "installment",
+			installmentTotal: 8,
+			endedAt: new Date()
+		});
+		await createTransaction(november.sectionId, {
+			seriesId: debtorSeries.id,
+			installmentNumber: 8
+		});
+
+		await deleteNovember(purchase.authorization);
+
+		expect((await seriesById(debtorSeries.id))?.endedAt).toBeNull();
+	});
+
+	it("keeps closed a series that was cut before its last installment", async () => {
+		const { series, authorization } = await seedInstallment(3, 8);
+		await createNovember(authorization);
+		await testApp()
+			.get(DataSource)
+			.query(
+				"UPDATE transaction_series SET ended_at = now() WHERE id = $1",
+				[series.id]
+			);
+
+		await deleteNovember(authorization);
+
+		expect((await seriesById(series.id))?.endedAt).not.toBeNull();
+	});
+});

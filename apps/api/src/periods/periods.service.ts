@@ -114,9 +114,14 @@ export class PeriodsService {
 		});
 	}
 
-	async remove(userId: string, year: number, month: number): Promise<void> {
-		const period = await this.findOne(userId, year, month);
-		await this.periodsRepository.delete({ id: period.id });
+	async remove(
+		userId: string,
+		year: number,
+		month: number,
+		manager?: EntityManager
+	): Promise<void> {
+		const period = await this.findOne(userId, year, month, manager);
+		await this.repositoryFor(manager).delete({ id: period.id });
 	}
 
 	private async insertUnlessDuplicated(

@@ -123,6 +123,13 @@ export class TransactionsService {
 		await this.seriesService.carryIntoPeriod(manager, period);
 	}
 
+	async reopenSeriesCompletedIn(
+		period: TransactionPeriod,
+		manager: EntityManager
+	): Promise<void> {
+		await this.seriesService.reopenCompletedIn(manager, period);
+	}
+
 	async create(
 		period: TransactionPeriod,
 		createTransactionDto: CreateTransactionDto,
