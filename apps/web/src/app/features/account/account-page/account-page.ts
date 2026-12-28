@@ -5,6 +5,7 @@ import {
 	signal
 } from "@angular/core";
 import { rxResource } from "@angular/core/rxjs-interop";
+import { RouterLink } from "@angular/router";
 
 import { AuthService } from "../../../core/services/auth";
 import { UiButton, UiEmptyState, UiSkeleton } from "../../../shared/ui";
@@ -18,6 +19,7 @@ import { ProfileForm } from "../components/profile-form/profile-form";
 		ConnectedApps,
 		PasswordForm,
 		ProfileForm,
+		RouterLink,
 		UiButton,
 		UiEmptyState,
 		UiSkeleton

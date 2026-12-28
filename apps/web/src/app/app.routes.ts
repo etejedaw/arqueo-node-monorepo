@@ -66,6 +66,14 @@ export const routes: Routes = [
 					)
 			},
 			{
+				path: "releases",
+				title: "Novedades · Arqueo",
+				loadComponent: () =>
+					import("./features/releases/releases-page/releases-page").then(
+						m => m.ReleasesPage
+					)
+			},
+			{
 				path: "months/:year/:month/contacts",
 				canMatch: [isMonthPath],
 				title: monthContactsTitle,

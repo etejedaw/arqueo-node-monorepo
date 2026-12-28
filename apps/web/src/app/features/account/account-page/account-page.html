@@ -14,6 +14,22 @@
 	<app-profile-form />
 	<app-password-form />
 	<app-connected-apps class="lg:col-span-2" />
+	<section
+		aria-labelledby="releases-heading"
+		class="flex flex-wrap items-center justify-between gap-4 rounded-page border border-line-hover bg-surface p-[18px] shadow-card sm:p-8 lg:col-span-2"
+	>
+		<div>
+			<h2 id="releases-heading" class="m-0 text-2xl text-fg">
+				Novedades
+			</h2>
+			<p class="m-0 mt-2 max-w-prose text-base text-fg-secondary">
+				Lo que trae la versión de Arqueo que estás usando.
+			</p>
+		</div>
+		<a uiButton variant="secondary" routerLink="/releases">
+			Ver novedades
+		</a>
+	</section>
 </div>
 } @else if (missingProfile.error()) {
 <ui-empty-state

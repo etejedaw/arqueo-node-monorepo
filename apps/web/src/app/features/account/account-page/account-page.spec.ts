@@ -6,6 +6,7 @@ import {
 	provideHttpClientTesting
 } from "@angular/common/http/testing";
 import { TestBed } from "@angular/core/testing";
+import { provideRouter } from "@angular/router";
 import { render, screen } from "@testing-library/angular";
 import userEvent from "@testing-library/user-event";
 
@@ -27,7 +28,11 @@ describe("AccountPage", () => {
 
 	async function renderPage(profileLoaded: boolean) {
 		await render(AccountPage, {
-			providers: [provideHttpClient(), provideHttpClientTesting()],
+			providers: [
+				provideRouter([]),
+				provideHttpClient(),
+				provideHttpClientTesting()
+			],
 			configureTestBed: testBed => {
 				httpTesting = testBed.inject(HttpTestingController);
 				if (profileLoaded) {
@@ -57,6 +62,9 @@ describe("AccountPage", () => {
 		expect(
 			screen.getByRole("region", { name: "Apps conectadas" })
 		).toBeInTheDocument();
+		expect(
+			screen.getByRole("link", { name: "Ver novedades" })
+		).toHaveAttribute("href", "/releases");
 		httpTesting.expectOne(CONNECTIONS_URL).flush([]);
 	});
 

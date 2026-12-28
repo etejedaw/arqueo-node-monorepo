@@ -28,6 +28,11 @@ export type {
 } from "./contact-summary.model";
 export type { MonthRef, Period } from "./period.model";
 export type {
+	AvailableUpdate,
+	Release,
+	VersionReleases
+} from "./release.model";
+export type {
 	CreateSectionBody,
 	DeleteSectionOptions,
 	Section,
