@@ -1,0 +1,107 @@
+---
+import Icon from "./Icon.astro";
+
+const controls = [
+	{
+		icon: "visibility",
+		title: "Tú decides el alcance",
+		text: "Al conectarlo eliges: solo ver, o ver y modificar."
+	},
+	{
+		icon: "lock",
+		title: "No toca lo delicado",
+		text: "No ve tu contraseña ni puede borrar meses, secciones o contactos."
+	},
+	{
+		icon: "link_off",
+		title: "Lo cortas cuando quieras",
+		text: "La conexión dura 30 días y se quita al instante desde tu cuenta."
+	}
+];
+
+const conversation = [
+	{
+		question: "¿Cuánto le toca pagar a Ana este mes?",
+		tool: "get_contact_summary",
+		answer: "$856.900: $551.900 por su mitad del Hogar, $210.000 de la cuota 3 de 8 del notebook y $95.000 que te debía."
+	},
+	{
+		question: "Anota esta boleta en Supermercado, con su detalle.",
+		attachment: "boleta-supermercado.jpg",
+		tool: "create_transaction",
+		answer: "Listo: 12 ítems que suman $48.350, igual que el total de la boleta."
+	}
+];
+---
+
+<section
+	class="container-page section"
+	id="asistente"
+	aria-labelledby="asistente-titulo"
+>
+	<div class="grid gap-10 rounded-[22px] bg-ink p-6 text-on-ink sm:rounded-[30px] sm:p-10 lg:grid-cols-2 lg:gap-14 lg:p-14">
+		<div>
+			<p class="inline-flex h-8 items-center gap-2 rounded-full bg-ink-raised px-3 text-sm font-medium text-ink-brand">
+				<Icon name="smart_toy" class="text-base" />
+				Servidor MCP incluido
+			</p>
+			<h2 class="section-title mt-5" id="asistente-titulo">
+				Tu asistente también lleva el libro.
+			</h2>
+			<p class="mt-4 leading-relaxed text-on-ink-secondary">
+				Conecta Claude, u otro asistente compatible con MCP, a tu propio
+				Arqueo. Consulta cómo va el mes, anota gastos, marca pagos y
+				pasa una boleta entera a ítems sin escribirla.
+			</p>
+			<ul class="mt-8 flex flex-col">
+				{controls.map(control => (
+					<li class="flex gap-4 border-t border-ink-line py-4">
+						<Icon
+							name={control.icon}
+							class="mt-0.5 text-xl text-ink-brand"
+						/>
+						<div>
+							<h3 class="font-semibold">{control.title}</h3>
+							<p class="mt-0.5 text-[0.9375rem] text-on-ink-secondary">
+								{control.text}
+							</p>
+						</div>
+					</li>
+				))}
+			</ul>
+		</div>
+
+		<figure class="flex flex-col self-center rounded-[20px] bg-ink-raised ring-1 ring-ink-line">
+			<figcaption class="flex flex-wrap items-center justify-between gap-2 border-b border-ink-line px-5 py-4 text-sm">
+				<span class="font-medium">Tu asistente</span>
+				<span class="flex items-center gap-2 text-on-ink-muted">
+					<Icon name="link" class="text-base" />
+					Arqueo conectado
+				</span>
+			</figcaption>
+			<ol class="flex flex-col gap-7 p-5 text-[0.9375rem] leading-relaxed">
+				{conversation.map(turn => (
+					<li class="flex flex-col gap-3">
+						<div class="ml-auto max-w-[85%] rounded-2xl rounded-br-md bg-on-ink px-4 py-2.5 text-ink">
+							{turn.attachment && (
+								<span class="mb-1 flex items-center gap-1.5 text-[0.8125rem] font-medium text-fg-secondary">
+									<Icon name="image" class="text-base" />
+									{turn.attachment}
+								</span>
+							)}
+							{turn.question}
+						</div>
+						<p class="flex items-center gap-2 font-mono text-[0.8125rem] text-ink-brand">
+							<Icon name="check_circle" class="text-base" />
+							{turn.tool}
+						</p>
+						<p class="max-w-[92%]">{turn.answer}</p>
+					</li>
+				))}
+			</ol>
+			<p class="border-t border-ink-line px-5 py-4 font-mono text-[0.8125rem] break-all text-on-ink-muted">
+				https://<span class="text-ink-brand">tu-dominio</span>/api/mcp
+			</p>
+		</figure>
+	</div>
+</section>

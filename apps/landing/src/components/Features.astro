@@ -1,0 +1,82 @@
+---
+import Icon from "./Icon.astro";
+
+const features = [
+	{
+		icon: "trending_up",
+		title: "Cuotas que avanzan solas",
+		text: "Anotas la compra una vez y cada mes aparece la cuota que sigue, hasta la última."
+	},
+	{
+		icon: "event_repeat",
+		title: "Gastos que se repiten",
+		text: "Lo de todos los meses llega anotado al mes nuevo, listo para ajustar."
+	},
+	{
+		icon: "group",
+		title: "Gastos compartidos",
+		text: "Anotas tu parte, y la de la otra persona va directo a su resumen."
+	},
+	{
+		icon: "receipt_long",
+		title: "Asientos con detalle",
+		text: "Un asiento puede sumar varios ítems, cada uno con su fecha y su reparto."
+	},
+	{
+		icon: "task_alt",
+		title: "Lo que falta pagar",
+		text: "Marca un pago o una sección entera y mira al instante cuánto queda."
+	},
+	{
+		icon: "autorenew",
+		title: "Pagos automáticos",
+		text: "Lo que se carga solo cuenta como salida, pero no queda pendiente."
+	},
+	{
+		icon: "swap_vert",
+		title: "Secciones a tu manera",
+		text: "Créalas, ordénalas arrastrando y contrae las que no necesitas ver."
+	},
+	{
+		icon: "date_range",
+		title: "Meses por adelantado",
+		text: "Crea meses futuros y mira cómo vienen tus cuentas antes de que lleguen."
+	},
+	{
+		icon: "people",
+		title: "Una cuenta para cada uno",
+		text: "Dale acceso a tu familia. Cada persona ve solo sus propias finanzas."
+	}
+];
+---
+
+<section
+	class="container-page section"
+	id="funciones"
+	aria-labelledby="funciones-titulo"
+>
+	<h2 class="section-title" id="funciones-titulo">
+		Lo que dejas de hacer a mano.
+	</h2>
+	<p class="section-lead">
+		Cada mes se arma solo a partir del anterior, y cada persona con la que
+		compartes gastos tiene su cuenta al día.
+	</p>
+
+	<ul class="mt-11 grid gap-px overflow-hidden rounded-3xl bg-line ring-1 ring-line sm:grid-cols-2 lg:grid-cols-3">
+		{features.map(feature => (
+			<li class="flex gap-4 bg-surface p-6 last:sm:max-lg:col-span-2">
+				<Icon
+					name={feature.icon}
+					class="mt-0.5 text-[1.375rem] text-brand"
+				/>
+				<div>
+					<h3 class="font-semibold">{feature.title}</h3>
+					<p class="mt-1 text-[0.9375rem] leading-relaxed text-fg-secondary">
+						{feature.text}
+					</p>
+				</div>
+			</li>
+		))}
+	</ul>
+</section>

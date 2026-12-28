@@ -1,0 +1,90 @@
+---
+import { Picture } from "astro:assets";
+
+import summaryScreenshot from "../assets/screenshots/ana-summary-mobile.png";
+import monthScreenshot from "../assets/screenshots/month-mobile.png";
+import Icon from "./Icon.astro";
+
+const points = [
+	{
+		icon: "add_to_home_screen",
+		text: "Se instala desde el navegador, en Android y en iPhone, sin tienda de apps."
+	},
+	{
+		icon: "add_circle",
+		text: "Anota un gasto apenas lo haces, con el botón siempre a mano."
+	},
+	{
+		icon: "ios_share",
+		text: "Comparte las cuentas del mes como imagen, directo a tu chat."
+	}
+];
+
+const phones = [
+	{
+		image: monthScreenshot,
+		alt: "El mes de diciembre en el celular: saldo, entradas, salidas y lo que falta por pagar",
+		theme: "dia",
+		offset: ""
+	},
+	{
+		image: summaryScreenshot,
+		alt: "El resumen de Ana en el celular, en modo noche: lo que le toca pagar este mes",
+		theme: "noche",
+		offset: "mt-12 sm:mt-20"
+	}
+];
+---
+
+<section
+	class="container-page section"
+	id="celular"
+	aria-labelledby="celular-titulo"
+>
+	<div class="grid items-center gap-10 overflow-hidden rounded-[22px] bg-tint px-5 pt-10 ring-1 ring-line sm:rounded-[30px] sm:px-10 lg:grid-cols-2 lg:gap-6 lg:px-14">
+		<div class="lg:pb-10">
+			<h2 class="section-title" id="celular-titulo">
+				El mismo libro, en tu celular.
+			</h2>
+			<p class="section-lead">
+				Arqueo se adapta a la pantalla y se abre como una app más desde
+				tu inicio. Todo lo que haces en el computador lo haces ahí.
+			</p>
+			<ul class="mt-7 flex flex-col gap-4">
+				{points.map(point => (
+					<li class="flex gap-3.5 text-[0.9375rem] leading-relaxed text-fg-secondary">
+						<Icon
+							name={point.icon}
+							class="text-[1.375rem] text-brand"
+						/>
+						{point.text}
+					</li>
+				))}
+			</ul>
+		</div>
+		<div class="mx-auto flex h-[26rem] w-full max-w-lg justify-center gap-4 sm:h-[34rem] sm:gap-6">
+			{phones.map(phone => (
+				<div
+					class:list={[
+						"h-fit w-1/2 max-w-60 rounded-[2rem] bg-ink p-1.5 shadow-phone sm:rounded-[2.5rem] sm:p-2",
+						phone.offset
+					]}
+				>
+					<div
+						data-theme={phone.theme}
+						class="overflow-hidden rounded-[1.65rem] bg-canvas pt-3 sm:rounded-[2rem] sm:pt-5"
+					>
+						<Picture
+							src={phone.image}
+							alt={phone.alt}
+							formats={["avif", "webp"]}
+							widths={[240, 480, 720]}
+							sizes="(min-width: 640px) 224px, 45vw"
+							class="block h-auto w-full"
+						/>
+					</div>
+				</div>
+			))}
+		</div>
+	</div>
+</section>

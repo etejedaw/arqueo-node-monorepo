@@ -1,0 +1,147 @@
+---
+import { money, sum } from "../utils/ledger";
+import Icon from "./Icon.astro";
+
+const points = [
+	{
+		icon: "forward_to_inbox",
+		text: "La envías con un botón, con copia a hasta tres personas más."
+	},
+	{
+		icon: "fact_check",
+		text: "Cada monto va explicado: qué se compartió, qué cuota es y qué te debe."
+	},
+	{
+		icon: "person_off",
+		text: "No necesita cuenta en Arqueo. Si te responde, te llega a ti."
+	}
+];
+
+const groups = [
+	{
+		heading: "Gastos que compartimos",
+		hint: "Tu parte de cada uno.",
+		lines: [
+			{ description: "Arriendo", detail: "", amount: 475000 },
+			{ description: "Gastos comunes", detail: "", amount: 62000 },
+			{ description: "Agua", detail: "", amount: 14900 }
+		]
+	},
+	{
+		heading: "Lo que me pagas a mí",
+		hint: "Deudas y cuotas a tu nombre.",
+		lines: [
+			{
+				description: "Notebook de Ana",
+				detail: "cuota 3 de 8",
+				amount: 210000
+			},
+			{ description: "Deuda de Ana", detail: "", amount: 95000 }
+		]
+	}
+].map(group => ({
+	...group,
+	subtotal: sum(group.lines.map(line => line.amount))
+}));
+const total = sum(groups.map(group => group.subtotal));
+---
+
+<section
+	class="container-page section"
+	id="correo"
+	aria-labelledby="correo-titulo"
+>
+	<div class="grid items-center gap-10 lg:grid-cols-2 lg:gap-14">
+		<div>
+			<h2 class="section-title" id="correo-titulo">
+				Que cada uno sepa cuánto te debe.
+			</h2>
+			<p class="section-lead">
+				Envía a cada persona su planilla del mes por correo, con todo lo
+				que le toca pagar. Sin sacar cuentas ni mandar capturas.
+			</p>
+			<ul class="mt-7 flex flex-col gap-4">
+				{points.map(point => (
+					<li class="flex gap-3.5 leading-relaxed text-fg-secondary">
+						<Icon
+							name={point.icon}
+							class="mt-0.5 text-[1.375rem] text-brand"
+						/>
+						{point.text}
+					</li>
+				))}
+			</ul>
+		</div>
+
+		<figure class="overflow-hidden rounded-3xl bg-surface shadow-book ring-1 ring-line-strong lg:order-first">
+			<figcaption class="flex items-center gap-3.5 px-5 py-4 text-sm sm:px-7">
+				<span class="grid size-10 shrink-0 place-items-center rounded-full bg-brand text-white">
+					<Icon name="mail" class="text-xl" />
+				</span>
+				<span class="min-w-0">
+					<span class="block font-semibold">
+						Resumen de diciembre 2026 con Esteban
+					</span>
+					<span class="block text-fg-muted">
+						Para ana@example.com
+					</span>
+				</span>
+			</figcaption>
+			<div class="bg-canvas p-5 sm:p-7">
+				<div class="flex flex-wrap items-end justify-between gap-4">
+					<div>
+						<p class="text-[0.8125rem] font-medium text-fg-muted">
+							Diciembre 2026
+						</p>
+						<p class="mt-1 font-display text-3xl leading-none font-semibold tracking-[-0.03em]">
+							Ana
+						</p>
+					</div>
+					<div class="sm:text-right">
+						<p class="text-[0.8125rem] font-medium text-fg-muted">
+							Total que te toca pagar
+						</p>
+						<p class="mt-1 font-display text-4xl leading-none font-semibold tracking-[-0.04em] tabular-nums">
+							{money(total)}
+						</p>
+					</div>
+				</div>
+				<div class="mt-6 rounded-[20px] bg-surface">
+					{groups.map(group => (
+						<div class="border-line p-5 not-first:border-t">
+							<h3 class="font-display text-xl font-semibold tracking-[-0.02em]">
+								{group.heading}
+							</h3>
+							<p class="mb-3 text-[0.8125rem] text-fg-muted">
+								{group.hint}
+							</p>
+							<ul>
+								{group.lines.map(line => (
+									<li class="flex items-center justify-between gap-3 border-t border-line py-2 text-[0.9375rem]">
+										<span>
+											{line.description}
+											{line.detail && (
+												<span class="block text-[0.8125rem] text-fg-muted">
+													{line.detail}
+												</span>
+											)}
+										</span>
+										<span class="font-medium tabular-nums">
+											{money(line.amount)}
+										</span>
+									</li>
+								))}
+							</ul>
+							<p class="mt-1.5 flex items-center justify-between rounded-xl bg-tint px-3.5 py-2.5 text-[0.9375rem] font-semibold">
+								Subtotal
+								<span class="font-display text-lg tabular-nums">
+									{money(group.subtotal)}
+								</span>
+							</p>
+						</div>
+					))}
+				</div>
+			</div>
+		</figure>
+	</div>
+</section>

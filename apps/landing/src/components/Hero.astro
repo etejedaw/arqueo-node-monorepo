@@ -1,0 +1,34 @@
+---
+import { CURRENT_VERSION, REPO_URL } from "../utils/site";
+import GitHubMark from "./GitHubMark.astro";
+import Icon from "./Icon.astro";
+---
+
+<section class="container-page pt-12 pb-10 text-center md:pt-16 md:pb-12">
+	<a
+		href="/changelog/"
+		class="group inline-flex min-h-11 items-center gap-2.5 rounded-full bg-surface py-1.5 pr-4 pl-1.5 text-sm font-medium text-fg-secondary ring-1 ring-line-strong transition-shadow hover:ring-fg-muted"
+	>
+		<span class="inline-flex h-8 items-center rounded-full bg-ink px-3 font-semibold text-on-ink tabular-nums">
+			{CURRENT_VERSION}
+		</span>
+		Gratis y de código abierto
+		<Icon name="arrow_forward" class="text-base max-sm:!hidden" />
+	</a>
+	<h1 class="mx-auto mt-6 max-w-[11em] font-display text-[clamp(2.875rem,7vw,5.5rem)] leading-[0.95] font-semibold tracking-[-0.05em]">
+		Tus cuentas del mes, claras.
+	</h1>
+	<p class="mx-auto mt-6 max-w-[24em] text-[1.0625rem] leading-relaxed text-balance text-fg-secondary md:text-[1.25rem]">
+		Un <strong class="font-semibold text-fg">libro contable</strong> de dos
+		páginas: entradas a un lado, salidas al otro.
+	</p>
+	<div class="mt-8 flex flex-wrap justify-center gap-3">
+		<a class="btn btn-primary" href="#instalar">
+			Instalar en tu servidor
+		</a>
+		<a class="btn btn-secondary" href={REPO_URL}>
+			<GitHubMark />
+			Ver el código
+		</a>
+	</div>
+</section>

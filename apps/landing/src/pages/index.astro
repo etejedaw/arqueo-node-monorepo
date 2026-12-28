@@ -1,0 +1,27 @@
+---
+import Assistant from "../components/Assistant.astro";
+import Changelog from "../components/Changelog.astro";
+import ContactEmail from "../components/ContactEmail.astro";
+import Features from "../components/Features.astro";
+import Hero from "../components/Hero.astro";
+import Install from "../components/Install.astro";
+import LedgerDemo from "../components/LedgerDemo.astro";
+import Mobile from "../components/Mobile.astro";
+import OpenSource from "../components/OpenSource.astro";
+import Layout from "../layouts/Layout.astro";
+---
+
+<Layout
+	title="Arqueo · Tus cuentas del mes, en tu servidor"
+	description="App de finanzas personales de código abierto que instalas en tu propio servidor. Cuotas que avanzan solas, gastos compartidos y un servidor MCP para conectar tu asistente."
+>
+	<Hero />
+	<LedgerDemo />
+	<Assistant />
+	<Features />
+	<ContactEmail />
+	<Mobile />
+	<OpenSource />
+	<Changelog />
+	<Install />
+</Layout>
