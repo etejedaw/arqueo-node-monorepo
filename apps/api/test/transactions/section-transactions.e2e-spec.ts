@@ -566,7 +566,7 @@ describe("PATCH /api/v1/periods/:year/:month/sections/:id/transactions", () => {
 			expect([rename.status, unpay.status, move.status]).toEqual([
 				200, 200, 200
 			]);
-			expect(remove.status).toBe(204);
+			expect(remove.status).toBe(200);
 			expect(await transactionById(deleted.id)).toBeNull();
 			const stored = await storedRows(
 				rows.filter(({ id }) => id !== deleted.id)

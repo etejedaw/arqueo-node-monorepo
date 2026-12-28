@@ -10,4 +10,8 @@ export class PropagationResponse {
 	@Expose()
 	@Type(() => YearMonthResponse)
 	readonly skipped: YearMonthResponse[];
+
+	@Expose()
+	@Type(() => YearMonthResponse)
+	readonly closed: YearMonthResponse[];
 }

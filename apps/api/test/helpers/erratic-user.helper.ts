@@ -393,7 +393,10 @@ export async function playInBursts(
 				expect(raceOutcomes(actions[index], month)).toContain(
 					outcomeOf(response)
 				);
-				if (response.status === 200 || response.status === 201)
+				if (
+					actions[index].kind !== "deleteRow" &&
+					(response.status === 200 || response.status === 201)
+				)
 					expectSelfConsistentRow(
 						response.body as RowResponseBody,
 						month.sections
@@ -961,7 +964,7 @@ function expectationFor(
 			if (!row) return { outcomes: [ROW_NOT_FOUND] };
 
 			return {
-				outcomes: ["204"],
+				outcomes: ["200"],
 				apply: () => {
 					removeRow(model, row);
 					return undefined;
@@ -1064,7 +1067,7 @@ function raceOutcomes(action: ErraticAction, month: ErraticMonth): string[] {
 		case "createRow":
 			return ["201"];
 		case "deleteRow":
-			return ["204", ROW_NOT_FOUND];
+			return ["200", ROW_NOT_FOUND];
 		case "patchRow":
 			if ("sectionId" in body && !isMonthSection(month, body.sectionId))
 				return [SECTION_NOT_FOUND, ROW_NOT_FOUND];

@@ -3,7 +3,7 @@ import type { YearMonth } from "../interfaces/year-month.interface";
 import { monthsBetween } from "./series-generation.helper";
 
 export function emptyPropagation(): Propagation {
-	return { applied: [], skipped: [] };
+	return { applied: [], skipped: [], closed: [] };
 }
 
 export function chronologically(first: YearMonth, second: YearMonth): number {
@@ -14,11 +14,14 @@ export function mergePropagations(...propagations: Propagation[]): Propagation {
 	const skipped = distinctMonths(
 		propagations.flatMap(propagation => propagation.skipped)
 	);
+	const closed = distinctMonths(
+		propagations.flatMap(propagation => propagation.closed)
+	);
 	const applied = distinctMonths(
 		propagations.flatMap(propagation => propagation.applied)
 	).filter(month => !skipped.some(other => isSameMonth(month, other)));
 
-	return { applied, skipped };
+	return { applied, skipped, closed };
 }
 
 function distinctMonths(months: YearMonth[]): YearMonth[] {

@@ -14,7 +14,8 @@ const SEPTEMBER = {
 	id: "7a1d5c2e-0b3f-4e8a-9c64-1f2d3e4a5b6c",
 	userId: USER_ID,
 	year: 2026,
-	month: 9
+	month: 9,
+	closedAt: null
 };
 const OCTOBER = {
 	...SEPTEMBER,
@@ -342,8 +343,20 @@ describe("SeriesService", () => {
 			const [builder] = givenQueries(
 				[september, october],
 				[
-					{ id: "b2", periodId: OCTOBER.id, year: 2026, month: 10 },
-					{ id: "b1", periodId: SEPTEMBER.id, year: 2026, month: 9 }
+					{
+						id: "b2",
+						periodId: OCTOBER.id,
+						year: 2026,
+						month: 10,
+						closedAt: null
+					},
+					{
+						id: "b1",
+						periodId: SEPTEMBER.id,
+						year: 2026,
+						month: 9,
+						closedAt: null
+					}
 				]
 			);
 
@@ -704,7 +717,8 @@ describe("SeriesService", () => {
 
 			expect(propagation).toEqual({
 				applied: [{ year: 2026, month: 11 }],
-				skipped: [{ year: 2026, month: 10 }]
+				skipped: [{ year: 2026, month: 10 }],
+				closed: []
 			});
 			expect(manager.find).toHaveBeenCalledWith("Section", {
 				where: {
@@ -761,7 +775,11 @@ describe("SeriesService", () => {
 				"hogar"
 			);
 
-			expect(propagation).toEqual({ applied: [], skipped: [] });
+			expect(propagation).toEqual({
+				applied: [],
+				skipped: [],
+				closed: []
+			});
 			expect(manager.find).not.toHaveBeenCalled();
 		});
 	});
@@ -772,8 +790,20 @@ describe("SeriesService", () => {
 
 		function givenRowMonths(): void {
 			givenQueries([
-				{ id: "b2", periodId: NOVEMBER.id, year: 2026, month: 11 },
-				{ id: "b1", periodId: OCTOBER.id, year: 2026, month: 10 }
+				{
+					id: "b2",
+					periodId: NOVEMBER.id,
+					year: 2026,
+					month: 11,
+					closedAt: null
+				},
+				{
+					id: "b1",
+					periodId: OCTOBER.id,
+					year: 2026,
+					month: 10,
+					closedAt: null
+				}
 			]);
 		}
 
@@ -794,7 +824,8 @@ describe("SeriesService", () => {
 					{ year: 2026, month: 10 },
 					{ year: 2026, month: 11 }
 				],
-				skipped: []
+				skipped: [],
+				closed: []
 			});
 			expect(manager.find).toHaveBeenCalledWith(TransactionItem, {
 				where: { transactionId: In(["b1", "b2"]) },
@@ -829,7 +860,8 @@ describe("SeriesService", () => {
 
 			expect(propagation).toEqual({
 				applied: [{ year: 2026, month: 10 }],
-				skipped: [{ year: 2026, month: 11 }]
+				skipped: [{ year: 2026, month: 11 }],
+				closed: []
 			});
 			expect(
 				rows.map(({ sectionId, description }) => [
@@ -855,7 +887,13 @@ describe("SeriesService", () => {
 					paidAt: PAID_AT
 				});
 				givenQueries([
-					{ id: "b1", periodId: OCTOBER.id, year: 2026, month: 10 }
+					{
+						id: "b1",
+						periodId: OCTOBER.id,
+						year: 2026,
+						month: 10,
+						closedAt: null
+					}
 				]);
 				manager.find.mockResolvedValue([
 					{
@@ -921,8 +959,20 @@ describe("SeriesService", () => {
 		it("removes the rows and answers their months in order", async () => {
 			const rows = [buildRow({ id: "b2" }), buildRow({ id: "b1" })];
 			givenQueries([
-				{ id: "b2", periodId: NOVEMBER.id, year: 2026, month: 11 },
-				{ id: "b1", periodId: OCTOBER.id, year: 2026, month: 10 }
+				{
+					id: "b2",
+					periodId: NOVEMBER.id,
+					year: 2026,
+					month: 11,
+					closedAt: null
+				},
+				{
+					id: "b1",
+					periodId: OCTOBER.id,
+					year: 2026,
+					month: 10,
+					closedAt: null
+				}
 			]);
 
 			await expect(
@@ -932,7 +982,8 @@ describe("SeriesService", () => {
 					{ year: 2026, month: 10 },
 					{ year: 2026, month: 11 }
 				],
-				skipped: []
+				skipped: [],
+				closed: []
 			});
 			expect(manager.remove).toHaveBeenCalledWith(rows);
 		});
@@ -942,7 +993,8 @@ describe("SeriesService", () => {
 				service.removeRows(manager as never, [])
 			).resolves.toEqual({
 				applied: [],
-				skipped: []
+				skipped: [],
+				closed: []
 			});
 			expect(manager.createQueryBuilder).not.toHaveBeenCalled();
 		});

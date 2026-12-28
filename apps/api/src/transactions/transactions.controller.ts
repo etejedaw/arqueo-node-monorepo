@@ -3,8 +3,6 @@ import {
 	Controller,
 	Delete,
 	Get,
-	HttpCode,
-	HttpStatus,
 	Param,
 	ParseIntPipe,
 	ParseUUIDPipe,
@@ -22,8 +20,10 @@ import { CreateTransactionDto } from "./dto/create-transaction.dto";
 import { SeriesScopeDto } from "./dto/series-scope.dto";
 import { UpdateTransactionDto } from "./dto/update-transaction.dto";
 import type { PropagatedTransaction } from "./interfaces/propagated-transaction.interface";
+import type { RemovedTransaction } from "./interfaces/removed-transaction.interface";
 import type { TransactionWithSeries } from "./interfaces/transaction-with-series.interface";
 import { PropagatedTransactionResponse } from "./responses/propagated-transaction.response";
+import { RemovedTransactionResponse } from "./responses/removed-transaction.response";
 import { TransactionResponse } from "./responses/transaction.response";
 import { TransactionsService } from "./transactions.service";
 
@@ -85,7 +85,7 @@ export class TransactionsController {
 	}
 
 	@Auth("transactions:delete")
-	@HttpCode(HttpStatus.NO_CONTENT)
+	@Serialize(RemovedTransactionResponse)
 	@Delete(":id")
 	async remove(
 		@CurrentUser() user: AuthUser,
@@ -93,8 +93,14 @@ export class TransactionsController {
 		@Param("month", ParseIntPipe) month: number,
 		@Param("id", ParseUUIDPipe) id: string,
 		@Query() { scope }: SeriesScopeDto
-	): Promise<void> {
+	): Promise<RemovedTransaction> {
 		const period = await this.periodsService.findOne(user.id, year, month);
-		await this.transactionsService.remove(period, id, scope);
+		return {
+			propagation: await this.transactionsService.remove(
+				period,
+				id,
+				scope
+			)
+		};
 	}
 }

@@ -16,16 +16,30 @@ import {
 
 const USER_ID = "3f1c2a9e-6b1d-4c3e-9a7f-2d5e8b0c4a11";
 const ENDED_AT = new Date("2026-08-31T23:00:00.000Z");
-const PERIOD = { id: "sep", userId: USER_ID, year: 2026, month: 9 };
+const PERIOD = {
+	id: "sep",
+	userId: USER_ID,
+	year: 2026,
+	month: 9,
+	closedAt: null
+};
 const OCTOBER = { ...PERIOD, id: "oct", month: 10 };
 const NOVEMBER = { ...PERIOD, id: "nov", month: 11 };
 const PRICI = { id: "prici", name: "Prici" };
 const JUAN = { id: "juan", name: "Juan" };
 const INCOME = { id: "otros-sep", code: "otros", type: "income" };
 const DEBTOR = { contactId: PRICI.id, amount: 210_000, sectionId: INCOME.id };
-const EMPTY = { applied: [], skipped: [] };
-const IN_OCTOBER = { applied: [{ year: 2026, month: 10 }], skipped: [] };
-const IN_NOVEMBER = { applied: [{ year: 2026, month: 11 }], skipped: [] };
+const EMPTY = { applied: [], skipped: [], closed: [] };
+const IN_OCTOBER = {
+	applied: [{ year: 2026, month: 10 }],
+	skipped: [],
+	closed: []
+};
+const IN_NOVEMBER = {
+	applied: [{ year: 2026, month: 11 }],
+	skipped: [],
+	closed: []
+};
 
 function buildSeries(
 	overrides: Partial<TransactionSeries> = {}
@@ -228,7 +242,8 @@ describe("TransactionDebtorsService", () => {
 			expect(target.series.debtorAmount).toBe(100);
 			expect(propagation).toEqual({
 				applied: [...IN_OCTOBER.applied, ...IN_NOVEMBER.applied],
-				skipped: []
+				skipped: [],
+				closed: []
 			});
 		});
 
@@ -497,7 +512,10 @@ describe("TransactionDebtorsService", () => {
 		it("cutFrom removes the row of the month too and ends the series", async () => {
 			await service.cutFrom(manager as never, PERIOD, twinSeries);
 
-			expect(manager.remove).toHaveBeenCalledWith([current, october]);
+			expect(manager.remove).toHaveBeenCalledWith([current]);
+			expect(seriesService.removeRows).toHaveBeenCalledWith(manager, [
+				october
+			]);
 			expect(seriesService.end).toHaveBeenCalledWith(manager, twinSeries);
 		});
 	});

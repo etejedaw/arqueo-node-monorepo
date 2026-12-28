@@ -858,7 +858,7 @@ describe("roles on the transactions endpoints", () => {
 			expect(listed.status).toBe(200);
 			expect(created.status).toBe(201);
 			expect(edited.status).toBe(200);
-			expect(deleted.status).toBe(204);
+			expect(deleted.status).toBe(200);
 		}
 	);
 
@@ -4195,7 +4195,7 @@ describe("PATCH /api/v1/periods/:year/:month/transactions/:id with unexpected in
 			]);
 
 			expect([200, 404]).toContain(edited.status);
-			expect(deleted.status).toBe(204);
+			expect(deleted.status).toBe(200);
 			expect(await transactionById(transaction.id)).toBeNull();
 		});
 
@@ -4489,14 +4489,13 @@ describe("PATCH /api/v1/periods/:year/:month/transactions/:id with unexpected in
 });
 
 describe("DELETE /api/v1/periods/:year/:month/transactions/:id", () => {
-	it("answers 204 with no body and removes the row", async () => {
+	it("answers that nothing propagated and removes the row", async () => {
 		const { authorization, transaction } = await setupTransaction();
 
 		const response = await deleteTransaction(authorization, transaction.id);
 
-		expect(response.status).toBe(204);
-		expect(response.body).toEqual({});
-		expect(response.text).toBe("");
+		expect(response.status).toBe(200);
+		expect(response.body).toEqual({ propagation: null });
 		expect(await transactionById(transaction.id)).toBeNull();
 	});
 
@@ -4526,7 +4525,7 @@ describe("DELETE /api/v1/periods/:year/:month/transactions/:id", () => {
 
 		const response = await deleteTransaction(authorization, transaction.id);
 
-		expect(response.status).toBe(204);
+		expect(response.status).toBe(200);
 		expect(await itemsOf(transaction.id)).toHaveLength(0);
 		expect((await itemsOf(sibling.id)).map(({ id }) => id)).toEqual([
 			kept.id
@@ -4670,11 +4669,11 @@ describe("DELETE /api/v1/periods/:year/:month/transactions/:id with unexpected i
 		const first = await deleteTransaction(authorization, transaction.id);
 		const second = await deleteTransaction(authorization, transaction.id);
 
-		expect(first.status).toBe(204);
+		expect(first.status).toBe(200);
 		expectError(second, 404, "TRANSACTION_NOT_FOUND");
 	});
 
-	it("answers 204 and 404 for two parallel deletes, never 500", async () => {
+	it("answers 200 and 404 for two parallel deletes, never 500", async () => {
 		const { authorization, transaction } = await setupTransaction();
 		await createTransactionItem(transaction.id);
 
@@ -4684,7 +4683,7 @@ describe("DELETE /api/v1/periods/:year/:month/transactions/:id with unexpected i
 		]);
 
 		expect(responses.map(({ status }) => status).sort()).toEqual([
-			204, 404
+			200, 404
 		]);
 		expect(await transactionById(transaction.id)).toBeNull();
 		expect(await countOf(TransactionItem)).toBe(0);
@@ -4698,7 +4697,7 @@ describe("DELETE /api/v1/periods/:year/:month/transactions/:id with unexpected i
 			transaction.id.toUpperCase()
 		);
 
-		expect(response.status).toBe(204);
+		expect(response.status).toBe(200);
 		expect(await transactionById(transaction.id)).toBeNull();
 	});
 
@@ -4754,7 +4753,7 @@ describe("DELETE /api/v1/periods/:year/:month/transactions/:id with unexpected i
 			.set("Authorization", authorization)
 			.send({ force: true });
 
-		expect(response.status).toBe(204);
+		expect(response.status).toBe(200);
 		expect(await transactionById(transaction.id)).toBeNull();
 	});
 
@@ -4805,7 +4804,7 @@ describe("DELETE /api/v1/periods/:year/:month/transactions/:id with unexpected i
 
 		const response = await deleteTransaction(authorization, transaction.id);
 
-		expect(response.status).toBe(204);
+		expect(response.status).toBe(200);
 	});
 
 	it("deletes with the same token after the password is reset meanwhile", async () => {
@@ -4814,7 +4813,7 @@ describe("DELETE /api/v1/periods/:year/:month/transactions/:id with unexpected i
 
 		const response = await deleteTransaction(authorization, transaction.id);
 
-		expect(response.status).toBe(204);
+		expect(response.status).toBe(200);
 	});
 
 	it("deletes the row and its items when an item is being added at the same time, never answering 500", async () => {
@@ -4830,7 +4829,7 @@ describe("DELETE /api/v1/periods/:year/:month/transactions/:id with unexpected i
 			})
 		]);
 
-		expect(deleted.status).toBe(204);
+		expect(deleted.status).toBe(200);
 		expect([201, 404]).toContain(added.status);
 		expect(await transactionById(transaction.id)).toBeNull();
 		expect(await countOf(TransactionItem)).toBe(0);
@@ -5078,7 +5077,8 @@ describe("POST /api/v1/periods/:year/:month/transactions in a series", () => {
 					{ year: YEAR, month: 10 },
 					{ year: YEAR, month: 11 }
 				],
-				skipped: []
+				skipped: [],
+				closed: []
 			});
 			const rows = await storedSeriesRows(seriesIdOf(response));
 			expect(rows.map(({ month }) => month)).toEqual([9, 10, 11]);
@@ -5116,7 +5116,8 @@ describe("POST /api/v1/periods/:year/:month/transactions in a series", () => {
 					{ year: YEAR, month: 10 },
 					{ year: YEAR, month: 11 }
 				],
-				skipped: [{ year: YEAR, month: 12 }]
+				skipped: [{ year: YEAR, month: 12 }],
+				closed: []
 			});
 			expect(await seriesMonths(seriesIdOf(response))).toEqual([
 				"2026-09",
@@ -5150,7 +5151,8 @@ describe("POST /api/v1/periods/:year/:month/transactions in a series", () => {
 						{ year: YEAR, month: 10 },
 						{ year: YEAR, month: 11 }
 					],
-					skipped: []
+					skipped: [],
+					closed: []
 				}
 			});
 			expect(
@@ -5419,7 +5421,8 @@ describe("POST /api/v1/periods/:year/:month/transactions in a section recurring 
 				{ year: YEAR, month: 10 },
 				{ year: YEAR, month: 11 }
 			],
-			skipped: []
+			skipped: [],
+			closed: []
 		});
 		expect(await seriesMonths(seriesIdOf(response))).toEqual([
 			"2026-09",
@@ -5620,7 +5623,8 @@ describe("PATCH /api/v1/periods/:year/:month/transactions/:id in a series", () =
 					{ year: YEAR, month: 10 },
 					{ year: YEAR, month: 11 }
 				],
-				skipped: []
+				skipped: [],
+				closed: []
 			});
 			expect(
 				(await storedSeriesRows(series.id)).map(
@@ -5727,7 +5731,8 @@ describe("PATCH /api/v1/periods/:year/:month/transactions/:id in a series", () =
 			expect(response.status).toBe(200);
 			expect((response.body as SeriesRowBody).propagation).toEqual({
 				applied: [{ year: YEAR, month: 10 }],
-				skipped: [{ year: YEAR, month: 11 }]
+				skipped: [{ year: YEAR, month: 11 }],
+				closed: []
 			});
 			expect(
 				(await storedSeriesRows(series.id)).map(
@@ -5766,7 +5771,8 @@ describe("PATCH /api/v1/periods/:year/:month/transactions/:id in a series", () =
 					{ year: YEAR, month: 10 },
 					{ year: YEAR, month: 11 }
 				],
-				skipped: []
+				skipped: [],
+				closed: []
 			});
 			expect(
 				(await storedSeriesRows(series.id)).map(
@@ -5815,7 +5821,8 @@ describe("PATCH /api/v1/periods/:year/:month/transactions/:id in a series", () =
 
 			expect((response.body as SeriesRowBody).propagation).toEqual({
 				applied: [],
-				skipped: []
+				skipped: [],
+				closed: []
 			});
 			expect(
 				(await storedSeriesRows(series.id)).map(({ paid }) => paid)
@@ -5939,7 +5946,8 @@ describe("PATCH /api/v1/periods/:year/:month/transactions/:id in a series", () =
 						{ year: YEAR, month: 10 },
 						{ year: YEAR, month: 11 }
 					],
-					skipped: []
+					skipped: [],
+					closed: []
 				}
 			});
 			expect(
@@ -6043,7 +6051,8 @@ describe("PATCH /api/v1/periods/:year/:month/transactions/:id in a series", () =
 				installment: { number: 5, total: 6 },
 				propagation: {
 					applied: [{ year: YEAR, month: 10 }],
-					skipped: []
+					skipped: [],
+					closed: []
 				}
 			});
 			expect(
@@ -6153,7 +6162,8 @@ describe("PATCH /api/v1/periods/:year/:month/transactions/:id in a series", () =
 									{ year: YEAR, month: 10 },
 									{ year: YEAR, month: 11 }
 								],
-								skipped: []
+								skipped: [],
+								closed: []
 							}
 						: null
 				);
@@ -6341,7 +6351,7 @@ describe("DELETE /api/v1/periods/:year/:month/transactions/:id in a series", () 
 				scope
 			);
 
-			expect(response.status).toBe(204);
+			expect(response.status).toBe(200);
 			expect(await seriesMonths(series.id)).toEqual([
 				"2026-08",
 				"2026-10",
@@ -6363,7 +6373,7 @@ describe("DELETE /api/v1/periods/:year/:month/transactions/:id in a series", () 
 			"following"
 		);
 
-		expect(response.status).toBe(204);
+		expect(response.status).toBe(200);
 		expect(await seriesMonths(series.id)).toEqual(["2026-08"]);
 		expect((await seriesById(series.id))?.endedAt).toBeInstanceOf(Date);
 		expect(await transactionById(unrelated.id)).not.toBeNull();
@@ -6381,7 +6391,7 @@ describe("DELETE /api/v1/periods/:year/:month/transactions/:id in a series", () 
 			"following"
 		);
 
-		expect(response.status).toBe(204);
+		expect(response.status).toBe(200);
 		expect(await transactionById(row.id)).toBeNull();
 		expect(await transactionById(other.id)).not.toBeNull();
 	});
@@ -6402,7 +6412,7 @@ describe("DELETE /api/v1/periods/:year/:month/transactions/:id in a series", () 
 		}
 	);
 
-	it("answers 204 and 404 to a double click that deletes the following months", async () => {
+	it("answers 200 and 404 to a double click that deletes the following months", async () => {
 		const { authorization, series, rows } = await setupSeriesRows();
 
 		const responses = await Promise.all([
@@ -6411,7 +6421,7 @@ describe("DELETE /api/v1/periods/:year/:month/transactions/:id in a series", () 
 		]);
 
 		expect(responses.map(outcomeOf).sort()).toEqual([
-			"204",
+			"200",
 			"404 TRANSACTION_NOT_FOUND"
 		]);
 		expect(await seriesMonths(series.id)).toEqual(["2026-08"]);
@@ -6431,7 +6441,7 @@ describe("DELETE /api/v1/periods/:year/:month/transactions/:id in a series", () 
 			)
 		]);
 
-		expect(deleted.status).toBe(204);
+		expect(deleted.status).toBe(200);
 		expect(["200", "404 TRANSACTION_NOT_FOUND"]).toContain(
 			outcomeOf(edited)
 		);
@@ -6458,7 +6468,7 @@ describe("DELETE /api/v1/periods/:year/:month/transactions/:id in a series", () 
 				})
 		]);
 
-		expect(deleted.status).toBe(204);
+		expect(deleted.status).toBe(200);
 		expect(["201", "404 TRANSACTION_NOT_FOUND"]).toContain(
 			outcomeOf(added)
 		);
@@ -6817,7 +6827,7 @@ describe("Month journey over HTTP", () => {
 			listedRow(second.body)
 		]);
 		expect(idsOf(sectionsAfterRefused)).toEqual([sectionId]);
-		expect(emptied.map(({ status }) => status)).toEqual([204, 204]);
+		expect(emptied.map(({ status }) => status)).toEqual([200, 200]);
 		expect(afterEmptied).toEqual([]);
 		expect(deleted.status).toBe(204);
 		expect(sectionsAfterDelete.body).toEqual([]);
@@ -6965,9 +6975,9 @@ describe("rows of an erratic user", () => {
 			const rows = await expectMonthInvariants(month);
 
 			expect(created.status).toBe(201);
-			expect(deleted.status).toBe(204);
+			expect(deleted.status).toBe(200);
 			expect(doubleClick.map(({ status }) => status)).toEqual([201, 201]);
-			expect(deletedBoth.map(({ status }) => status)).toEqual([204, 204]);
+			expect(deletedBoth.map(({ status }) => status)).toEqual([200, 200]);
 			expect(rows).toEqual([]);
 			expect(await countOf(Transaction)).toBe(0);
 		});
@@ -6996,7 +7006,7 @@ describe("rows of an erratic user", () => {
 
 			expect(first.status).toBe(201);
 			expect(first.body).toMatchObject({ amount: 33_333, myShare: 8333 });
-			expect(deleted.status).toBe(204);
+			expect(deleted.status).toBe(200);
 			expect(again.status).toBe(201);
 			expect(idOf(again)).not.toBe(idOf(first));
 			expect({
@@ -7310,7 +7320,7 @@ describe("rows of an erratic user", () => {
 			expectError(refused, 401, "UNAUTHORIZED");
 			expect(keptRow).not.toBeNull();
 			expect(reactivated.status).toBe(204);
-			expect(deleted.status).toBe(204);
+			expect(deleted.status).toBe(200);
 			expect(afterDelete).toEqual([]);
 		});
 	});
@@ -7520,7 +7530,7 @@ describe("Series journey over HTTP", () => {
 			api().delete(transactionPath(2027, 3, marchArriendo.id)),
 			"this"
 		).set("Authorization", authorization);
-		expect(gap.status).toBe(204);
+		expect(gap.status).toBe(200);
 		await createMonthOverHttp(authorization, 2027, 4);
 		expect(
 			await rowsNamed(authorization, 2027, 4, "Arriendo")
@@ -7549,7 +7559,8 @@ describe("Series journey over HTTP", () => {
 				{ year: 2027, month: 2 },
 				{ year: 2027, month: 4 }
 			],
-			skipped: []
+			skipped: [],
+			closed: []
 		});
 		expect(
 			await rowsNamed(authorization, 2027, 2, "Arriendo")
@@ -7580,7 +7591,8 @@ describe("Series journey over HTTP", () => {
 		expect(moved.status).toBe(200);
 		expect((moved.body as SeriesRowBody).propagation).toEqual({
 			applied: [{ year: 2027, month: 2 }],
-			skipped: [{ year: 2027, month: 4 }]
+			skipped: [{ year: 2027, month: 4 }],
+			closed: []
 		});
 		expect(
 			await rowsNamed(authorization, 2027, 2, "Arriendo")
@@ -7619,14 +7631,15 @@ describe("Series journey over HTTP", () => {
 				{ year: 2027, month: 3 },
 				{ year: 2027, month: 4 }
 			],
-			skipped: []
+			skipped: [],
+			closed: []
 		});
 		const [marchGym] = await rowsNamed(authorization, 2027, 3, "Gimnasio");
 		const cancelled = await withScope(
 			api().delete(transactionPath(2027, 3, marchGym.id)),
 			"following"
 		).set("Authorization", authorization);
-		expect(cancelled.status).toBe(204);
+		expect(cancelled.status).toBe(200);
 		expect(await rowsNamed(authorization, 2027, 4, "Gimnasio")).toEqual([]);
 		const februaryGym = await rowsNamed(authorization, 2027, 2, "Gimnasio");
 		expect(februaryGym).toHaveLength(1);

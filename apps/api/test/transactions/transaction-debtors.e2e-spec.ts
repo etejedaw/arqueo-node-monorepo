@@ -136,7 +136,7 @@ async function deleteRow(
 		monthPath(month, `/transactions/${id}?scope=${scope}`),
 		authorization
 	);
-	expect(response.status).toBe(204);
+	expect(response.status).toBe(200);
 }
 
 async function rowsIn(
@@ -219,7 +219,8 @@ describe("creating an installment with a debtor", () => {
 
 		expect(row.propagation).toEqual({
 			applied: [{ year: 2026, month: 10 }],
-			skipped: [{ year: 2026, month: 11 }]
+			skipped: [{ year: 2026, month: 11 }],
+			closed: []
 		});
 		expect(await twinAmounts(scenario, [10, 11])).toEqual([
 			DEBT,
@@ -367,7 +368,8 @@ describe("setting the debtor of an existing row", () => {
 
 		expect((response.body as RowBody).propagation).toEqual({
 			applied: [{ year: 2026, month: 10 }],
-			skipped: []
+			skipped: [],
+			closed: []
 		});
 		expect(await twinAmounts(scenario, [9, 10])).toEqual([DEBT, DEBT]);
 		expect(await seriesIdsOfUser(scenario.userId)).toHaveLength(2);
@@ -517,7 +519,11 @@ describe("removing the debtor", () => {
 
 		expect(response.body).toMatchObject({
 			debtor: null,
-			propagation: { applied: [{ year: 2026, month: 11 }], skipped: [] }
+			propagation: {
+				applied: [{ year: 2026, month: 11 }],
+				skipped: [],
+				closed: []
+			}
 		});
 		expect(await twinAmounts(scenario, [9, 10, 11])).toEqual([
 			DEBT,

@@ -248,7 +248,11 @@ describe("contacts of a row", () => {
 			both
 		);
 		expect(all.body).toMatchObject({
-			propagation: { applied: [{ year: 2026, month: 10 }], skipped: [] }
+			propagation: {
+				applied: [{ year: 2026, month: 10 }],
+				skipped: [],
+				closed: []
+			}
 		});
 		expect(await contactsOfMonth(10, authorization)).toEqual([
 			[contact.id, contact.id]

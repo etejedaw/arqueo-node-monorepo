@@ -183,14 +183,20 @@ export class TransactionDebtorsService {
 		manager: EntityManager,
 		period: TransactionPeriod,
 		debtorSeries: TransactionSeries
-	): Promise<void> {
+	): Promise<Propagation> {
 		const rows = await this.seriesService.lockRowsFrom(
 			manager,
 			period,
 			debtorSeries.id
 		);
-		await manager.remove(rowsOf(rows));
+		await manager.remove(currentOf(rows));
+		const propagation = await this.seriesService.removeRows(
+			manager,
+			rows.following
+		);
 		await this.seriesService.end(manager, debtorSeries);
+
+		return propagation;
 	}
 
 	private async findContactName(
@@ -299,8 +305,4 @@ export class TransactionDebtorsService {
 
 function currentOf({ current }: SeriesRows): Transaction[] {
 	return current ? [current] : [];
-}
-
-function rowsOf(rows: SeriesRows): Transaction[] {
-	return [...currentOf(rows), ...rows.following];
 }

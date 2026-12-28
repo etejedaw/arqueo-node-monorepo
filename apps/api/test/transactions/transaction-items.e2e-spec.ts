@@ -1966,7 +1966,7 @@ describe("POST /api/v1/periods/:year/:month/transactions/:id/items with unexpect
 			]);
 
 			expect([201, 404]).toContain(created.status);
-			expect(deleted.status).toBe(204);
+			expect(deleted.status).toBe(200);
 			expect(await countOf(TransactionItem)).toBe(0);
 		});
 	});
@@ -3236,7 +3236,7 @@ describe("PATCH /api/v1/periods/:year/:month/transactions/:id/items/:itemId with
 			]);
 
 			expect([200, 404]).toContain(edited.status);
-			expect(deleted.status).toBe(204);
+			expect(deleted.status).toBe(200);
 			expect(await countOf(TransactionItem)).toBe(0);
 		});
 	});
@@ -4001,7 +4001,7 @@ describe("DELETE /api/v1/periods/:year/:month/transactions/:id/items/:itemId wit
 		]);
 
 		expect([204, 404]).toContain(item.status);
-		expect(row.status).toBe(204);
+		expect(row.status).toBe(200);
 		expect(await countOf(TransactionItem)).toBe(0);
 	});
 

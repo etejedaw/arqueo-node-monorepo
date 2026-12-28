@@ -4,6 +4,7 @@ import { In } from "typeorm";
 
 import { ContactNotFoundError } from "../../src/contacts/contacts.errors";
 import { ContactsService } from "../../src/contacts/contacts.service";
+import { PeriodsService } from "../../src/periods/periods.service";
 import { SectionsService } from "../../src/sections/sections.service";
 import { Transaction } from "../../src/transactions/entities/transaction.entity";
 import { TransactionItem } from "../../src/transactions/entities/transaction-item.entity";
@@ -37,7 +38,8 @@ const PERIOD = {
 	id: PERIOD_ID,
 	userId: "3f1c2a9e-6b1d-4c3e-9a7f-2d5e8b0c4a11",
 	year: 2026,
-	month: 9
+	month: 9,
+	closedAt: null
 };
 
 const SERIES_ID = "9e8d7c6b-5a49-4382-a716-05f4e3d2c1b0";
@@ -47,10 +49,15 @@ const OCTOBER = {
 	id: "8b2e6d3f-1c4a-4f9b-8d75-2a3e4f5b6c7d",
 	month: 10
 };
-const PROPAGATION = { applied: [{ year: 2026, month: 10 }], skipped: [] };
+const PROPAGATION = {
+	applied: [{ year: 2026, month: 10 }],
+	skipped: [],
+	closed: []
+};
 const DEBTOR_PROPAGATION = {
 	applied: [{ year: 2026, month: 11 }],
-	skipped: []
+	skipped: [],
+	closed: []
 };
 const CONTACT_ID = "aa11bb22-cc33-4d44-8e55-ff6677889900";
 const DEBTOR = {
@@ -199,6 +206,7 @@ function createManagerMock() {
 describe("TransactionsService", () => {
 	let service: TransactionsService;
 	let manager: ReturnType<typeof createManagerMock>;
+	let periodsService: { assertOpen: jest.Mock };
 	let sectionsService: { findOne: jest.Mock };
 	let splitsService: { findAll: jest.Mock; replace: jest.Mock };
 	let debtorsService: Record<
@@ -221,6 +229,9 @@ describe("TransactionsService", () => {
 
 	beforeEach(async () => {
 		manager = createManagerMock();
+		periodsService = {
+			assertOpen: jest.fn().mockResolvedValue(undefined)
+		};
 		sectionsService = { findOne: jest.fn() };
 		splitsService = {
 			findAll: jest.fn().mockResolvedValue([]),
@@ -230,7 +241,7 @@ describe("TransactionsService", () => {
 			assign: jest.fn().mockResolvedValue(DEBTOR_PROPAGATION),
 			remove: jest.fn().mockResolvedValue(DEBTOR_PROPAGATION),
 			cutFollowing: jest.fn().mockResolvedValue(DEBTOR_PROPAGATION),
-			cutFrom: jest.fn().mockResolvedValue(undefined)
+			cutFrom: jest.fn().mockResolvedValue(DEBTOR_PROPAGATION)
 		};
 		contactsService = {
 			lockAssignable: jest.fn().mockResolvedValue({ id: CONTACT_ID })
@@ -254,6 +265,7 @@ describe("TransactionsService", () => {
 					provide: getRepositoryToken(Transaction),
 					useValue: { manager }
 				},
+				{ provide: PeriodsService, useValue: periodsService },
 				{ provide: SectionsService, useValue: sectionsService },
 				{ provide: SeriesService, useValue: seriesService },
 				{ provide: SplitsService, useValue: splitsService },
@@ -793,24 +805,7 @@ describe("TransactionsService", () => {
 			);
 		});
 
-		it("locks the month for share before the row when the body brings a section", async () => {
-			givenLocked();
-			givenStored({ sectionId: OTHER_SECTION_ID });
-
-			await service.update(PERIOD, TRANSACTION_ID, {
-				sectionId: OTHER_SECTION_ID
-			});
-
-			expect(manager.findOne).toHaveBeenNthCalledWith(1, "Period", {
-				where: { id: PERIOD_ID },
-				lock: { mode: "pessimistic_read" }
-			});
-			expect(manager.findOne.mock.invocationCallOrder[0]).toBeLessThan(
-				manager.lockBuilder.getOne.mock.invocationCallOrder[0]
-			);
-		});
-
-		it("does not lock the month when the body brings no section", async () => {
+		it("checks that the month is open before locking the row", async () => {
 			givenLocked();
 			givenStored();
 
@@ -818,7 +813,15 @@ describe("TransactionsService", () => {
 				description: "Arriendo depto"
 			});
 
-			expect(manager.findOne).not.toHaveBeenCalled();
+			expect(periodsService.assertOpen).toHaveBeenCalledWith(
+				PERIOD_ID,
+				manager
+			);
+			expect(
+				periodsService.assertOpen.mock.invocationCallOrder[0]
+			).toBeLessThan(
+				manager.lockBuilder.getOne.mock.invocationCallOrder[0]
+			);
 		});
 
 		it("lets the sections service answer when the new section is not in that month", async () => {
@@ -1348,7 +1351,11 @@ describe("TransactionsService", () => {
 
 			expect(seriesService.lockMonthsFrom).not.toHaveBeenCalled();
 			expect(seriesService.applyToFollowing).not.toHaveBeenCalled();
-			expect(result.propagation).toEqual({ applied: [], skipped: [] });
+			expect(result.propagation).toEqual({
+				applied: [],
+				skipped: [],
+				closed: []
+			});
 		});
 
 		it("locks the user, starts a recurring series for a row without series and copies it into the following months", async () => {
@@ -1510,7 +1517,10 @@ describe("TransactionsService", () => {
 				manager,
 				PERIOD
 			);
-			expect(manager.remove).toHaveBeenCalledWith(rows);
+			expect(manager.remove).toHaveBeenCalledWith(rows[0]);
+			expect(seriesService.removeRows).toHaveBeenCalledWith(manager, [
+				rows[1]
+			]);
 			expect(seriesService.end).toHaveBeenCalledWith(manager, series);
 		});
 
@@ -1526,7 +1536,7 @@ describe("TransactionsService", () => {
 
 			expect(seriesService.lock).not.toHaveBeenCalled();
 			expect(seriesService.lockMonthsFrom).not.toHaveBeenCalled();
-			expect(manager.remove).toHaveBeenCalledWith([locked]);
+			expect(manager.remove).toHaveBeenCalledWith(locked);
 			expect(seriesService.end).not.toHaveBeenCalled();
 		});
 
@@ -1651,7 +1661,8 @@ describe("TransactionsService", () => {
 					{ year: 2026, month: 10 },
 					{ year: 2026, month: 11 }
 				],
-				skipped: []
+				skipped: [],
+				closed: []
 			});
 		});
 

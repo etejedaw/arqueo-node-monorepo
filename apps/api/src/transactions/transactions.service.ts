@@ -10,6 +10,7 @@ import {
 
 import { sortOrderAfter } from "../common/sorting/sort-order-after";
 import { ContactsService } from "../contacts/contacts.service";
+import { PeriodsService } from "../periods/periods.service";
 import { SectionsService } from "../sections/sections.service";
 import { CreateTransactionDto } from "./dto/create-transaction.dto";
 import { CreateTransactionItemDto } from "./dto/create-transaction-item.dto";
@@ -64,6 +65,7 @@ export class TransactionsService {
 	constructor(
 		@InjectRepository(Transaction)
 		private readonly transactionsRepository: Repository<Transaction>,
+		private readonly periodsService: PeriodsService,
 		private readonly sectionsService: SectionsService,
 		private readonly seriesService: SeriesService,
 		private readonly splitsService: SplitsService,
@@ -112,6 +114,7 @@ export class TransactionsService {
 		periodId: string,
 		id: string
 	): Promise<Transaction> {
+		await this.periodsService.assertOpen(periodId, manager);
 		const transaction = await manager
 			.createQueryBuilder(Transaction, "transaction")
 			.innerJoin("transaction.section", "section")
@@ -185,8 +188,7 @@ export class TransactionsService {
 								period
 							)
 						: [];
-				if (debtor && scope === "this")
-					await this.lockPeriodForShare(manager, period.id);
+				await this.periodsService.assertOpen(period.id, manager);
 				const section = await this.lockSectionForShare(
 					manager,
 					period.id,
@@ -304,6 +306,7 @@ export class TransactionsService {
 
 	async payAllInSection(periodId: string, sectionId: string): Promise<void> {
 		await this.transactionsRepository.manager.transaction(async manager => {
+			await this.periodsService.assertOpen(periodId, manager);
 			const section = await this.lockSectionForShare(
 				manager,
 				periodId,
@@ -330,7 +333,7 @@ export class TransactionsService {
 		period: TransactionPeriod,
 		id: string,
 		scope: SeriesScope = "this"
-	): Promise<void> {
+	): Promise<Propagation | null> {
 		if (scope === "this") {
 			await this.transactionsRepository.manager.transaction(
 				async manager => {
@@ -342,16 +345,16 @@ export class TransactionsService {
 					await manager.remove(transaction);
 				}
 			);
-			return;
+			return null;
 		}
 
-		await this.retryOnSeriesChange(async () => {
-			await this.transactionsRepository.manager.transaction(
-				async manager => {
-					await this.removeWithFollowing(manager, period, id);
-				}
-			);
-		});
+		return await this.retryOnSeriesChange(
+			async () =>
+				await this.transactionsRepository.manager.transaction(
+					async manager =>
+						await this.removeWithFollowing(manager, period, id)
+				)
+		);
 	}
 
 	async removeContact(userId: string, contactId: string): Promise<void> {
@@ -390,8 +393,6 @@ export class TransactionsService {
 			async manager => {
 				if (assignsContact(changes))
 					await this.lockUserForKeyShare(manager, period.userId);
-				if (changes.sectionId !== undefined)
-					await this.lockPeriodForShare(manager, period.id);
 				const transaction = await this.lockForUpdate(
 					manager,
 					period.id,
@@ -446,11 +447,6 @@ export class TransactionsService {
 		const following = touchesFollowing
 			? await this.seriesService.lockMonthsFrom(manager, period)
 			: [];
-		if (
-			!touchesFollowing &&
-			(changes.sectionId !== undefined || flags.debtor)
-		)
-			await this.lockPeriodForShare(manager, period.id);
 		const { current, following: followingRows } =
 			keptSeries && touchesFollowing
 				? await this.lockWithFollowing(
@@ -509,10 +505,9 @@ export class TransactionsService {
 							locked.debtorSeries
 						)
 					: emptyPropagation();
+				const cut = mergePropagations(removed, debtorRemoved);
 				propagation =
-					scope === "following"
-						? mergePropagations(removed, debtorRemoved)
-						: null;
+					scope === "following" || cut.closed.length > 0 ? cut : null;
 			} else if (keptSeries && scope === "following") {
 				propagation = hasFollowingChanges(changes)
 					? await this.seriesService.applyToFollowing(
@@ -565,7 +560,7 @@ export class TransactionsService {
 		manager: EntityManager,
 		period: TransactionPeriod,
 		id: string
-	): Promise<void> {
+	): Promise<Propagation> {
 		const seenSeriesId = await this.findSeriesIdOf(manager, period.id, id);
 		const locked = seenSeriesId
 			? await this.seriesService.lock(manager, seenSeriesId)
@@ -581,14 +576,18 @@ export class TransactionsService {
 		if (current.seriesId !== seenSeriesId)
 			throw new TransactionSeriesChangedError(id);
 
-		await manager.remove([current, ...following]);
+		await manager.remove(current);
+		const removed = await this.seriesService.removeRows(manager, following);
 		if (series) await this.seriesService.end(manager, series);
-		if (locked?.debtorSeries)
-			await this.debtorsService.cutFrom(
-				manager,
-				period,
-				locked.debtorSeries
-			);
+		const debtorRemoved = locked?.debtorSeries
+			? await this.debtorsService.cutFrom(
+					manager,
+					period,
+					locked.debtorSeries
+				)
+			: emptyPropagation();
+
+		return mergePropagations(removed, debtorRemoved);
 	}
 
 	private async startSeries(
@@ -744,6 +743,7 @@ export class TransactionsService {
 		id: string,
 		seriesId: string
 	): Promise<LockedSeriesRows> {
+		await this.periodsService.assertOpen(period.id, manager);
 		const rows = await manager
 			.createQueryBuilder(Transaction, "transaction")
 			.innerJoin("transaction.section", "section")
@@ -848,16 +848,6 @@ export class TransactionsService {
 			.addOrderBy("item.date", "ASC")
 			.addOrderBy("item.createdAt", "ASC")
 			.addOrderBy("item.id", "ASC");
-	}
-
-	private async lockPeriodForShare(
-		manager: EntityManager,
-		periodId: string
-	): Promise<void> {
-		await manager.findOne("Period", {
-			where: { id: periodId },
-			lock: { mode: "pessimistic_read" }
-		});
 	}
 
 	private async isRecurringByDefault(

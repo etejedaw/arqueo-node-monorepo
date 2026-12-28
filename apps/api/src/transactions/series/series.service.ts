@@ -348,6 +348,10 @@ export class SeriesService {
 			const installmentNumber = installmentNumberAt(position, month);
 			if (exceedsInstallments(installmentNumber, series.installmentTotal))
 				continue;
+			if (month.closedAt !== null) {
+				propagation.closed.push(toYearMonth(month));
+				continue;
+			}
 
 			const sectionId = sectionByPeriod.get(month.id)?.id;
 			if (!sectionId) {
@@ -406,6 +410,10 @@ export class SeriesService {
 		for (const month of months) {
 			const row = rows.find(({ id }) => id === month.id);
 			if (!row) continue;
+			if (month.closedAt !== null) {
+				propagation.closed.push(toYearMonth(month));
+				continue;
+			}
 
 			const section = sectionByPeriod.get(month.periodId);
 			if (sectionCode !== null && !section) {
@@ -441,11 +449,16 @@ export class SeriesService {
 		rows: Transaction[]
 	): Promise<Propagation> {
 		const months = await this.findRowMonths(manager, rows);
-		await manager.remove(rows);
+		const openMonths = months.filter(({ closedAt }) => closedAt === null);
+		const removableIds = new Set(openMonths.map(({ id }) => id));
+		await manager.remove(rows.filter(({ id }) => removableIds.has(id)));
 
 		return {
-			applied: months.map(month => toYearMonth(month)),
-			skipped: []
+			applied: openMonths.map(month => toYearMonth(month)),
+			skipped: [],
+			closed: months
+				.filter(({ closedAt }) => closedAt !== null)
+				.map(month => toYearMonth(month))
 		};
 	}
 
@@ -532,6 +545,7 @@ export class SeriesService {
 			.addSelect("period.id", "periodId")
 			.addSelect("period.year", "year")
 			.addSelect("period.month", "month")
+			.addSelect("period.closedAt", "closedAt")
 			.innerJoin("transaction.section", "section")
 			.innerJoin("Period", "period", "period.id = section.periodId")
 			.where("transaction.id IN (:...ids)", {

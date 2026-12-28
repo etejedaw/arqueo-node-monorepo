@@ -32,7 +32,7 @@ describe("TransactionsController", () => {
 			findAllByPeriod: jest.fn().mockResolvedValue([ROW]),
 			create: jest.fn().mockResolvedValue(ROW),
 			update: jest.fn().mockResolvedValue(ROW),
-			remove: jest.fn().mockResolvedValue(undefined)
+			remove: jest.fn().mockResolvedValue(null)
 		};
 
 		const moduleRef = await Test.createTestingModule({
@@ -129,7 +129,7 @@ describe("TransactionsController", () => {
 	it("removes a row of the user's month", async () => {
 		await expect(
 			controller.remove(USER, 2026, 9, TRANSACTION_ID, {})
-		).resolves.toBeUndefined();
+		).resolves.toEqual({ propagation: null });
 
 		expect(periodsService.findOne).toHaveBeenCalledWith(USER.id, 2026, 9);
 		expect(transactionsService.remove).toHaveBeenCalledWith(

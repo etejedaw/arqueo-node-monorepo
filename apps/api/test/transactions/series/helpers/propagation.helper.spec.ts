@@ -8,9 +8,26 @@ describe("mergePropagations", () => {
 	it("lists each month once, in order, and as skipped if any series skipped it", () => {
 		expect(
 			mergePropagations(
-				{ applied: [JANUARY, OCTOBER], skipped: [] },
-				{ applied: [OCTOBER], skipped: [JANUARY, NOVEMBER] }
+				{ applied: [JANUARY, OCTOBER], skipped: [], closed: [] },
+				{ applied: [OCTOBER], skipped: [JANUARY, NOVEMBER], closed: [] }
 			)
-		).toEqual({ applied: [OCTOBER], skipped: [NOVEMBER, JANUARY] });
+		).toEqual({
+			applied: [OCTOBER],
+			skipped: [NOVEMBER, JANUARY],
+			closed: []
+		});
+	});
+
+	it("lists once the closed months that both series left as they were", () => {
+		expect(
+			mergePropagations(
+				{ applied: [OCTOBER], skipped: [], closed: [JANUARY] },
+				{ applied: [], skipped: [], closed: [JANUARY, NOVEMBER] }
+			)
+		).toEqual({
+			applied: [OCTOBER],
+			skipped: [],
+			closed: [NOVEMBER, JANUARY]
+		});
 	});
 });

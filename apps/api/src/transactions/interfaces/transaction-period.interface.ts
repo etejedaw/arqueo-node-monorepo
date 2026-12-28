@@ -3,4 +3,5 @@ export interface TransactionPeriod {
 	userId: string;
 	year: number;
 	month: number;
+	closedAt: Date | null;
 }
