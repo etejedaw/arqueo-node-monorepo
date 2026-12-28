@@ -121,6 +121,7 @@ Los roles y los permisos de cada uno se definen en `src/auth/auth.permissions.ts
 - **Una clase de tools lleva `@UseFilters(McpErrorsFilter)`.** Los filtros globales escriben una respuesta HTTP, que en una llamada MCP no existe.
 - **Una tool que edita o borra lleva `DESTRUCTIVE_TOOL`, y una que solo agrega, `WRITE_TOOL`**, que es lo que la especificación entiende por destructivo: el cliente puede pedir confirmación según eso.
 - **El schema de una tool describe la entrada y el DTO la valida**, para que las reglas vivan en un solo lugar y el error diga qué campo falla.
+- **Una tool que agrega ítems responde un resumen y no el asiento con su detalle.** El asistente ya tiene lo que mandó, y repetírselo en cada llamada llena su contexto.
 - **Un guard, pipe, interceptor o filtro global también corre en las llamadas MCP**, donde `switchToHttp()` no devuelve el request. El que lo lea revisa antes `context.getType()`.
 - **Un token de OAuth solo sirve en `/api/mcp`, y uno de la sesión no sirve ahí.** Por eso los de OAuth son opacos y no un JWT firmado con el secreto de la sesión.
 - **`PUBLIC_URL` es el origen con que los tokens quedan atados a esta instancia**, y las URLs que publica OAuth salen de ella y no de los headers del request, que un cliente puede inventar. Cambiarla desconecta las apps.
