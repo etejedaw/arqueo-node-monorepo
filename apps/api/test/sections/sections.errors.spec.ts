@@ -3,7 +3,6 @@ import { FILTER_CATCH_EXCEPTIONS } from "@nestjs/common/constants";
 
 import { DomainError } from "../../src/common/errors/domain.error";
 import {
-	InvalidShareError,
 	SectionCodeAlreadyInUseError,
 	SectionNotEmptyError,
 	SectionNotFoundError,
@@ -41,12 +40,6 @@ describe("sections errors", () => {
 			code: "SECTION_ORDER_OUTDATED",
 			message:
 				"The order does not match the current sections of the month"
-		},
-		{
-			error: new InvalidShareError("percent", 150),
-			statusCode: 422,
-			code: "INVALID_SHARE",
-			message: "The share is not valid for that share type"
 		}
 	])(
 		"answers $code with status $statusCode and its Spanish message",
@@ -70,8 +63,7 @@ describe("sections errors", () => {
 			SectionNotFoundError,
 			SectionCodeAlreadyInUseError,
 			SectionNotEmptyError,
-			SectionOrderOutdatedError,
-			InvalidShareError
+			SectionOrderOutdatedError
 		]);
 	});
 });

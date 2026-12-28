@@ -81,7 +81,6 @@ const SECTION: TransactionSection = {
 	periodId: PERIOD_ID,
 	code: "hogar",
 	type: "expense",
-	shareType: "percent",
 	shareValue: 50,
 	recurringByDefault: false
 };

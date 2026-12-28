@@ -7,7 +7,6 @@ const nonNullableFields = [
 	"sortOrder",
 	"countsInTotal",
 	"recurringByDefault",
-	"shareType",
 	"shareValue",
 	"name"
 ];
@@ -21,8 +20,8 @@ describe("UpdateSectionDto", () => {
 	it.each([
 		["sortOrder", 2_147_483_647, []],
 		["sortOrder", 2_147_483_648, ["sortOrder"]],
-		["shareValue", Number.MAX_SAFE_INTEGER, []],
-		["shareValue", 1e20, ["shareValue"]]
+		["shareValue", 100, []],
+		["shareValue", 101, ["shareValue"]]
 	])(
 		"checks the upper bound of %s with %p",
 		async (field, value, expected) => {
@@ -42,8 +41,7 @@ describe("UpdateSectionDto", () => {
 				sortOrder: 2,
 				countsInTotal: false,
 				recurringByDefault: true,
-				shareType: "fixed",
-				shareValue: 5000
+				shareValue: 50
 			})
 		).toEqual([]);
 	});
@@ -56,7 +54,7 @@ describe("UpdateSectionDto", () => {
 		expect(await failingFields({ description: null })).toEqual([]);
 	});
 
-	it.each(["code", "connect", "type"])(
+	it.each(["code", "connect", "type", "shareType"])(
 		"rejects %s through the whitelist",
 		async field => {
 			const dto = plainToInstance(UpdateSectionDto, { [field]: "x" });

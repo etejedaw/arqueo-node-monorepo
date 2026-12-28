@@ -6,7 +6,6 @@ import { ContactsService } from "../../src/contacts/contacts.service";
 import { PeriodsService } from "../../src/periods/periods.service";
 import { Section } from "../../src/sections/entities/section.entity";
 import {
-	InvalidShareError,
 	SectionCodeAlreadyInUseError,
 	SectionNotEmptyError,
 	SectionNotFoundError,
@@ -36,7 +35,6 @@ function buildSection(overrides: Partial<Section> = {}): Section {
 		sortOrder: 0,
 		countsInTotal: true,
 		recurringByDefault: false,
-		shareType: "percent",
 		shareValue: 100,
 		createdAt: TIMESTAMP,
 		updatedAt: TIMESTAMP,
@@ -421,37 +419,6 @@ describe("SectionsService", () => {
 			expect(section).not.toHaveProperty("connect");
 			expect(section.description).toBeNull();
 		});
-
-		it("rejects a percent share above 100", async () => {
-			await expect(
-				service.create(USER_ID, YEAR, MONTH, {
-					...input,
-					shareType: "percent",
-					shareValue: 101
-				})
-			).rejects.toBeInstanceOf(InvalidShareError);
-		});
-
-		it("rejects a share value above 100 when the type defaults to percent", async () => {
-			await expect(
-				service.create(USER_ID, YEAR, MONTH, {
-					...input,
-					shareValue: 150
-				})
-			).rejects.toBeInstanceOf(InvalidShareError);
-		});
-
-		it("accepts a fixed share above 100", async () => {
-			givenPeriodCodes();
-
-			const section = await service.create(USER_ID, YEAR, MONTH, {
-				...input,
-				shareType: "fixed",
-				shareValue: 250000
-			});
-
-			expect(section.shareValue).toBe(250000);
-		});
 	});
 
 	describe("update", () => {
@@ -470,19 +437,6 @@ describe("SectionsService", () => {
 			expect(section.name).toBe("Gastos del hogar");
 			expect(section.code).toBe("egresos-hogar");
 			expect(section.periodId).toBe(PERIOD_ID);
-		});
-
-		it("validates the share against the final result", async () => {
-			repository.findOne.mockResolvedValue(
-				buildSection({ shareType: "fixed", shareValue: 250000 })
-			);
-
-			await expect(
-				service.update(USER_ID, PERIOD_ID, SECTION_ID, {
-					shareType: "percent"
-				})
-			).rejects.toBeInstanceOf(InvalidShareError);
-			expect(repository.save).not.toHaveBeenCalled();
 		});
 
 		it("throws SectionNotFoundError when the section does not exist", async () => {
@@ -678,8 +632,7 @@ describe("SectionsService", () => {
 			sortOrder: 3,
 			countsInTotal: false,
 			recurringByDefault: true,
-			shareType: "fixed",
-			shareValue: 5000
+			shareValue: 50
 		});
 
 		it("copies the sections without their rows", async () => {
@@ -706,8 +659,7 @@ describe("SectionsService", () => {
 					sortOrder: 0,
 					countsInTotal: false,
 					recurringByDefault: true,
-					shareType: "fixed",
-					shareValue: 5000,
+					shareValue: 50,
 					defaultContactId: null
 				})
 			]);

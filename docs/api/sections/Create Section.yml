@@ -1,114 +1,109 @@
 info:
-  name: Create Section
-  type: http
-  seq: 2
+    name: Create Section
+    type: http
+    seq: 2
 
 http:
-  method: POST
-  url: "{{BASE_URL}}/periods/{{YEAR}}/{{MONTH}}/sections"
-  body:
-    type: json
-    data: |-
-      {
-        "name": "Egresos Hogar",
-        "type": "expense",
-        "description": "Gastos fijos de la casa",
-        "sortOrder": 1,
-        "countsInTotal": true,
-        "recurringByDefault": false,
-        "shareType": "percent",
-        "shareValue": 100
-      }
-  auth: inherit
+    method: POST
+    url: "{{BASE_URL}}/periods/{{YEAR}}/{{MONTH}}/sections"
+    body:
+        type: json
+        data: |-
+            {
+              "name": "Egresos Hogar",
+              "type": "expense",
+              "description": "Gastos fijos de la casa",
+              "sortOrder": 1,
+              "countsInTotal": true,
+              "recurringByDefault": false,
+              "shareValue": 100
+            }
+    auth: inherit
 
 runtime:
-  scripts:
-    - type: after-response
-      code: |-
-        bru.setVar("SECTION_ID", res.body.id)
+    scripts:
+        - type: after-response
+          code: |-
+              bru.setVar("SECTION_ID", res.body.id)
 
 settings:
-  encodeUrl: true
-  timeout: 0
-  followRedirects: true
-  maxRedirects: 5
-  forwardAuthorizationHeader: true
+    encodeUrl: true
+    timeout: 0
+    followRedirects: true
+    maxRedirects: 5
+    forwardAuthorizationHeader: true
 
 docs: |-
-  # Create Section
+    # Create Section
 
-  Crea una sección en un mes. El `code` identifica la sección a través de los meses y decide con qué secciones de otros meses se conecta.
+    Crea una sección en un mes. El `code` identifica la sección a través de los meses y decide con qué secciones de otros meses se conecta.
 
-  **Auth:** Bearer token
+    **Auth:** Bearer token
 
-  El token lo hereda de la carpeta, que usa la variable `{{TOKEN}}` que guarda `Login` en su script `after-response`: hay que loguearse antes.
+    El token lo hereda de la carpeta, que usa la variable `{{TOKEN}}` que guarda `Login` en su script `after-response`: hay que loguearse antes.
 
-  Lleva `@Auth("sections:create")`: `JwtAuthGuard` exige sesión y después `PermissionsGuard` exige el permiso `sections:create`. El rol `user` y el rol `admin` lo tienen, a través de `sections:manage`.
+    Lleva `@Auth("sections:create")`: `JwtAuthGuard` exige sesión y después `PermissionsGuard` exige el permiso `sections:create`. El rol `user` y el rol `admin` lo tienen, a través de `sections:manage`.
 
-  ## Path params
-  - `year` (int) — año del mes, de 2000 a 2100. En la colección es `{{YEAR}}`, que setea `Create Period`.
-  - `month` (int) — mes, de 1 a 12. En la colección es `{{MONTH}}`, que setea `Create Period`.
+    ## Path params
+    - `year` (int) — año del mes, de 2000 a 2100. En la colección es `{{YEAR}}`, que setea `Create Period`.
+    - `month` (int) — mes, de 1 a 12. En la colección es `{{MONTH}}`, que setea `Create Period`.
 
-  ## Request body
-  ```json
-  {
-    "name": "Egresos Hogar",
-    "type": "expense",
-    "description": "Gastos fijos de la casa",
-    "sortOrder": 1,
-    "countsInTotal": true,
-    "recurringByDefault": false,
-    "shareType": "percent",
-    "shareValue": 100
-  }
-  ```
+    ## Request body
+    ```json
+    {
+      "name": "Egresos Hogar",
+      "type": "expense",
+      "description": "Gastos fijos de la casa",
+      "sortOrder": 1,
+      "countsInTotal": true,
+      "recurringByDefault": false,
+      "shareValue": 100
+    }
+    ```
 
-  - `name` (string, obligatorio).
-  - `type` (`income` | `expense`, obligatorio).
-  - `description` (string, opcional).
-  - `sortOrder` (int de 0 a 2147483647, opcional). Si no viene, la sección va al final del mes: el `sortOrder` más alto de sus secciones más 1, o 0 si el mes no tiene ninguna, sin pasar de 2147483647.
-  - `countsInTotal` (boolean, opcional, por defecto `true`).
-  - `recurringByDefault` (boolean, opcional, por defecto `false`): los movimientos nuevos de la sección nacen como recurrentes.
-  - `shareType` (`percent` | `fixed`, opcional, por defecto `percent`). En una sección de ingreso la parte se guarda, pero no se aplica a sus filas.
-  - `shareValue` (number, opcional, por defecto 100; con `percent` va de 0 a 100).
-  - `defaultContactId` (uuid o `null`, opcional) — contacto activo que recibe el resto (monto menos parte propia) de las filas de la sección. En una sección de ingreso se guarda, sin efecto. Al crear un mes se copia solo si sigue activo.
-  - `code` (slug `^[a-z0-9]+(-[a-z0-9]+)*$`, opcional).
-  - `connect` (boolean, opcional).
+    - `name` (string, obligatorio).
+    - `type` (`income` | `expense`, obligatorio).
+    - `description` (string, opcional).
+    - `sortOrder` (int de 0 a 2147483647, opcional). Si no viene, la sección va al final del mes: el `sortOrder` más alto de sus secciones más 1, o 0 si el mes no tiene ninguna, sin pasar de 2147483647.
+    - `countsInTotal` (boolean, opcional, por defecto `true`).
+    - `recurringByDefault` (boolean, opcional, por defecto `false`): los movimientos nuevos de la sección nacen como recurrentes.
+    - `shareValue` (int de 0 a 100, opcional, por defecto 100): porcentaje propio de cada fila de la sección. En una sección de ingreso se guarda, pero no se aplica a sus filas.
+    - `defaultContactId` (uuid o `null`, opcional) — contacto activo que recibe el resto (monto menos parte propia) de las filas de la sección. En una sección de ingreso se guarda, sin efecto. Al crear un mes se copia solo si sigue activo.
+    - `code` (slug `^[a-z0-9]+(-[a-z0-9]+)*$`, opcional).
+    - `connect` (boolean, opcional).
 
-  ## Reglas del `code`
-  - Si no viene `code`, sale del nombre ("Egresos Hogar" → `egresos-hogar`) y la sección se conecta con la sección de meses anteriores que tenga ese `code`.
-  - Con `connect: false`, se usa un `code` que el usuario no haya usado en ningún mes (`egresos-hogar-2`), así que la sección no se conecta con ninguna.
-  - Si viene `code`, se usa tal cual; responde 409 si ya existe en ese mes.
+    ## Reglas del `code`
+    - Si no viene `code`, sale del nombre ("Egresos Hogar" → `egresos-hogar`) y la sección se conecta con la sección de meses anteriores que tenga ese `code`.
+    - Con `connect: false`, se usa un `code` que el usuario no haya usado en ningún mes (`egresos-hogar-2`), así que la sección no se conecta con ninguna.
+    - Si viene `code`, se usa tal cual; responde 409 si ya existe en ese mes.
 
-  ## Response 201
-  ```json
-  {
-    "id": "<uuid>",
-    "code": "egresos-hogar",
-    "name": "Egresos Hogar",
-    "description": "Gastos fijos de la casa",
-    "type": "expense",
-    "sortOrder": 1,
-    "countsInTotal": true,
-    "recurringByDefault": false,
-    "shareType": "percent",
-    "shareValue": 100,
-    "defaultContactId": null
-  }
-  ```
+    ## Response 201
+    ```json
+    {
+      "id": "<uuid>",
+      "code": "egresos-hogar",
+      "name": "Egresos Hogar",
+      "description": "Gastos fijos de la casa",
+      "type": "expense",
+      "sortOrder": 1,
+      "countsInTotal": true,
+      "recurringByDefault": false,
+      "shareValue": 100,
+      "defaultContactId": null
+    }
+    ```
 
-  Un script `after-response` guarda `id` en la variable `{{SECTION_ID}}`, que usan `Update Section` y `Delete Section`.
+    Un script `after-response` guarda `id` en la variable `{{SECTION_ID}}`, que usan `Update Section` y `Delete Section`.
 
-  ## Errors
-  - `401 UNAUTHORIZED` — falta el header `Authorization`, el esquema no es `Bearer`, el token está mal formado, expiró o se firmó con otro secreto, el usuario del token fue desactivado o borrado, o el token se emitió antes del último cambio de contraseña del usuario. Todos los casos responden igual.
-  - `403 FORBIDDEN` — el usuario del token no tiene el permiso requerido.
-  - `400 BAD_REQUEST` — `year` o `month` no son enteros escritos en decimal (`abc`, `9.5`, `0x9` o `9e0`).
-  - `400 INVALID_PERIOD` — `year` o `month` están fuera de rango (`year` de 2000 a 2100, `month` de 1 a 12).
-  - `404 PERIOD_NOT_FOUND` — no existe el mes, o es de otro usuario.
-  - `400 BAD_REQUEST` — el body no es JSON válido; lo rechaza el body parser de Express antes de validar el DTO.
-  - `409 SECTION_CODE_ALREADY_IN_USE` — se mandó un `code` que ya existe en ese mes.
-  - `404 CONTACT_NOT_FOUND` — `defaultContactId` no existe, es de otro usuario o está desactivado.
-  - `422 VALIDATION_FAILED` — body inválido según el DTO: `name` o `type` ausentes, `type` fuera de `income` y `expense`, `sortOrder` negativo o no entero, `countsInTotal`, `recurringByDefault` o `connect` no booleanos, `shareType` fuera de `percent` y `fixed`, `shareValue` negativo o no entero, `code` que no es un slug, o campos extra no permitidos. Responde `details: [{ field, messages }]` con un solo mensaje en inglés por campo.
-  - `415 UNSUPPORTED_MEDIA_TYPE` — el request trae body y su `Content-Type` no es `application/json` (con o sin `charset`).
-  - `422 INVALID_SHARE` — con `shareType` `percent`, `shareValue` es mayor que 100.
-  - `429 TOO_MANY_REQUESTS` — más de 300 requests por minuto desde la misma IP, sumando todas las rutas. Trae el header `Retry-After` con los segundos que faltan.
+    ## Errors
+    - `401 UNAUTHORIZED` — falta el header `Authorization`, el esquema no es `Bearer`, el token está mal formado, expiró o se firmó con otro secreto, el usuario del token fue desactivado o borrado, o el token se emitió antes del último cambio de contraseña del usuario. Todos los casos responden igual.
+    - `403 FORBIDDEN` — el usuario del token no tiene el permiso requerido.
+    - `400 BAD_REQUEST` — `year` o `month` no son enteros escritos en decimal (`abc`, `9.5`, `0x9` o `9e0`).
+    - `400 INVALID_PERIOD` — `year` o `month` están fuera de rango (`year` de 2000 a 2100, `month` de 1 a 12).
+    - `404 PERIOD_NOT_FOUND` — no existe el mes, o es de otro usuario.
+    - `400 BAD_REQUEST` — el body no es JSON válido; lo rechaza el body parser de Express antes de validar el DTO.
+    - `409 SECTION_CODE_ALREADY_IN_USE` — se mandó un `code` que ya existe en ese mes.
+    - `404 CONTACT_NOT_FOUND` — `defaultContactId` no existe, es de otro usuario o está desactivado.
+    - `422 VALIDATION_FAILED` — body inválido según el DTO: `name` o `type` ausentes, `type` fuera de `income` y `expense`, `sortOrder` negativo o no entero, `countsInTotal`, `recurringByDefault` o `connect` no booleanos, `shareValue` no entero o fuera de 0 a 100, `code` que no es un slug, o campos extra no permitidos. Responde `details: [{ field, messages }]` con un solo mensaje en inglés por campo.
+    - `415 UNSUPPORTED_MEDIA_TYPE` — el request trae body y su `Content-Type` no es `application/json` (con o sin `charset`).
+    - `429 TOO_MANY_REQUESTS` — más de 300 requests por minuto desde la misma IP, sumando todas las rutas. Trae el header `Retry-After` con los segundos que faltan.

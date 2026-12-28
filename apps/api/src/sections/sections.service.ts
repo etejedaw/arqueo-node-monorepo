@@ -19,17 +19,12 @@ import { pickFreeCode, toSectionCode } from "./helpers/to-section-code.helper";
 import { SectionCode } from "./interfaces/section-code.interface";
 import { MAX_SORT_ORDER } from "./sections.constants";
 import {
-	InvalidShareError,
 	SectionCodeAlreadyInUseError,
 	SectionNotEmptyError,
 	SectionNotFoundError,
 	SectionOrderOutdatedError
 } from "./sections.errors";
-import type { ShareType } from "./types/share-type.type";
 
-const DEFAULT_SHARE_TYPE: ShareType = "percent";
-const DEFAULT_SHARE_VALUE = 100;
-const MAX_PERCENT = 100;
 const MAX_CODE_ATTEMPTS = 5;
 const SECTION_ORDER: FindOptionsOrder<Section> = {
 	sortOrder: "ASC",
@@ -71,11 +66,6 @@ export class SectionsService {
 		month: number,
 		createSectionDto: CreateSectionDto
 	): Promise<Section> {
-		this.assertValidShare(
-			createSectionDto.shareType ?? DEFAULT_SHARE_TYPE,
-			createSectionDto.shareValue ?? DEFAULT_SHARE_VALUE
-		);
-
 		return await this.sectionsRepository.manager.transaction(
 			async manager => {
 				if (createSectionDto.defaultContactId)
@@ -111,7 +101,6 @@ export class SectionsService {
 		const assignsContact =
 			!!defaultContactId && defaultContactId !== section.defaultContactId;
 		this.sectionsRepository.merge(section, updateSectionDto);
-		this.assertValidShare(section.shareType, section.shareValue);
 
 		if (!assignsContact) return await this.sectionsRepository.save(section);
 
@@ -223,7 +212,6 @@ export class SectionsService {
 				sortOrder,
 				countsInTotal: section.countsInTotal,
 				recurringByDefault: section.recurringByDefault,
-				shareType: section.shareType,
 				shareValue: section.shareValue,
 				defaultContactId:
 					section.defaultContactId !== null &&
@@ -369,13 +357,5 @@ export class SectionsService {
 			where: { sectionId }
 		});
 		if (hasRows) throw new SectionNotEmptyError(sectionId);
-	}
-
-	private assertValidShare(shareType: ShareType, shareValue: number): void {
-		const isValid =
-			shareType === "percent"
-				? shareValue >= 0 && shareValue <= MAX_PERCENT
-				: shareValue >= 0;
-		if (!isValid) throw new InvalidShareError(shareType, shareValue);
 	}
 }

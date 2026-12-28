@@ -35,21 +35,9 @@ export class SectionOrderOutdatedError extends DomainError {
 	}
 }
 
-export class InvalidShareError extends DomainError {
-	readonly code = "INVALID_SHARE";
-
-	constructor(
-		readonly shareType: string,
-		readonly shareValue: number
-	) {
-		super("The share is not valid for that share type");
-	}
-}
-
 export const SectionsErrorsFilter = createErrorsFilter([
 	[SectionNotFoundError, HttpStatus.NOT_FOUND],
 	[SectionCodeAlreadyInUseError, HttpStatus.CONFLICT],
 	[SectionNotEmptyError, HttpStatus.CONFLICT],
-	[SectionOrderOutdatedError, HttpStatus.CONFLICT],
-	[InvalidShareError, HttpStatus.UNPROCESSABLE_ENTITY]
+	[SectionOrderOutdatedError, HttpStatus.CONFLICT]
 ]);

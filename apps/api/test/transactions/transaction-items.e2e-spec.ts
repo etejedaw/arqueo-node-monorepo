@@ -1072,7 +1072,7 @@ describe("POST /api/v1/periods/:year/:month/transactions/:id/items", () => {
 			async (_label, amount, shareType, shareValue, expected) => {
 				const { authorization, transaction } = await setupRow(
 					{ shareType: "fixed", shareValue: 1 },
-					{ shareType: "percent", shareValue: 10 }
+					{ shareValue: 10 }
 				);
 
 				const response = await postItem(
@@ -1091,7 +1091,7 @@ describe("POST /api/v1/periods/:year/:month/transactions/:id/items", () => {
 		it("counts an item with no share in full and ignores the share of the row and the section", async () => {
 			const { authorization, transaction } = await setupRow(
 				{ shareType: "fixed", shareValue: 1 },
-				{ shareType: "percent", shareValue: 10 }
+				{ shareValue: 10 }
 			);
 
 			const response = await postItem(
@@ -4732,7 +4732,6 @@ async function createRowOverHttp(authorization: string) {
 	const section = await postSection(authorization, YEAR, MONTH, {
 		name: "Hogar",
 		type: "expense",
-		shareType: "percent",
 		shareValue: 50
 	});
 	expect([month.status, section.status]).toEqual([201, 201]);

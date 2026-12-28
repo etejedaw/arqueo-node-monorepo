@@ -17,7 +17,6 @@ const SECTION: TransactionSection = {
 	periodId: "7a1d5c2e-0b3f-4e8a-9c64-1f2d3e4a5b6c",
 	code: "hogar",
 	type: "expense",
-	shareType: "percent",
 	shareValue: 50,
 	recurringByDefault: false
 };
@@ -270,22 +269,12 @@ describe("my share helper", () => {
 			).toBe(950000);
 		});
 
-		it.each([
-			["percent", 50],
-			["fixed", 5000]
-		] as const)(
-			"ignores the %s share of an income section",
-			(shareType, shareValue) => {
-				expect(
-					withMyShare(buildTransaction(), {
-						...SECTION,
-						type: "income",
-						shareType,
-						shareValue
-					}).myShare
-				).toBe(950000);
-			}
-		);
+		it("ignores the share of an income section", () => {
+			expect(
+				withMyShare(buildTransaction(), { ...SECTION, type: "income" })
+					.myShare
+			).toBe(950000);
+		});
 
 		it("keeps the share of the row and of its items in an income section", () => {
 			const income: TransactionSection = { ...SECTION, type: "income" };
@@ -304,13 +293,16 @@ describe("my share helper", () => {
 			).toBe(600);
 		});
 
-		it("applies a fixed share of the section capped at the amount", () => {
+		it("applies a fixed share of the row capped at the amount", () => {
 			expect(
-				withMyShare(buildTransaction({ amount: -2000 }), {
-					...SECTION,
-					shareType: "fixed",
-					shareValue: 5000
-				}).myShare
+				withMyShare(
+					buildTransaction({
+						amount: -2000,
+						shareType: "fixed",
+						shareValue: 5000
+					}),
+					SECTION
+				).myShare
 			).toBe(-2000);
 		});
 

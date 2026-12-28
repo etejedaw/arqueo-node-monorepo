@@ -15,7 +15,6 @@ export interface Share {
 
 export interface SectionShare {
 	id: string;
-	shareType: ShareType;
 	shareValue: number;
 }
 
@@ -279,7 +278,7 @@ export function rowShareOf(
 			)
 		);
 	if (row.shareType === null || row.shareValue === null)
-		return shareOf(row.amount, section.shareType, section.shareValue);
+		return shareOf(row.amount, "percent", section.shareValue);
 
 	return shareOf(row.amount, row.shareType, row.shareValue);
 }
@@ -304,21 +303,15 @@ export function seededRandom(seed: number): SeededRandom {
 export async function createErraticMonth(): Promise<ErraticMonth> {
 	const { user, authorization } = await createUserWithSession();
 	const period = await createPeriod(user.id, ERRATIC_YEAR, ERRATIC_MONTH);
-	const shares: [ShareType, number][] = [
-		["percent", 50],
-		["fixed", 30_000],
-		["percent", 100],
-		["percent", 33]
-	];
+	const shares = [50, 30, 100, 33];
 	const sections: SectionShare[] = [];
-	for (const [index, [shareType, shareValue]] of shares.entries()) {
+	for (const [index, shareValue] of shares.entries()) {
 		const section = await createSection(period.id, {
 			code: `erratic-${index}`,
 			name: `Erratic ${index}`,
-			shareType,
 			shareValue
 		});
-		sections.push({ id: section.id, shareType, shareValue });
+		sections.push({ id: section.id, shareValue });
 	}
 	const anotherPeriod = await createPeriod(
 		user.id,

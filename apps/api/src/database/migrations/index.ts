@@ -8,6 +8,7 @@ import { AddRecurringByDefaultToSections1798232054744 } from "./1798232054744-Ad
 import { CreateTransactionSeries1798232426526 } from "./1798232426526-CreateTransactionSeries";
 import { AddContacts1798275353673 } from "./1798275353673-AddContacts";
 import { AddSessionExpiresAtToRefreshTokens1798354275825 } from "./1798354275825-AddSessionExpiresAtToRefreshTokens";
+import { RemoveShareTypeFromSections1798416984007 } from "./1798416984007-RemoveShareTypeFromSections";
 
 export const migrations: (new () => MigrationInterface)[] = [
 	CreateUsersTable1789444724360,
@@ -17,5 +18,6 @@ export const migrations: (new () => MigrationInterface)[] = [
 	AddRecurringByDefaultToSections1798232054744,
 	CreateTransactionSeries1798232426526,
 	AddContacts1798275353673,
-	AddSessionExpiresAtToRefreshTokens1798354275825
+	AddSessionExpiresAtToRefreshTokens1798354275825,
+	RemoveShareTypeFromSections1798416984007
 ];

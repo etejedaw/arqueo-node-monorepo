@@ -15,11 +15,9 @@ import {
 
 import { Trim } from "../../common/decorators/trim.decorator";
 import { SECTION_CODE_PATTERN } from "../helpers/to-section-code.helper";
-import { MAX_SHARE_VALUE, MAX_SORT_ORDER } from "../sections.constants";
+import { MAX_SHARE_PERCENT, MAX_SORT_ORDER } from "../sections.constants";
 import type { SectionType } from "../types/section-type.type";
 import { SECTION_TYPES } from "../types/section-type.type";
-import type { ShareType } from "../types/share-type.type";
-import { SHARE_TYPES } from "../types/share-type.type";
 
 const isDefined = (_object: unknown, value: unknown): boolean =>
 	value !== undefined;
@@ -52,9 +50,7 @@ export class CreateSectionDto {
 	@ValidateIf(isDefined)
 	readonly recurringByDefault?: boolean;
 
-	@IsIn(SHARE_TYPES) @ValidateIf(isDefined) readonly shareType?: ShareType;
-
-	@Max(MAX_SHARE_VALUE)
+	@Max(MAX_SHARE_PERCENT)
 	@Min(0)
 	@IsInt()
 	@ValidateIf(isDefined)

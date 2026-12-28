@@ -12,8 +12,6 @@ import {
 
 import type { SectionType } from "../types/section-type.type";
 import { SECTION_TYPES } from "../types/section-type.type";
-import type { ShareType } from "../types/share-type.type";
-import { SHARE_TYPES } from "../types/share-type.type";
 
 @Entity("sections")
 @Unique(["periodId", "code"])
@@ -33,13 +31,6 @@ export class Section {
 	@Column({ type: "integer", default: 0 }) sortOrder: number;
 	@Column({ type: "boolean", default: true }) countsInTotal: boolean;
 	@Column({ type: "boolean", default: false }) recurringByDefault: boolean;
-	@Column({
-		type: "enum",
-		enum: SHARE_TYPES,
-		enumName: "share_type",
-		default: "percent"
-	})
-	shareType: ShareType;
 	@Column({ type: "bigint", default: 100 }) shareValue: number;
 
 	@Index()

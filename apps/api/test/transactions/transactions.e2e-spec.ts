@@ -225,211 +225,206 @@ const ROW_SHARE_CASES: [
 ][] = [
 	[
 		"the whole amount for the default section share",
-		{ shareType: "percent", shareValue: 100 },
+		{ shareValue: 100 },
 		{ amount: 973_750 },
 		973_750
 	],
 	[
 		"a section percent rounded away from zero on a positive half",
-		{ shareType: "percent", shareValue: 50 },
+		{ shareValue: 50 },
 		{ amount: 100_001 },
 		50_001
 	],
 	[
 		"a section percent rounded away from zero on a negative half",
-		{ shareType: "percent", shareValue: 50 },
+		{ shareValue: 50 },
 		{ amount: -100_001 },
 		-50_001
 	],
 	[
 		"a section percent that rounds 3.5 to 4",
-		{ shareType: "percent", shareValue: 50 },
+		{ shareValue: 50 },
 		{ amount: 7 },
 		4
 	],
 	[
 		"a section percent that rounds -3.5 to -4",
-		{ shareType: "percent", shareValue: 50 },
+		{ shareValue: 50 },
 		{ amount: -7 },
 		-4
 	],
 	[
 		"a section percent that rounds 0.5 to 1",
-		{ shareType: "percent", shareValue: 25 },
+		{ shareValue: 25 },
 		{ amount: 2 },
 		1
 	],
 	[
 		"a section percent that rounds -0.5 to -1",
-		{ shareType: "percent", shareValue: 25 },
+		{ shareValue: 25 },
 		{ amount: -2 },
 		-1
 	],
-	[
-		"a section percent of zero",
-		{ shareType: "percent", shareValue: 0 },
-		{ amount: 100_000 },
-		0
-	],
+	["a section percent of zero", { shareValue: 0 }, { amount: 100_000 }, 0],
 	[
 		"a section percent over an amount of zero",
-		{ shareType: "percent", shareValue: 50 },
+		{ shareValue: 50 },
 		{ amount: 0 },
 		0
 	],
 	[
 		"an exact percent of a huge amount",
-		{ shareType: "percent", shareValue: 10 },
+		{ shareValue: 10 },
 		{ amount: 9_007_199_254_740_990 },
 		900_719_925_474_099
 	],
 	[
 		"an exact percent of a huge negative amount",
-		{ shareType: "percent", shareValue: 70 },
+		{ shareValue: 70 },
 		{ amount: -9_007_199_254_740_990 },
 		-6_305_039_478_318_693
 	],
 	[
 		"half of the largest safe integer rounded away from zero",
-		{ shareType: "percent", shareValue: 50 },
+		{ shareValue: 50 },
 		{ amount: MAX_AMOUNT },
 		4_503_599_627_370_496
 	],
 	[
 		"half of the smallest safe integer rounded away from zero",
-		{ shareType: "percent", shareValue: 50 },
+		{ shareValue: 50 },
 		{ amount: -MAX_AMOUNT },
 		-4_503_599_627_370_496
 	],
 	[
 		"the whole largest safe integer at 100 percent",
-		{ shareType: "percent", shareValue: 100 },
+		{ shareValue: 100 },
 		{ amount: MAX_AMOUNT },
 		MAX_AMOUNT
 	],
 	[
 		"the whole smallest safe integer at 100 percent",
-		{ shareType: "percent", shareValue: 100 },
+		{ shareValue: 100 },
 		{ amount: -MAX_AMOUNT },
 		-MAX_AMOUNT
 	],
 	[
-		"a section fixed share below the amount",
-		{ shareType: "fixed", shareValue: 150_000 },
-		{ amount: 973_750 },
+		"a row fixed share below the amount",
+		{},
+		{ shareType: "fixed", shareValue: 150_000, amount: 973_750 },
 		150_000
 	],
 	[
-		"a section fixed share capped at a smaller amount",
-		{ shareType: "fixed", shareValue: 150_000 },
-		{ amount: 100_000 },
+		"a row fixed share capped at a smaller amount",
+		{},
+		{ shareType: "fixed", shareValue: 150_000, amount: 100_000 },
 		100_000
 	],
 	[
-		"a section fixed share equal to the amount",
-		{ shareType: "fixed", shareValue: 150_000 },
-		{ amount: 150_000 },
+		"a row fixed share equal to the amount",
+		{},
+		{ shareType: "fixed", shareValue: 150_000, amount: 150_000 },
 		150_000
 	],
 	[
-		"a section fixed share with the sign of a negative amount",
-		{ shareType: "fixed", shareValue: 150_000 },
-		{ amount: -973_750 },
+		"a row fixed share with the sign of a negative amount",
+		{},
+		{ shareType: "fixed", shareValue: 150_000, amount: -973_750 },
 		-150_000
 	],
 	[
-		"a section fixed share capped at a negative amount",
-		{ shareType: "fixed", shareValue: 150_000 },
-		{ amount: -100_000 },
+		"a row fixed share capped at a negative amount",
+		{},
+		{ shareType: "fixed", shareValue: 150_000, amount: -100_000 },
 		-100_000
 	],
 	[
-		"a section fixed share of zero",
-		{ shareType: "fixed", shareValue: 0 },
-		{ amount: 973_750 },
+		"a row fixed share of zero",
+		{},
+		{ shareType: "fixed", shareValue: 0, amount: 973_750 },
 		0
 	],
 	[
-		"a section fixed share over an amount of zero",
-		{ shareType: "fixed", shareValue: 150_000 },
-		{ amount: 0 },
+		"a row fixed share over an amount of zero",
+		{},
+		{ shareType: "fixed", shareValue: 150_000, amount: 0 },
 		0
 	],
 	[
 		"the largest safe integer as a fixed share of a small amount",
-		{ shareType: "fixed", shareValue: MAX_AMOUNT },
-		{ amount: -5 },
+		{},
+		{ shareType: "fixed", shareValue: MAX_AMOUNT, amount: -5 },
 		-5
 	],
 	[
 		"a small fixed share of the smallest safe integer",
-		{ shareType: "fixed", shareValue: 100 },
-		{ amount: -MAX_AMOUNT },
+		{},
+		{ shareType: "fixed", shareValue: 100, amount: -MAX_AMOUNT },
 		-100
 	],
 	[
 		"a row percent over the share of the section",
-		{ shareType: "fixed", shareValue: 99 },
+		{ shareValue: 99 },
 		{ shareType: "percent", shareValue: 25, amount: 1000 },
 		250
 	],
 	[
 		"a row fixed share over the share of the section",
-		{ shareType: "percent", shareValue: 50 },
+		{ shareValue: 50 },
 		{ shareType: "fixed", shareValue: 400, amount: 1000 },
 		400
 	],
 	[
 		"a row fixed share with the sign of a negative amount",
-		{ shareType: "percent", shareValue: 50 },
+		{ shareValue: 50 },
 		{ shareType: "fixed", shareValue: 400, amount: -1000 },
 		-400
 	],
 	[
 		"a row percent rounded away from zero",
-		{ shareType: "fixed", shareValue: 1 },
+		{ shareValue: 1 },
 		{ shareType: "percent", shareValue: 50, amount: 5 },
 		3
 	],
 	[
 		"a negative row percent rounded away from zero",
-		{ shareType: "fixed", shareValue: 1 },
+		{ shareValue: 1 },
 		{ shareType: "percent", shareValue: 50, amount: -5 },
 		-3
 	],
 	[
 		"a row percent of 15 over 10",
-		{ shareType: "fixed", shareValue: 1 },
+		{ shareValue: 1 },
 		{ shareType: "percent", shareValue: 15, amount: 10 },
 		2
 	],
 	[
 		"a row percent of 15 over -10",
-		{ shareType: "fixed", shareValue: 1 },
+		{ shareValue: 1 },
 		{ shareType: "percent", shareValue: 15, amount: -10 },
 		-2
 	],
 	[
 		"a row percent of zero, which is a share and not a missing one",
-		{ shareType: "percent", shareValue: 100 },
+		{ shareValue: 100 },
 		{ shareType: "percent", shareValue: 0, amount: 1000 },
 		0
 	],
 	[
 		"a row fixed share of zero, which is a share and not a missing one",
-		{ shareType: "percent", shareValue: 100 },
+		{ shareValue: 100 },
 		{ shareType: "fixed", shareValue: 0, amount: 1000 },
 		0
 	],
 	[
-		"a row percent of 100 over a fixed section share",
-		{ shareType: "fixed", shareValue: 10 },
+		"a row percent of 100 over the share of the section",
+		{ shareValue: 10 },
 		{ shareType: "percent", shareValue: 100, amount: 1000 },
 		1000
 	],
 	[
 		"a row fixed share capped at the amount",
-		{ shareType: "percent", shareValue: 10 },
+		{ shareValue: 10 },
 		{ shareType: "fixed", shareValue: 5000, amount: 1000 },
 		1000
 	]
@@ -577,20 +572,12 @@ const NEXT_MONTH = MONTH + 1;
 const HOGAR = {
 	name: "Hogar",
 	type: "expense",
-	shareType: "percent",
 	shareValue: 50
 };
 const PERSONAL = {
 	name: "Personal",
 	type: "expense",
-	shareType: "percent",
 	shareValue: 100
-};
-const FIXED_SECTION = {
-	name: "Arriendo compartido",
-	type: "expense",
-	shareType: "fixed",
-	shareValue: 200_000
 };
 const LIDER_ITEM = {
 	description: "Líder",
@@ -1186,7 +1173,7 @@ describe("GET /api/v1/periods/:year/:month/transactions", () => {
 						shareType: "fixed",
 						shareValue: 1
 					},
-					{ shareType: "percent", shareValue: 10 }
+					{ shareValue: 10 }
 				);
 				for (const [index, item] of items.entries())
 					await createTransactionItem(transaction.id, {
@@ -1231,14 +1218,14 @@ describe("GET /api/v1/periods/:year/:month/transactions", () => {
 		it("follows the share of the section when it changes and the row has none of its own", async () => {
 			const { authorization, section } = await setupTransaction(
 				{ amount: 1000 },
-				{ shareType: "percent", shareValue: 100 }
+				{ shareValue: 100 }
 			);
 			await api()
 				.patch(
 					`/api/v1/periods/${YEAR}/${MONTH}/sections/${section.id}`
 				)
 				.set("Authorization", authorization)
-				.send({ shareType: "fixed", shareValue: 300 })
+				.send({ shareValue: 30 })
 				.expect(200);
 
 			const response = await getTransactions(authorization);
@@ -1257,7 +1244,7 @@ describe("GET /api/v1/periods/:year/:month/transactions", () => {
 					`/api/v1/periods/${YEAR}/${MONTH}/sections/${section.id}`
 				)
 				.set("Authorization", authorization)
-				.send({ shareType: "fixed", shareValue: 300 })
+				.send({ shareValue: 30 })
 				.expect(200);
 
 			const response = await getTransactions(authorization);
@@ -1679,7 +1666,6 @@ describe("POST /api/v1/periods/:year/:month/transactions", () => {
 
 		it("applies the share of the section to myShare", async () => {
 			const { authorization, section } = await setupSection({
-				shareType: "percent",
 				shareValue: 50
 			});
 
@@ -1693,7 +1679,6 @@ describe("POST /api/v1/periods/:year/:month/transactions", () => {
 
 		it("applies the share of the row over the share of the section", async () => {
 			const { authorization, section } = await setupSection({
-				shareType: "percent",
 				shareValue: 50
 			});
 
@@ -2070,7 +2055,6 @@ describe("POST /api/v1/periods/:year/:month/transactions", () => {
 	describe("share", () => {
 		it("accepts both fields null as a row that uses the share of the section", async () => {
 			const { authorization, section } = await setupSection({
-				shareType: "percent",
 				shareValue: 50
 			});
 
@@ -3085,13 +3069,9 @@ describe("PATCH /api/v1/periods/:year/:month/transactions/:id", () => {
 
 		it("takes the share of the new section when the row has none of its own", async () => {
 			const { authorization, periodId, transaction } =
-				await setupTransaction(
-					{ amount: 1000 },
-					{ shareType: "percent", shareValue: 100 }
-				);
+				await setupTransaction({ amount: 1000 }, { shareValue: 100 });
 			const target = await createSection(periodId, {
 				code: "destino",
-				shareType: "percent",
 				shareValue: 20
 			});
 
@@ -3210,7 +3190,7 @@ describe("PATCH /api/v1/periods/:year/:month/transactions/:id", () => {
 		it("clears the share with both fields null and goes back to the section share", async () => {
 			const { authorization, transaction } = await setupTransaction(
 				{ amount: 1000, shareType: "fixed", shareValue: 100 },
-				{ shareType: "percent", shareValue: 50 }
+				{ shareValue: 50 }
 			);
 
 			const response = await patchTransaction(
@@ -6612,20 +6592,23 @@ describe("Month journey over HTTP", () => {
 		expect(afterUnpaid).toEqual([listedRow(unpaid.body)]);
 	});
 
-	it("gives a row of 50000 a myShare of 50000 in a section with a fixed share of 200000, and -50000 to a row of -50000", async () => {
-		const { authorization, sectionId } =
-			await startMonthWithSection(FIXED_SECTION);
+	it("gives a row of 50000 a myShare of 50000 with a fixed share of 200000, and -50000 to a row of -50000", async () => {
+		const { authorization, sectionId } = await startMonthWithSection();
 
 		const positive = await postTransaction(authorization, {
 			sectionId,
 			description: "Arriendo",
-			amount: 50_000
+			amount: 50_000,
+			shareType: "fixed",
+			shareValue: 200_000
 		});
 		const afterPositive = await monthRows(authorization);
 		const negative = await postTransaction(authorization, {
 			sectionId,
 			description: "Devolución de garantía",
-			amount: -50_000
+			amount: -50_000,
+			shareType: "fixed",
+			shareValue: 200_000
 		});
 		const afterNegative = await monthRows(authorization);
 
@@ -6997,7 +6980,7 @@ describe("rows of an erratic user", () => {
 
 		it("returns to the original myShare when a row is moved to another section and moved back", async () => {
 			const month = await createErraticMonth();
-			const [half, fixed] = month.sections;
+			const [half, smaller] = month.sections;
 			const created = await postTransaction(
 				month.authorization,
 				validBody(half.id, { amount: 45_001 })
@@ -7005,7 +6988,7 @@ describe("rows of an erratic user", () => {
 			const rowId = idOf(created);
 
 			const moved = await patchTransaction(month.authorization, rowId, {
-				sectionId: fixed.id
+				sectionId: smaller.id
 			});
 			const movedBack = await patchTransaction(
 				month.authorization,
@@ -7019,8 +7002,8 @@ describe("rows of an erratic user", () => {
 			expect(created.body).toMatchObject({ myShare: 22_501 });
 			expect(moved.status).toBe(200);
 			expect(moved.body).toMatchObject({
-				sectionId: fixed.id,
-				myShare: 30_000
+				sectionId: smaller.id,
+				myShare: 13_500
 			});
 			expect(movedBack.status).toBe(200);
 			expect(listedRow(movedBack.body)).toEqual(listedRow(created.body));
@@ -7128,7 +7111,7 @@ describe("rows of an erratic user", () => {
 				expect(response.status).toBe(201);
 				expect(response.body).toMatchObject({
 					amount: expected,
-					myShare: shareOf(expected, half.shareType, half.shareValue)
+					myShare: shareOf(expected, "percent", half.shareValue)
 				});
 				expect((await transactionById(idOf(response)))?.amount).toBe(
 					expected
@@ -7647,7 +7630,6 @@ async function setupSection(
 				code: "egresos-hogar",
 				name: "Egresos Hogar",
 				type: "expense" as const,
-				shareType: "percent" as const,
 				shareValue: 100
 			},
 			sectionOverrides
@@ -7812,7 +7794,6 @@ async function setupSeriesMonths(sectionOverrides: DeepPartial<Section> = {}) {
 				{
 					code: "hogar",
 					name: "Hogar",
-					shareType: "percent" as const,
 					shareValue: 50
 				},
 				sectionOverrides

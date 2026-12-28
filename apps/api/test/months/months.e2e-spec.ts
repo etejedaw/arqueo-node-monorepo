@@ -47,7 +47,6 @@ interface SectionConfiguration {
 	type: string;
 	sortOrder: number;
 	countsInTotal: boolean;
-	shareType: string;
 	shareValue: number;
 }
 
@@ -59,7 +58,6 @@ function configurationOf(section: Section): SectionConfiguration {
 		type: section.type,
 		sortOrder: section.sortOrder,
 		countsInTotal: section.countsInTotal,
-		shareType: section.shareType,
 		shareValue: section.shareValue
 	};
 }
@@ -99,8 +97,7 @@ async function seedConfiguredSections(periodId: string): Promise<Section[]> {
 			type: "expense",
 			sortOrder: 1,
 			countsInTotal: false,
-			shareType: "fixed",
-			shareValue: 450_000
+			shareValue: 45
 		}),
 		await createSection(periodId, {
 			code: "sueldo",
@@ -109,7 +106,6 @@ async function seedConfiguredSections(periodId: string): Promise<Section[]> {
 			type: "income",
 			sortOrder: 0,
 			countsInTotal: true,
-			shareType: "percent",
 			shareValue: 60
 		})
 	];
@@ -259,7 +255,6 @@ describe("POST /api/v1/periods", () => {
 					type: "income",
 					sortOrder: 0,
 					countsInTotal: true,
-					shareType: "percent",
 					shareValue: 60
 				},
 				{
@@ -269,8 +264,7 @@ describe("POST /api/v1/periods", () => {
 					type: "expense",
 					sortOrder: 1,
 					countsInTotal: false,
-					shareType: "fixed",
-					shareValue: 450_000
+					shareValue: 45
 				}
 			]);
 			expect(await countOf(Section)).toBe(4);
@@ -1382,7 +1376,6 @@ describe("GET /api/v1/periods/:year/:month/summary", () => {
 			});
 			const expense = await createSection(period.id, {
 				sortOrder: 1,
-				shareType: "percent",
 				shareValue: 50
 			});
 			await createTransaction(income.id, { amount: -40_000 });
@@ -1654,7 +1647,6 @@ describe("GET /api/v1/periods/:year/:month/summary", () => {
 			});
 			const home = await createSection(period.id, {
 				sortOrder: 2,
-				shareType: "percent",
 				shareValue: 50
 			});
 			await createTransaction(income.id, { amount: 1_000_000 });
@@ -2860,7 +2852,6 @@ async function seedSpreadsheetMonth(
 		name: "Hogar",
 		type: "expense",
 		sortOrder: 1,
-		shareType: "percent",
 		shareValue: 50
 	});
 	const servicios = await createSection(periodId, {
@@ -2922,13 +2913,11 @@ async function seedMovingMonth(): Promise<MovingMonth> {
 	const sections = [
 		await createSection(period.id, {
 			sortOrder: 0,
-			shareType: "percent",
 			shareValue: 30
 		}),
 		await createSection(period.id, {
 			sortOrder: 1,
-			shareType: "fixed",
-			shareValue: 30_000
+			shareValue: 70
 		}),
 		await createSection(period.id, { sortOrder: 2, countsInTotal: false }),
 		await createSection(period.id, { sortOrder: 3, type: "income" })

@@ -1,7 +1,6 @@
 import { Expose } from "class-transformer";
 
 import type { SectionType } from "../types/section-type.type";
-import type { ShareType } from "../types/share-type.type";
 
 export class SectionResponse {
 	@Expose() readonly id: string;
@@ -12,7 +11,6 @@ export class SectionResponse {
 	@Expose() readonly sortOrder: number;
 	@Expose() readonly countsInTotal: boolean;
 	@Expose() readonly recurringByDefault: boolean;
-	@Expose() readonly shareType: ShareType;
 	@Expose() readonly shareValue: number;
 	@Expose() readonly defaultContactId: string | null;
 }

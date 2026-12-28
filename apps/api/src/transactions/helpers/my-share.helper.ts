@@ -73,7 +73,7 @@ function transactionShare(
 	if (shareType === null || shareValue === null)
 		return section.type === "income"
 			? amount
-			: calculateShare(amount, section.shareType, section.shareValue);
+			: percentShare(amount, section.shareValue);
 
 	return calculateShare(amount, shareType, shareValue);
 }

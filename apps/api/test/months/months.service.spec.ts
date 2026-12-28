@@ -31,7 +31,6 @@ const HOGAR = {
 	type: "expense",
 	sortOrder: 0,
 	countsInTotal: true,
-	shareType: "percent",
 	shareValue: 50
 };
 const SUELDO = {

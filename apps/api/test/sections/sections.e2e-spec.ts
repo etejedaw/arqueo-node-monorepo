@@ -48,7 +48,6 @@ const SECTION_RESPONSE_KEYS = [
 	"id",
 	"name",
 	"recurringByDefault",
-	"shareType",
 	"shareValue",
 	"sortOrder",
 	"type"
@@ -74,7 +73,6 @@ const CONTRACT_INVALID_VALUES: Record<string, unknown[]> = {
 	sortOrder: [9.5, -1],
 	countsInTotal: ["true"],
 	recurringByDefault: ["true"],
-	shareType: ["other"],
 	shareValue: [9.5, -1],
 	code: [9],
 	connect: ["false"]
@@ -97,7 +95,6 @@ const WRONG_SHAPE_VALUES: Record<string, unknown[]> = {
 	],
 	countsInTotal: ["false", 0, 1, null, [], {}, "sí"],
 	recurringByDefault: ["true", "false", 0, 1, null, [], {}, "sí"],
-	shareType: [null, 9, [], {}, "PERCENT", " fixed "],
 	shareValue: ["9", null, true, [], {}, "abc", 1e20, "50%"],
 	code: [true, [], {}, " mi-codigo ", "mi-código", "Mi-Codigo"],
 	connect: ["true", 0, 1, [], {}, "no"]
@@ -114,13 +111,13 @@ const NULLABLE_PATCH_FIELDS = [
 	"sortOrder",
 	"countsInTotal",
 	"recurringByDefault",
-	"shareType",
 	"shareValue"
 ];
 const FORBIDDEN_PATCH_FIELDS: [string, unknown][] = [
 	["code", "otro-codigo"],
 	["type", "income"],
 	["connect", false],
+	["shareType", "fixed"],
 	["periodId", UNKNOWN_ID],
 	["id", UNKNOWN_ID],
 	["unknown", "x"]
@@ -135,7 +132,6 @@ interface SectionBody {
 	sortOrder: number;
 	countsInTotal: boolean;
 	recurringByDefault: boolean;
-	shareType: string;
 	shareValue: number;
 }
 
@@ -454,8 +450,7 @@ describe("GET /api/v1/periods/:year/:month/sections", () => {
 			sortOrder: 1,
 			countsInTotal: false,
 			recurringByDefault: true,
-			shareType: "fixed",
-			shareValue: 150_000
+			shareValue: 45
 		});
 
 		const response = await getSections(authorization);
@@ -472,8 +467,7 @@ describe("GET /api/v1/periods/:year/:month/sections", () => {
 			sortOrder: 1,
 			countsInTotal: false,
 			recurringByDefault: true,
-			shareType: "fixed",
-			shareValue: 150_000,
+			shareValue: 45,
 			defaultContactId: null
 		});
 	});
@@ -674,7 +668,6 @@ describe("POST /api/v1/periods/:year/:month/sections", () => {
 				sortOrder: 0,
 				countsInTotal: true,
 				recurringByDefault: false,
-				shareType: "percent",
 				shareValue: 100,
 				defaultContactId: null
 			});
@@ -688,7 +681,6 @@ describe("POST /api/v1/periods/:year/:month/sections", () => {
 				sortOrder: 0,
 				countsInTotal: true,
 				recurringByDefault: false,
-				shareType: "percent",
 				periodId
 			});
 			expect(String(stored.shareValue)).toBe("100");
@@ -704,8 +696,7 @@ describe("POST /api/v1/periods/:year/:month/sections", () => {
 				sortOrder: 3,
 				countsInTotal: false,
 				recurringByDefault: true,
-				shareType: "fixed",
-				shareValue: 150_000
+				shareValue: 45
 			});
 
 			expect(response.status).toBe(201);
@@ -718,18 +709,16 @@ describe("POST /api/v1/periods/:year/:month/sections", () => {
 				sortOrder: 3,
 				countsInTotal: false,
 				recurringByDefault: true,
-				shareType: "fixed",
-				shareValue: 150_000,
+				shareValue: 45,
 				defaultContactId: null
 			});
 			const [stored] = await sectionsOf(periodId);
 			expect(stored).toMatchObject({
 				countsInTotal: false,
 				recurringByDefault: true,
-				shareType: "fixed",
 				sortOrder: 3
 			});
-			expect(String(stored.shareValue)).toBe("150000");
+			expect(String(stored.shareValue)).toBe("45");
 		});
 	});
 
@@ -982,78 +971,47 @@ describe("POST /api/v1/periods/:year/:month/sections", () => {
 	});
 
 	describe("share", () => {
-		it.each([0, 50, 100])("accepts %p percent", async shareValue => {
-			const { authorization } = await setupMonth();
-
-			const response = await postSection(
-				authorization,
-				validBody({ shareType: "percent", shareValue })
-			);
-
-			expect(response.status).toBe(201);
-			expect(response.body).toMatchObject({
-				shareType: "percent",
-				shareValue
-			});
-		});
-
-		it("answers 422 for 101 percent", async () => {
+		it.each([0, 50, 100])("accepts a share of %p", async shareValue => {
 			const { authorization, periodId } = await setupMonth();
 
 			const response = await postSection(
 				authorization,
-				validBody({ shareType: "percent", shareValue: 101 })
+				validBody({ shareValue })
 			);
 
-			expect(response.status).toBe(422);
-			expect(await sectionsOf(periodId)).toHaveLength(0);
-		});
-
-		it("answers 422 for a shareValue above 100 without shareType, since it defaults to percent", async () => {
-			const { authorization } = await setupMonth();
-
-			const response = await postSection(
-				authorization,
-				validBody({ shareValue: 150 })
+			expect(response.status).toBe(201);
+			expect(response.body).toMatchObject({ shareValue });
+			expect(String((await sectionsOf(periodId))[0].shareValue)).toBe(
+				String(shareValue)
 			);
-
-			expectError(response, 422, "INVALID_SHARE");
 		});
 
-		it.each([0, 150_000, 1_000_000_000, 2_000_000_000])(
-			"accepts the fixed amount %p",
+		it.each([-1, 101, Number.MAX_SAFE_INTEGER + 1])(
+			"answers 422 for a share of %p",
 			async shareValue => {
 				const { authorization, periodId } = await setupMonth();
 
 				const response = await postSection(
 					authorization,
-					validBody({ shareType: "fixed", shareValue })
-				);
-
-				expect(response.status).toBe(201);
-				expect(response.body).toMatchObject({
-					shareType: "fixed",
-					shareValue
-				});
-				expect(String((await sectionsOf(periodId))[0].shareValue)).toBe(
-					String(shareValue)
-				);
-			}
-		);
-
-		it.each(["percent", "fixed"])(
-			"answers 422 for a negative %s share",
-			async shareType => {
-				const { authorization } = await setupMonth();
-
-				const response = await postSection(
-					authorization,
-					validBody({ shareType, shareValue: -1 })
+					validBody({ shareValue })
 				);
 
 				expectValidationError(response, ["shareValue"]);
+				expect(await sectionsOf(periodId)).toHaveLength(0);
 			}
 		);
+
+		it("answers 422 when shareType is sent", async () => {
+			const { authorization, periodId } = await setupMonth();
+
+			const response = await postSection(
+				authorization,
+				validBody({ shareType: "fixed", shareValue: 50 })
+			);
+
+			expectUnknownFields(response, ["shareType"]);
+			expect(await sectionsOf(periodId)).toHaveLength(0);
+		});
 	});
 
 	describe("limits", () => {
@@ -1083,53 +1041,6 @@ describe("POST /api/v1/periods/:year/:month/sections", () => {
 			expect(response.status).toBe(201);
 			expect((response.body as SectionBody).sortOrder).toBe(MAX_INT);
 		});
-
-		it("accepts a fixed shareValue of 2147483648", async () => {
-			const { authorization } = await setupMonth();
-
-			const response = await postSection(
-				authorization,
-				validBody({ shareType: "fixed", shareValue: 2_147_483_648 })
-			);
-
-			expect(response.status).toBe(201);
-			expect((response.body as SectionBody).shareValue).toBe(
-				2_147_483_648
-			);
-		});
-
-		it("accepts a fixed shareValue of MAX_SAFE_INTEGER", async () => {
-			const { authorization } = await setupMonth();
-
-			const response = await postSection(
-				authorization,
-				validBody({
-					shareType: "fixed",
-					shareValue: Number.MAX_SAFE_INTEGER
-				})
-			);
-
-			expect(response.status).toBe(201);
-		});
-
-		it.each([
-			["fixed", Number.MAX_SAFE_INTEGER + 1],
-			["fixed", 1e20],
-			["percent", 1e20]
-		])(
-			"answers 422 and never 500 for the %s shareValue %p",
-			async (shareType, shareValue) => {
-				const { authorization, periodId } = await setupMonth();
-
-				const response = await postSection(
-					authorization,
-					validBody({ shareType, shareValue })
-				);
-
-				expectValidationError(response, ["shareValue"]);
-				expect(await sectionsOf(periodId)).toHaveLength(0);
-			}
-		);
 
 		it("accepts a name of 80 characters and rejects one of 81", async () => {
 			const { authorization, periodId } = await setupMonth();
@@ -1957,7 +1868,6 @@ describe("PATCH /api/v1/periods/:year/:month/sections/:id", () => {
 			["sortOrder", 7],
 			["countsInTotal", false],
 			["recurringByDefault", true],
-			["shareType", "fixed"],
 			["shareValue", 50]
 		])("edits %s", async (field, value) => {
 			const { authorization, section, periodId } = await setupSection();
@@ -1977,7 +1887,6 @@ describe("PATCH /api/v1/periods/:year/:month/sections/:id", () => {
 				sortOrder: 1,
 				countsInTotal: true,
 				recurringByDefault: false,
-				shareType: "percent",
 				shareValue: 100,
 				defaultContactId: null,
 				[field]: value
@@ -1995,8 +1904,7 @@ describe("PATCH /api/v1/periods/:year/:month/sections/:id", () => {
 				sortOrder: 2,
 				countsInTotal: false,
 				recurringByDefault: true,
-				shareType: "fixed",
-				shareValue: 150_000
+				shareValue: 45
 			});
 
 			expect(response.status).toBe(200);
@@ -2009,8 +1917,7 @@ describe("PATCH /api/v1/periods/:year/:month/sections/:id", () => {
 				sortOrder: 2,
 				countsInTotal: false,
 				recurringByDefault: true,
-				shareType: "fixed",
-				shareValue: 150_000,
+				shareValue: 45,
 				defaultContactId: null
 			});
 		});
@@ -2043,7 +1950,6 @@ describe("PATCH /api/v1/periods/:year/:month/sections/:id", () => {
 				sortOrder: 1,
 				countsInTotal: true,
 				recurringByDefault: false,
-				shareType: "percent",
 				shareValue: 100,
 				defaultContactId: null
 			});
@@ -2060,24 +1966,6 @@ describe("PATCH /api/v1/periods/:year/:month/sections/:id", () => {
 			expect(response.status).toBe(200);
 			expect((response.body as SectionBody).description).toBeNull();
 			expect((await sectionsOf(periodId))[0].description).toBeNull();
-		});
-
-		it("accepts percent 0 and 100 and fixed amounts", async () => {
-			const { authorization, section } = await setupSection();
-
-			const zero = await patchSection(authorization, section.id, {
-				shareValue: 0
-			});
-			const fixed = await patchSection(authorization, section.id, {
-				shareType: "fixed",
-				shareValue: 2_000_000_000
-			});
-
-			expect(zero.body).toMatchObject({ shareValue: 0 });
-			expect(fixed.body).toMatchObject({
-				shareType: "fixed",
-				shareValue: 2_000_000_000
-			});
 		});
 	});
 
@@ -2123,8 +2011,7 @@ describe("PATCH /api/v1/periods/:year/:month/sections/:id", () => {
 			expect((await sectionsOf(periodId))[0]).toMatchObject({
 				name: "Egresos Hogar",
 				sortOrder: 1,
-				countsInTotal: true,
-				shareType: "percent"
+				countsInTotal: true
 			});
 		});
 
@@ -2157,47 +2044,14 @@ describe("PATCH /api/v1/periods/:year/:month/sections/:id", () => {
 			expect(response.status).toBe(200);
 		});
 
-		it("answers 422 when switching to percent with a share of 150", async () => {
-			const { authorization, section, periodId } = await setupSection();
-			await patchSection(authorization, section.id, {
-				shareType: "fixed",
-				shareValue: 100
-			});
-
-			const response = await patchSection(authorization, section.id, {
-				shareType: "percent",
-				shareValue: 150
-			});
-
-			expectError(response, 422, "INVALID_SHARE");
-			expect((await sectionsOf(periodId))[0]).toMatchObject({
-				shareType: "fixed"
-			});
-		});
-
-		it("answers 422 when switching to percent keeps a fixed amount above 100", async () => {
-			const { authorization, section, periodId } = await setupSection();
-			await patchSection(authorization, section.id, {
-				shareType: "fixed",
-				shareValue: 150_000
-			});
-
-			const response = await patchSection(authorization, section.id, {
-				shareType: "percent"
-			});
-
-			expectError(response, 422, "INVALID_SHARE");
-			expect((await sectionsOf(periodId))[0].shareType).toBe("fixed");
-		});
-
-		it("answers 422 when raising the percent share above 100", async () => {
+		it("answers 422 when raising the share above 100", async () => {
 			const { authorization, section } = await setupSection();
 
 			const response = await patchSection(authorization, section.id, {
 				shareValue: 101
 			});
 
-			expectError(response, 422, "INVALID_SHARE");
+			expectValidationError(response, ["shareValue"]);
 		});
 
 		it("answers 400 for a body that is not valid JSON", async () => {
@@ -2465,8 +2319,7 @@ describe("PATCH /api/v1/periods/:year/:month/sections/:id with unexpected input"
 				expectValidationError(response, [field]);
 				expect((await sectionsOf(periodId))[0]).toMatchObject({
 					sortOrder: 1,
-					countsInTotal: true,
-					shareType: "percent"
+					countsInTotal: true
 				});
 			}
 		);
@@ -2505,8 +2358,7 @@ describe("PATCH /api/v1/periods/:year/:month/sections/:id with unexpected input"
 				expect((await sectionsOf(periodId))[0]).toMatchObject({
 					name: "Egresos Hogar",
 					sortOrder: 1,
-					countsInTotal: true,
-					shareType: "percent"
+					countsInTotal: true
 				});
 			}
 		);
@@ -3661,7 +3513,6 @@ async function setupSection() {
 		type: "expense",
 		sortOrder: 1,
 		countsInTotal: true,
-		shareType: "percent",
 		shareValue: 100
 	});
 
