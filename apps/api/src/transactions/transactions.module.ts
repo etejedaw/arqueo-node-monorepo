@@ -41,6 +41,6 @@ import { TransactionsService } from "./transactions.service";
 		TransactionDebtorsService,
 		{ provide: APP_FILTER, useClass: TransactionsErrorsFilter }
 	],
-	exports: [TypeOrmModule, TransactionsService]
+	exports: [TypeOrmModule, TransactionsService, TransactionItemsService]
 })
 export class TransactionsModule {}

@@ -1,7 +1,4 @@
-import type { CallToolResult } from "@modelcontextprotocol/server";
-import { connectMcpClient } from "@nestjs/mcp/testing";
-
-import { api, testApp, useTestApp } from "../helpers/app.helper";
+import { api, useTestApp } from "../helpers/app.helper";
 import { createUserWithSession } from "../helpers/auth.helper";
 import {
 	createContact,
@@ -11,55 +8,19 @@ import {
 	createTransaction
 } from "../helpers/factories.helper";
 import {
-	connectAssistant,
-	PUBLIC_ORIGIN,
-	registerClient
-} from "../helpers/oauth.helper";
+	callTool,
+	connectUser,
+	toolBody,
+	useMcpClient
+} from "../helpers/mcp.helper";
+import { PUBLIC_ORIGIN } from "../helpers/oauth.helper";
 
 const YEAR = 2026;
 const MONTH = 12;
 const UNKNOWN_ID = "00000000-0000-4000-8000-000000000000";
 
-let client: Awaited<ReturnType<typeof connectMcpClient>> | undefined;
-
 useTestApp();
-
-beforeEach(async () => {
-	await registerClient();
-});
-
-afterEach(async () => {
-	await client?.close();
-	client = undefined;
-});
-
-async function connect() {
-	const { user, authorization } = await createUserWithSession();
-	const { access_token: token } = await connectAssistant(authorization);
-	const connected = await connectMcpClient(testApp(), { token });
-	client = connected;
-
-	return { user, authorization, assistant: connected };
-}
-
-async function call(
-	name: string,
-	input: Record<string, unknown> = {}
-): Promise<CallToolResult> {
-	if (!client) throw new Error("Call connect() first");
-
-	return await client.callTool({
-		name,
-		arguments: input
-	});
-}
-
-function bodyOf(result: CallToolResult): unknown {
-	const [content] = result.content;
-	if (content.type !== "text") throw new Error("Expected a text result");
-
-	return JSON.parse(content.text) as unknown;
-}
+useMcpClient();
 
 describe("POST /api/mcp", () => {
 	it("tells an assistant without a token where to sign in", async () => {
@@ -73,32 +34,53 @@ describe("POST /api/mcp", () => {
 		);
 	});
 
-	it("offers only read tools", async () => {
-		const { assistant } = await connect();
+	it("marks which tools only read", async () => {
+		const { assistant } = await connectUser();
 
 		const { tools } = await assistant.listTools();
 
-		expect(tools.map(({ name }) => name).sort()).toEqual([
+		expect(
+			tools
+				.filter(({ annotations }) => annotations?.readOnlyHint)
+				.map(({ name }) => name)
+				.sort()
+		).toEqual([
 			"get_contact_summary",
 			"get_month",
 			"list_contacts",
 			"list_months"
 		]);
-		for (const { annotations } of tools)
-			expect(annotations).toMatchObject({ readOnlyHint: true });
+	});
+
+	it("does not write with a connection that can only read", async () => {
+		const { user } = await connectUser({ allowWrite: false });
+		await createPeriod(user.id, YEAR, MONTH);
+		const contact = await createContact(user.id);
+
+		await expect(
+			callTool("create_adjustment", {
+				year: YEAR,
+				month: MONTH,
+				adjustment: {
+					contactId: contact.id,
+					description: "Saldo",
+					amount: 1_000
+				}
+			})
+		).rejects.toThrow();
 	});
 });
 
 describe("list_months", () => {
 	it("lists only the months of the user", async () => {
-		const { user } = await connect();
+		const { user } = await connectUser();
 		const other = await createUserWithSession({ email: "o@arqueo.test" });
 		const { id } = await createPeriod(user.id, YEAR, MONTH);
 		await createPeriod(other.user.id, YEAR, MONTH - 1);
 
-		const result = await call("list_months");
+		const result = await callTool("list_months");
 
-		expect(bodyOf(result)).toEqual({
+		expect(toolBody(result)).toEqual({
 			months: [{ id, year: YEAR, month: MONTH }]
 		});
 	});
@@ -106,7 +88,7 @@ describe("list_months", () => {
 
 describe("get_month", () => {
 	it("answers the same data as the endpoints", async () => {
-		const { user, authorization } = await connect();
+		const { user, authorization } = await connectUser();
 		const period = await createPeriod(user.id, YEAR, MONTH);
 		const income = await createSection(period.id, {
 			name: "Trabajo",
@@ -129,10 +111,13 @@ describe("get_month", () => {
 			})
 		);
 
-		const result = await call("get_month", { year: YEAR, month: MONTH });
+		const result = await callTool("get_month", {
+			year: YEAR,
+			month: MONTH
+		});
 
 		expect(result.isError).toBeFalsy();
-		expect(bodyOf(result)).toEqual({
+		expect(toolBody(result)).toEqual({
 			year: YEAR,
 			month: MONTH,
 			summary,
@@ -146,20 +131,23 @@ describe("get_month", () => {
 	});
 
 	it("explains that a month does not exist, also when it belongs to someone else", async () => {
-		await connect();
+		await connectUser();
 		const other = await createUserWithSession({ email: "o@arqueo.test" });
 		await createPeriod(other.user.id, YEAR, MONTH);
 
-		const result = await call("get_month", { year: YEAR, month: MONTH });
+		const result = await callTool("get_month", {
+			year: YEAR,
+			month: MONTH
+		});
 
 		expect(result.isError).toBe(true);
-		expect(bodyOf(result)).toMatchObject({ code: "PERIOD_NOT_FOUND" });
+		expect(toolBody(result)).toMatchObject({ code: "PERIOD_NOT_FOUND" });
 	});
 
 	it("rejects a month out of range", async () => {
-		await connect();
+		await connectUser();
 
-		const result = await call("get_month", { year: YEAR, month: 13 });
+		const result = await callTool("get_month", { year: YEAR, month: 13 });
 
 		expect(result.isError).toBe(true);
 	});
@@ -167,12 +155,12 @@ describe("get_month", () => {
 
 describe("list_contacts", () => {
 	it("leaves deactivated contacts out unless they are asked for", async () => {
-		const { user } = await connect();
+		const { user } = await connectUser();
 		const active = await createContact(user.id);
 		const inactive = await createInactiveContact(user.id);
 
-		const onlyActive = bodyOf(await call("list_contacts"));
-		const all = bodyOf(await call("list_contacts", { scope: "all" }));
+		const onlyActive = toolBody(await callTool("list_contacts"));
+		const all = toolBody(await callTool("list_contacts", { scope: "all" }));
 
 		expect(idsOf(onlyActive)).toEqual([active.id]);
 		expect(idsOf(all).sort()).toEqual([active.id, inactive.id].sort());
@@ -181,7 +169,7 @@ describe("list_contacts", () => {
 
 describe("get_contact_summary", () => {
 	it("answers the same data as the endpoint", async () => {
-		const { user, authorization } = await connect();
+		const { user, authorization } = await connectUser();
 		const contact = await createContact(user.id);
 		const period = await createPeriod(user.id, YEAR, MONTH);
 		const home = await createSection(period.id, {
@@ -195,28 +183,28 @@ describe("get_contact_summary", () => {
 			)
 			.set("Authorization", authorization);
 
-		const result = await call("get_contact_summary", {
+		const result = await callTool("get_contact_summary", {
 			year: YEAR,
 			month: MONTH,
 			contactId: contact.id
 		});
 
-		expect(bodyOf(result)).toEqual(response.body);
+		expect(toolBody(result)).toEqual(response.body);
 		expect(response.body).toMatchObject({ total: 475_000 });
 	});
 
 	it("explains that a contact does not exist", async () => {
-		const { user } = await connect();
+		const { user } = await connectUser();
 		await createPeriod(user.id, YEAR, MONTH);
 
-		const result = await call("get_contact_summary", {
+		const result = await callTool("get_contact_summary", {
 			year: YEAR,
 			month: MONTH,
 			contactId: UNKNOWN_ID
 		});
 
 		expect(result.isError).toBe(true);
-		expect(bodyOf(result)).toMatchObject({ code: "CONTACT_NOT_FOUND" });
+		expect(toolBody(result)).toMatchObject({ code: "CONTACT_NOT_FOUND" });
 	});
 });
 

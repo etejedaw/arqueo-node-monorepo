@@ -3,6 +3,7 @@ import type { ConfigType } from "@nestjs/config";
 import { ConfigModule } from "@nestjs/config";
 import { McpModule as McpServerModule } from "@nestjs/mcp";
 
+import { AdjustmentsModule } from "../adjustments/adjustments.module";
 import publicUrlConfig from "../common/config/public-url.config";
 import { ContactSummariesModule } from "../contact-summaries/contact-summaries.module";
 import { ContactsModule } from "../contacts/contacts.module";
@@ -13,6 +14,7 @@ import { OauthService } from "../oauth/oauth.service";
 import { PeriodsModule } from "../periods/periods.module";
 import { SectionsModule } from "../sections/sections.module";
 import { TransactionsModule } from "../transactions/transactions.module";
+import { LedgerTools } from "./ledger.tools";
 import {
 	MCP_INSTRUCTIONS,
 	MCP_SERVER_NAME,
@@ -21,6 +23,7 @@ import {
 } from "./mcp.constants";
 import { OauthTokenVerifier } from "./mcp-token.verifier";
 import { ReadTools } from "./read.tools";
+import { TransactionTools } from "./transaction.tools";
 
 @Module({
 	imports: [
@@ -50,8 +53,9 @@ import { ReadTools } from "./read.tools";
 		SectionsModule,
 		TransactionsModule,
 		ContactsModule,
-		ContactSummariesModule
+		ContactSummariesModule,
+		AdjustmentsModule
 	],
-	providers: [ReadTools]
+	providers: [ReadTools, LedgerTools, TransactionTools]
 })
 export class McpModule {}
