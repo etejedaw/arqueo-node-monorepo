@@ -6,6 +6,11 @@ export type {
 export type { ApiErrorBody, ApiValidationDetail } from "./api-error.model";
 export type { AccessTokenResponse, LoginCredentials } from "./auth.model";
 export type {
+	ConnectionDecision,
+	ConnectionRequest,
+	ConnectionScope
+} from "./connection.model";
+export type {
 	Contact,
 	ContactScope,
 	CreateContactBody,

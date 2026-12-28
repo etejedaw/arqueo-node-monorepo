@@ -21,6 +21,8 @@ export const ERROR_MESSAGES: Readonly<Record<string, string>> = {
 	INVALID_REFRESH_TOKEN: "Tu sesión expiró. Vuelve a iniciar sesión.",
 	REFRESH_TOKEN_ALREADY_ROTATED:
 		"Tu sesión se renovó en otra pestaña. Inténtalo de nuevo.",
+	OAUTH_INTERACTION_NOT_FOUND:
+		"La solicitud de conexión venció o no es válida. Empieza de nuevo desde la app.",
 	USER_NOT_FOUND: "El usuario no existe.",
 	EMAIL_ALREADY_IN_USE: "Ya hay un usuario con ese email.",
 	LAST_ADMIN: "La instancia no puede quedar sin un administrador activo.",

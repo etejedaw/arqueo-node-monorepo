@@ -1,0 +1,125 @@
+<main
+	class="flex min-h-dvh flex-col items-center justify-center bg-canvas px-[18px] py-10 sm:px-10"
+>
+	<div class="w-full max-w-[460px]">
+		<div
+			class="mb-10 flex items-center gap-[8px] font-display text-[19px] font-bold tracking-[-0.03em] text-fg"
+		>
+			<span
+				aria-hidden="true"
+				class="inline-block size-[22px] rounded-[6px] bg-primary"
+			></span>
+			arqueo
+		</div>
+
+		<h1
+			class="m-0 mb-8 font-display text-[40px] leading-[0.95] font-semibold tracking-[-0.05em] text-fg sm:text-[48px]"
+		>
+			Conectar una app
+		</h1>
+
+		@if (request.hasValue()) { @let app = request.value();
+		<div
+			class="rounded-page border border-line-hover bg-surface p-6 shadow-card sm:p-8"
+		>
+			@if (decisionError(); as message) {
+			<ui-alert class="mb-5">{{ message }}</ui-alert>
+			}
+
+			<p class="m-0 text-row text-fg">
+				<strong>{{ app.clientName }}</strong> quiere entrar a tu libro.
+			</p>
+
+			<h2 class="m-0 mt-6 mb-2 text-base font-semibold text-fg">Podrá</h2>
+			<ul class="m-0 flex list-none flex-col gap-2 p-0">
+				@for (permission of permissions(); track permission) {
+				<li class="flex items-start gap-2 text-base text-fg-secondary">
+					<span
+						aria-hidden="true"
+						class="material-icons text-lg leading-5"
+						>check</span
+					>
+					{{ permission }}
+				</li>
+				}
+			</ul>
+			<p class="m-0 mt-3 text-base text-fg-secondary">
+				No podrá cambiar tus datos, tu cuenta ni tu contraseña.
+			</p>
+
+			<dl
+				class="m-0 mt-6 grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 border-t border-line pt-5 text-base"
+			>
+				@if (user(); as account) {
+				<dt class="text-fg-secondary">Tu cuenta</dt>
+				<dd class="m-0 break-all text-fg">{{ account.email }}</dd>
+				} @if (app.clientHost) {
+				<dt class="text-fg-secondary">La app es de</dt>
+				<dd class="m-0 break-all text-fg">{{ app.clientHost }}</dd>
+				}
+				<dt class="text-fg-secondary">Volverás a</dt>
+				<dd class="m-0 break-all text-fg">{{ app.redirectHost }}</dd>
+			</dl>
+
+			<ui-alert tone="warning" role="status" class="mt-6"
+				>Permítelo solo si acabas de pedir esta conexión y reconoces
+				estas direcciones.</ui-alert
+			>
+
+			<div class="mt-6 flex flex-col gap-3 sm:flex-row-reverse">
+				<button
+					uiButton
+					variant="primary"
+					size="lg"
+					type="button"
+					class="!min-h-[44px] sm:flex-1"
+					[attr.aria-busy]="
+						pendingDecision() === 'approve' ? true : null
+					"
+					(click)="decide('approve')"
+				>
+					{{ pendingDecision() === "approve" ? "Conectando…" :
+					"Permitir" }}
+				</button>
+				<button
+					uiButton
+					variant="secondary"
+					size="lg"
+					type="button"
+					class="!min-h-[44px] sm:flex-1"
+					[attr.aria-busy]="pendingDecision() === 'deny' ? true : null"
+					(click)="decide('deny')"
+				>
+					Rechazar
+				</button>
+			</div>
+		</div>
+		} @else if (isInvalid()) {
+		<ui-empty-state
+			class="rounded-page border border-line-hover bg-surface shadow-card"
+			icon="link_off"
+			heading="Esta solicitud ya no sirve"
+			hint="Venció o no es válida. Vuelve a la app que querías conectar y empieza de nuevo desde ahí."
+		>
+			<a uiButton routerLink="/">Ir a mi libro</a>
+		</ui-empty-state>
+		} @else if (request.error()) {
+		<ui-empty-state
+			class="rounded-page border border-line-hover bg-surface shadow-card"
+			icon="cloud_off"
+			heading="No pudimos cargar la solicitud"
+			hint="Puede ser la conexión o el servidor. Todavía no se conectó nada."
+		>
+			<button uiButton type="button" (click)="retry()">
+				<span aria-hidden="true" class="material-icons text-lg"
+					>refresh</span
+				>
+				Reintentar
+			</button>
+		</ui-empty-state>
+		} @else {
+		<ui-skeleton aria-hidden="true" class="h-[420px] rounded-page" />
+		<p class="sr-only" role="status">Cargando la solicitud</p>
+		}
+	</div>
+</main>

@@ -22,6 +22,15 @@ export const routes: Routes = [
 			import("./features/auth/login/login").then(m => m.Login)
 	},
 	{
+		path: "connect/:uid",
+		title: "Conectar una app · Arqueo",
+		canActivate: [authGuard],
+		loadComponent: () =>
+			import("./features/connect/connect-page/connect-page").then(
+				m => m.ConnectPage
+			)
+	},
+	{
 		path: "",
 		canActivate: [authGuard],
 		loadComponent: () => import("./layout/layout").then(m => m.Layout),
