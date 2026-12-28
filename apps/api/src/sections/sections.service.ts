@@ -212,6 +212,7 @@ export class SectionsService {
 				sortOrder,
 				countsInTotal: section.countsInTotal,
 				recurringByDefault: section.recurringByDefault,
+				autoPaid: section.autoPaid,
 				shareValue: section.shareValue,
 				defaultContactId:
 					section.defaultContactId !== null &&

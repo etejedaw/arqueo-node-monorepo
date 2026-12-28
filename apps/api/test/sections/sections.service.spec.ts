@@ -35,6 +35,7 @@ function buildSection(overrides: Partial<Section> = {}): Section {
 		sortOrder: 0,
 		countsInTotal: true,
 		recurringByDefault: false,
+		autoPaid: false,
 		shareValue: 100,
 		createdAt: TIMESTAMP,
 		updatedAt: TIMESTAMP,
@@ -632,6 +633,7 @@ describe("SectionsService", () => {
 			sortOrder: 3,
 			countsInTotal: false,
 			recurringByDefault: true,
+			autoPaid: true,
 			shareValue: 50
 		});
 
@@ -659,6 +661,7 @@ describe("SectionsService", () => {
 					sortOrder: 0,
 					countsInTotal: false,
 					recurringByDefault: true,
+					autoPaid: true,
 					shareValue: 50,
 					defaultContactId: null
 				})

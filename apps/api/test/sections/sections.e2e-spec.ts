@@ -41,6 +41,7 @@ const MAX_DESCRIPTION_LENGTH = 500;
 const MAX_CODE_LENGTH = 80;
 const MAX_INT = 2_147_483_647;
 const SECTION_RESPONSE_KEYS = [
+	"autoPaid",
 	"code",
 	"countsInTotal",
 	"defaultContactId",
@@ -73,6 +74,7 @@ const CONTRACT_INVALID_VALUES: Record<string, unknown[]> = {
 	sortOrder: [9.5, -1],
 	countsInTotal: ["true"],
 	recurringByDefault: ["true"],
+	autoPaid: ["true"],
 	shareValue: [9.5, -1],
 	code: [9],
 	connect: ["false"]
@@ -95,6 +97,7 @@ const WRONG_SHAPE_VALUES: Record<string, unknown[]> = {
 	],
 	countsInTotal: ["false", 0, 1, null, [], {}, "sí"],
 	recurringByDefault: ["true", "false", 0, 1, null, [], {}, "sí"],
+	autoPaid: ["true", "false", 0, 1, null, [], {}, "sí"],
 	shareValue: ["9", null, true, [], {}, "abc", 1e20, "50%"],
 	code: [true, [], {}, " mi-codigo ", "mi-código", "Mi-Codigo"],
 	connect: ["true", 0, 1, [], {}, "no"]
@@ -111,6 +114,7 @@ const NULLABLE_PATCH_FIELDS = [
 	"sortOrder",
 	"countsInTotal",
 	"recurringByDefault",
+	"autoPaid",
 	"shareValue"
 ];
 const FORBIDDEN_PATCH_FIELDS: [string, unknown][] = [
@@ -132,6 +136,7 @@ interface SectionBody {
 	sortOrder: number;
 	countsInTotal: boolean;
 	recurringByDefault: boolean;
+	autoPaid: boolean;
 	shareValue: number;
 }
 
@@ -450,6 +455,7 @@ describe("GET /api/v1/periods/:year/:month/sections", () => {
 			sortOrder: 1,
 			countsInTotal: false,
 			recurringByDefault: true,
+			autoPaid: true,
 			shareValue: 45
 		});
 
@@ -467,6 +473,7 @@ describe("GET /api/v1/periods/:year/:month/sections", () => {
 			sortOrder: 1,
 			countsInTotal: false,
 			recurringByDefault: true,
+			autoPaid: true,
 			shareValue: 45,
 			defaultContactId: null
 		});
@@ -668,6 +675,7 @@ describe("POST /api/v1/periods/:year/:month/sections", () => {
 				sortOrder: 0,
 				countsInTotal: true,
 				recurringByDefault: false,
+				autoPaid: false,
 				shareValue: 100,
 				defaultContactId: null
 			});
@@ -681,6 +689,7 @@ describe("POST /api/v1/periods/:year/:month/sections", () => {
 				sortOrder: 0,
 				countsInTotal: true,
 				recurringByDefault: false,
+				autoPaid: false,
 				periodId
 			});
 			expect(String(stored.shareValue)).toBe("100");
@@ -696,6 +705,7 @@ describe("POST /api/v1/periods/:year/:month/sections", () => {
 				sortOrder: 3,
 				countsInTotal: false,
 				recurringByDefault: true,
+				autoPaid: true,
 				shareValue: 45
 			});
 
@@ -709,6 +719,7 @@ describe("POST /api/v1/periods/:year/:month/sections", () => {
 				sortOrder: 3,
 				countsInTotal: false,
 				recurringByDefault: true,
+				autoPaid: true,
 				shareValue: 45,
 				defaultContactId: null
 			});
@@ -716,6 +727,7 @@ describe("POST /api/v1/periods/:year/:month/sections", () => {
 			expect(stored).toMatchObject({
 				countsInTotal: false,
 				recurringByDefault: true,
+				autoPaid: true,
 				sortOrder: 3
 			});
 			expect(String(stored.shareValue)).toBe("45");
@@ -1868,6 +1880,7 @@ describe("PATCH /api/v1/periods/:year/:month/sections/:id", () => {
 			["sortOrder", 7],
 			["countsInTotal", false],
 			["recurringByDefault", true],
+			["autoPaid", true],
 			["shareValue", 50]
 		])("edits %s", async (field, value) => {
 			const { authorization, section, periodId } = await setupSection();
@@ -1887,6 +1900,7 @@ describe("PATCH /api/v1/periods/:year/:month/sections/:id", () => {
 				sortOrder: 1,
 				countsInTotal: true,
 				recurringByDefault: false,
+				autoPaid: false,
 				shareValue: 100,
 				defaultContactId: null,
 				[field]: value
@@ -1904,6 +1918,7 @@ describe("PATCH /api/v1/periods/:year/:month/sections/:id", () => {
 				sortOrder: 2,
 				countsInTotal: false,
 				recurringByDefault: true,
+				autoPaid: true,
 				shareValue: 45
 			});
 
@@ -1917,6 +1932,7 @@ describe("PATCH /api/v1/periods/:year/:month/sections/:id", () => {
 				sortOrder: 2,
 				countsInTotal: false,
 				recurringByDefault: true,
+				autoPaid: true,
 				shareValue: 45,
 				defaultContactId: null
 			});
@@ -1950,6 +1966,7 @@ describe("PATCH /api/v1/periods/:year/:month/sections/:id", () => {
 				sortOrder: 1,
 				countsInTotal: true,
 				recurringByDefault: false,
+				autoPaid: false,
 				shareValue: 100,
 				defaultContactId: null
 			});

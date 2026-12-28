@@ -15,6 +15,7 @@ http:
               "sortOrder": 2,
               "countsInTotal": true,
               "recurringByDefault": true,
+              "autoPaid": false,
               "shareValue": 50
             }
     auth: inherit
@@ -50,12 +51,14 @@ docs: |-
       "sortOrder": 2,
       "countsInTotal": true,
       "recurringByDefault": true,
+      "autoPaid": false,
       "shareValue": 50
     }
     ```
 
-    Se pueden editar `name`, `description`, `sortOrder`, `countsInTotal`, `recurringByDefault` y `shareValue` (porcentaje entero de 0 a 100). `code` y `type` no cambian.
+    Se pueden editar `name`, `description`, `sortOrder`, `countsInTotal`, `recurringByDefault`, `autoPaid` y `shareValue` (porcentaje entero de 0 a 100). `code` y `type` no cambian.
 
+    - `autoPaid` (boolean, opcional) — las filas de la sección se pagan solas, así que no suman en `pendingExpenses` del resumen del mes. No cambia el `paid` de las filas. En una sección de ingreso se guarda, sin efecto.
     - `defaultContactId` (uuid o `null`, opcional) — contacto activo que recibe el resto (monto menos parte propia) de las filas de la sección. En una sección de ingreso ni este contacto ni la parte de la sección se aplican a sus filas. `null` lo quita. Repetir el que ya tenía se acepta aunque esté desactivado. Al crear un mes se copia solo si sigue activo.
 
     ## Response 200
@@ -69,6 +72,7 @@ docs: |-
       "sortOrder": 1,
       "countsInTotal": true,
       "recurringByDefault": false,
+      "autoPaid": false,
       "shareValue": 100,
       "defaultContactId": null
     }
@@ -83,6 +87,6 @@ docs: |-
     - `404 SECTION_NOT_FOUND` — no existe la sección en ese mes.
     - `400 BAD_REQUEST` — el body no es JSON válido; lo rechaza el body parser de Express antes de validar el DTO.
     - `404 CONTACT_NOT_FOUND` — `defaultContactId` cambia a un contacto que no existe, es de otro usuario o está desactivado.
-    - `422 VALIDATION_FAILED` — body inválido según el DTO: `name` vacío, `sortOrder` negativo o no entero, `countsInTotal` o `recurringByDefault` no booleanos, `shareValue` no entero o fuera de 0 a 100, o campos extra no permitidos (incluidos `code` y `type`). Responde `details: [{ field, messages }]` con un solo mensaje en inglés por campo.
+    - `422 VALIDATION_FAILED` — body inválido según el DTO: `name` vacío, `sortOrder` negativo o no entero, `countsInTotal`, `recurringByDefault` o `autoPaid` no booleanos, `shareValue` no entero o fuera de 0 a 100, o campos extra no permitidos (incluidos `code` y `type`). Responde `details: [{ field, messages }]` con un solo mensaje en inglés por campo.
     - `415 UNSUPPORTED_MEDIA_TYPE` — el request trae body y su `Content-Type` no es `application/json` (con o sin `charset`).
     - `429 TOO_MANY_REQUESTS` — más de 300 requests por minuto desde la misma IP, sumando todas las rutas. Trae el header `Retry-After` con los segundos que faltan.

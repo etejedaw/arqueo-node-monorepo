@@ -11,6 +11,7 @@ export class SectionResponse {
 	@Expose() readonly sortOrder: number;
 	@Expose() readonly countsInTotal: boolean;
 	@Expose() readonly recurringByDefault: boolean;
+	@Expose() readonly autoPaid: boolean;
 	@Expose() readonly shareValue: number;
 	@Expose() readonly defaultContactId: string | null;
 }

@@ -50,6 +50,8 @@ export class CreateSectionDto {
 	@ValidateIf(isDefined)
 	readonly recurringByDefault?: boolean;
 
+	@IsBoolean() @ValidateIf(isDefined) readonly autoPaid?: boolean;
+
 	@Max(MAX_SHARE_PERCENT)
 	@Min(0)
 	@IsInt()

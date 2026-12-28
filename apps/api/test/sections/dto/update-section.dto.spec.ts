@@ -7,6 +7,7 @@ const nonNullableFields = [
 	"sortOrder",
 	"countsInTotal",
 	"recurringByDefault",
+	"autoPaid",
 	"shareValue",
 	"name"
 ];
@@ -41,6 +42,7 @@ describe("UpdateSectionDto", () => {
 				sortOrder: 2,
 				countsInTotal: false,
 				recurringByDefault: true,
+				autoPaid: true,
 				shareValue: 50
 			})
 		).toEqual([]);

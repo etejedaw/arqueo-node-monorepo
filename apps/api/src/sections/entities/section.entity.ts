@@ -31,6 +31,7 @@ export class Section {
 	@Column({ type: "integer", default: 0 }) sortOrder: number;
 	@Column({ type: "boolean", default: true }) countsInTotal: boolean;
 	@Column({ type: "boolean", default: false }) recurringByDefault: boolean;
+	@Column({ type: "boolean", default: false }) autoPaid: boolean;
 	@Column({ type: "bigint", default: 100 }) shareValue: number;
 
 	@Index()
