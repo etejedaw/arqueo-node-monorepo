@@ -307,7 +307,7 @@
 				Mi parte del asiento también se suma a su resumen del mes.
 			</p>
 		</div>
-		} @if (!isEditing()) {
+		} @if (canSetRepeat()) {
 		<div>
 			<span uiFieldLabel>Repetición</span>
 			<ui-segmented-control
@@ -319,7 +319,7 @@
 			/>
 			@if (model().repeat === "monthly") {
 			<p class="m-0 mt-1.5 text-xs text-fg-muted">
-				{{ startsWithItems() ? "Cada mes nuevo parte en $0, para agregar
+				{{ amountFromItems() ? "Cada mes nuevo parte en $0, para agregar
 				sus ítems." : "Se copia al crear los meses siguientes." }}
 			</p>
 			} @if (model().repeat === "installments") {
@@ -453,7 +453,7 @@
 			</fieldset>
 			}
 		</div>
-		} @if (seriesQuestion(); as question) {
+		} @if (scopeQuestion(); as question) {
 		<div
 			class="rounded-card bg-brand-subtle p-4"
 			role="group"

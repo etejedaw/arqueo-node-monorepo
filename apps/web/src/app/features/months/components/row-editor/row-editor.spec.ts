@@ -451,6 +451,77 @@ describe("RowEditor", () => {
 		).not.toBeInTheDocument();
 	});
 
+	it("makes an existing row repeat in this month and the following ones", async () => {
+		const user = userEvent.setup();
+		const httpTesting = await renderEditor(rowFixture());
+
+		expect(screen.getByRole("radio", { name: "Una vez" })).toHaveAttribute(
+			"aria-checked",
+			"true"
+		);
+		expect(
+			screen.queryByRole("radio", { name: "Este y los siguientes" })
+		).not.toBeInTheDocument();
+
+		await user.click(
+			screen.getByRole("radio", { name: "Repetir cada mes" })
+		);
+		await user.click(
+			screen.getByRole("radio", { name: "Este y los siguientes" })
+		);
+		await user.click(
+			screen.getByRole("button", { name: "Guardar cambios" })
+		);
+
+		const request = httpTesting.expectOne(
+			"/api/v1/periods/2026/12/transactions/t-rent?scope=following"
+		);
+		expect(request.request.body).toEqual({ recurring: true });
+		request.flush({ ...rowFixture(), propagation: null });
+		expect(close).toHaveBeenCalledExactlyOnceWith({ changed: true });
+	});
+
+	it("turns an existing row into an installment that a contact pays back in part", async () => {
+		const user = userEvent.setup();
+		const httpTesting = await renderEditor(rowFixture());
+
+		await user.click(screen.getByRole("radio", { name: "En cuotas" }));
+		await user.click(
+			screen.getByRole("button", { name: "Guardar cambios" })
+		);
+		expect(
+			screen.getByText("Escribe cuántas cuotas son en total.")
+		).toBeInTheDocument();
+
+		await user.type(screen.getByLabelText("Total de cuotas"), "8");
+		await user.click(screen.getByRole("switch", { name: DEBTOR_SWITCH }));
+		await user.click(
+			(await pickerOf(DEBTOR_PICKER)).getByRole("radio", {
+				name: "Prici"
+			})
+		);
+		await user.type(
+			screen.getByLabelText("Cuánto devuelve de cada cuota"),
+			"210.000"
+		);
+		await user.click(
+			screen.getByRole("button", { name: "Guardar cambios" })
+		);
+
+		const request = httpTesting.expectOne(
+			"/api/v1/periods/2026/12/transactions/t-rent?scope=this"
+		);
+		expect(request.request.body).toEqual({
+			installment: { number: 1, total: 8 },
+			debtor: {
+				contactId: "c-prici",
+				amount: 210000,
+				sectionId: "s-work"
+			}
+		});
+		request.flush({ ...rowFixture(), propagation: null });
+	});
+
 	it("closes without a request when nothing changed", async () => {
 		const user = userEvent.setup();
 		await renderEditor(rowFixture());

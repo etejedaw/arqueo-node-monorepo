@@ -1,6 +1,7 @@
 import {
 	type CreateTransactionBody,
 	type CreateTransactionItemBody,
+	type Installment,
 	type Section,
 	type ShareType,
 	type Transaction,
@@ -69,6 +70,13 @@ function debtorBody(model: RowFormModel): TransactionDebtorBody | null {
 	};
 }
 
+function installmentBody(model: RowFormModel): Installment {
+	return {
+		number: parseCountText(model.installmentNumber) ?? 1,
+		total: parseCountText(model.installmentTotal) ?? 1
+	};
+}
+
 export function changesDebtor(
 	model: RowFormModel,
 	row: Transaction | null
@@ -94,7 +102,7 @@ export function initialRowModel(data: RowEditorData): RowFormModel {
 			sectionId: row.sectionId,
 			...storedShare(row),
 			repeat: "once",
-			installmentNumber: "",
+			installmentNumber: "1",
 			installmentTotal: "",
 			stopRepeating: false,
 			notes: row.notes ?? "",
@@ -184,10 +192,7 @@ export function createBody(model: RowFormModel): CreateTransactionBody {
 		body.debtor = debtor;
 	}
 	if (model.repeat === "installments") {
-		body.installment = {
-			number: parseCountText(model.installmentNumber) ?? 1,
-			total: parseCountText(model.installmentTotal) ?? 1
-		};
+		body.installment = installmentBody(model);
 	} else {
 		body.recurring = model.repeat === "monthly";
 	}
@@ -235,6 +240,10 @@ export function updateBody(
 	}
 	if (model.stopRepeating) {
 		body.recurring = false;
+	} else if (model.repeat === "monthly") {
+		body.recurring = true;
+	} else if (model.repeat === "installments") {
+		body.installment = installmentBody(model);
 	}
 	return body;
 }

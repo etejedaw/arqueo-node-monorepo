@@ -126,6 +126,9 @@ const REPEAT_OPTIONS: readonly UiSegmentedOption<RowRepeat>[] = [
 	{ value: "installments", label: "En cuotas" }
 ];
 
+const START_REPEATING_QUESTION =
+	"¿Se anota también en los meses siguientes ya creados?";
+
 const SCOPE_OPTIONS: readonly UiSegmentedOption<TransactionScope>[] = [
 	{ value: "this", label: "Solo este mes" },
 	{ value: "following", label: "Este y los siguientes" }
@@ -210,6 +213,7 @@ export class RowEditor {
 	protected readonly monthLabel = monthLabel(this.data.month);
 	protected readonly row = signal<Transaction | null>(this.data.row);
 	protected readonly isEditing = computed(() => this.row() !== null);
+	protected readonly canSetRepeat = computed(() => !this.row()?.series);
 	protected readonly amountSource = signal<RowAmountSource>("single");
 	protected readonly startsWithItems = computed(
 		() => this.amountSource() === "items"
@@ -302,7 +306,10 @@ export class RowEditor {
 			return message ? { kind: "share", message } : null;
 		});
 		validate(path.installmentNumber, ({ value, valueOf }) => {
-			if (this.isEditing() || valueOf(path.repeat) !== "installments") {
+			if (
+				!this.canSetRepeat() ||
+				valueOf(path.repeat) !== "installments"
+			) {
 				return null;
 			}
 			const number = parseCountText(value());
@@ -322,7 +329,10 @@ export class RowEditor {
 			return null;
 		});
 		validate(path.installmentTotal, ({ value, valueOf }) => {
-			if (this.isEditing() || valueOf(path.repeat) !== "installments") {
+			if (
+				!this.canSetRepeat() ||
+				valueOf(path.repeat) !== "installments"
+			) {
 				return null;
 			}
 			const total = parseCountText(value());
@@ -517,9 +527,9 @@ export class RowEditor {
 		if (row?.debtor) {
 			return true;
 		}
-		const isInstallment = row
-			? row.installment !== null
-			: this.model().repeat === "installments";
+		const isInstallment = this.canSetRepeat()
+			? this.model().repeat === "installments"
+			: !!row?.installment;
 		return isInstallment && this.isExpense();
 	});
 
@@ -579,10 +589,15 @@ export class RowEditor {
 			: formatMoney(amount);
 	});
 
-	protected readonly seriesQuestion = computed(() => {
+	protected readonly scopeQuestion = computed(() => {
 		const row = this.row();
-		if (!row?.series) {
+		if (!row) {
 			return null;
+		}
+		if (!row.series) {
+			return this.model().repeat === "once"
+				? null
+				: START_REPEATING_QUESTION;
 		}
 		if (row.installment) {
 			return `Es la cuota ${row.installment.number} de ${row.installment.total}. ¿El cambio aplica solo a este mes o también a las cuotas siguientes ya creadas?`;

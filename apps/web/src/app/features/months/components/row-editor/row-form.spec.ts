@@ -170,6 +170,27 @@ describe("row form", () => {
 		});
 	});
 
+	it("starts a series in a row that did not have one", () => {
+		const row = rowFixture();
+		const model = initialRowModel(data({ row }));
+
+		expect(updateBody(model, row)).toEqual({});
+		expect(updateBody({ ...model, repeat: "monthly" }, row)).toEqual({
+			recurring: true
+		});
+		expect(
+			updateBody(
+				{
+					...model,
+					repeat: "installments",
+					installmentNumber: "3",
+					installmentTotal: "8"
+				},
+				row
+			)
+		).toEqual({ installment: { number: 3, total: 8 } });
+	});
+
 	it("never sends the amount of a row whose amount comes from its items", () => {
 		const row = rowFixture({
 			items: [
