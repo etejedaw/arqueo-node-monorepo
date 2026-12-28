@@ -17,13 +17,45 @@
 </app-month-hero>
 
 @if (data.view(); as view) {
-<div class="mb-4 lg:hidden">
+<div
+	class="mb-4 flex items-center justify-end gap-2"
+	[class.lg:hidden]="view.sections.length === 0"
+>
 	<ui-segmented-control
 		block
+		class="min-w-0 flex-1 lg:hidden"
 		label="Página del libro"
 		[options]="pageOptions"
 		[(value)]="shownPage"
 	/>
+	@if (view.sections.length > 0) {
+	<button
+		uiButton
+		variant="ghost"
+		size="sm"
+		type="button"
+		class="flex-none max-sm:w-[44px] max-sm:!p-0"
+		(click)="collapsedSections.expand(view.sections)"
+	>
+		<span aria-hidden="true" class="material-icons text-lg"
+			>unfold_more</span
+		>
+		<span class="max-sm:sr-only">Expandir todo</span>
+	</button>
+	<button
+		uiButton
+		variant="ghost"
+		size="sm"
+		type="button"
+		class="flex-none max-sm:w-[44px] max-sm:!p-0"
+		(click)="collapsedSections.collapse(view.sections)"
+	>
+		<span aria-hidden="true" class="material-icons text-lg"
+			>unfold_less</span
+		>
+		<span class="max-sm:sr-only">Contraer todo</span>
+	</button>
+	}
 </div>
 
 <div
@@ -34,6 +66,7 @@
 		[column]="view.income"
 		[total]="view.summary.income"
 		[paid]="paid"
+		[folding]="collapsedSections"
 		(rowOpened)="openRow($event)"
 		(rowAdded)="openNewRow($event)"
 		(sectionAction)="onSectionAction($event)"
@@ -46,6 +79,7 @@
 		[total]="view.summary.expenses"
 		[balance]="view.summary.balance"
 		[paid]="paid"
+		[folding]="collapsedSections"
 		(rowOpened)="openRow($event)"
 		(rowAdded)="openNewRow($event)"
 		(sectionAction)="onSectionAction($event)"

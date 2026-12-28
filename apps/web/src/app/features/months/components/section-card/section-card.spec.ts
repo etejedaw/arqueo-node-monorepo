@@ -54,22 +54,30 @@ describe("SectionCard", () => {
 
 	async function renderCard(
 		card = cardData(),
-		moves: { canMoveUp?: boolean; canMoveDown?: boolean } = {}
+		options: {
+			canMoveUp?: boolean;
+			canMoveDown?: boolean;
+			collapsed?: boolean;
+			isSaving?: PaidToggle["isSaving"];
+		} = {}
 	) {
+		const { isSaving, ...inputs } = options;
 		const paid: PaidToggle = {
 			toggle: vi.fn(),
+			markSectionPaid: vi.fn(),
 			isPaid: row => row.paid,
-			isSaving: row => row.id === "t-internet"
+			isSaving: isSaving ?? (row => row.id === "t-internet")
 		};
 		const outputs = {
 			rowOpened: vi.fn(),
 			rowAdded: vi.fn(),
 			action: vi.fn(),
+			collapseToggled: vi.fn(),
 			moveRequested: vi.fn()
 		};
 		await render(SectionCard, {
 			providers: [provideAppLocale()],
-			inputs: { card, paid, ...moves },
+			inputs: { card, paid, ...inputs },
 			on: outputs
 		});
 		return {
@@ -295,6 +303,116 @@ describe("SectionCard", () => {
 		);
 
 		expect(article.getByText("Resto asignado")).toBeInTheDocument();
+	});
+
+	describe("marking all as paid", () => {
+		const MARK_ALL = "Marcar todos como pagados";
+		const idle = { isSaving: () => false };
+
+		async function openMenu() {
+			const user = userEvent.setup();
+			await user.click(
+				screen.getByRole("button", { name: "Acciones de Hogar" })
+			);
+			await screen.findByRole("menuitem", { name: "Editar sección" });
+			return user;
+		}
+
+		it("marks the entries of its section, also while it is collapsed", async () => {
+			const card = cardData();
+			const { paid } = await renderCard(card, {
+				...idle,
+				collapsed: true
+			});
+
+			const user = await openMenu();
+			await user.click(screen.getByRole("menuitem", { name: MARK_ALL }));
+
+			expect(paid.markSectionPaid).toHaveBeenCalledExactlyOnceWith(
+				"s-home",
+				card.rows
+			);
+		});
+
+		it("is disabled while one of its entries is being saved", async () => {
+			const { paid } = await renderCard();
+
+			const user = await openMenu();
+			await user.click(screen.getByRole("menuitem", { name: MARK_ALL }));
+
+			expect(paid.markSectionPaid).not.toHaveBeenCalled();
+		});
+
+		it.each<[string, Partial<SectionCardData>]>([
+			[
+				"an income section",
+				{ section: sectionFixture({ type: "income" }) }
+			],
+			[
+				"an auto-paid section",
+				{ section: sectionFixture({ autoPaid: true }) }
+			],
+			["an empty section", { rows: [] }],
+			[
+				"a section with everything paid",
+				{ rows: [rowFixture({ paid: true })] }
+			]
+		])("is not offered in %s", async (_, extra) => {
+			await renderCard(cardData(extra), idle);
+
+			await openMenu();
+
+			expect(
+				screen.queryByRole("menuitem", { name: MARK_ALL })
+			).not.toBeInTheDocument();
+		});
+	});
+
+	describe("collapsing", () => {
+		it("controls its entries with a button that says the action and the section", async () => {
+			const user = userEvent.setup();
+			const { article, outputs } = await renderCard();
+			const button = article.getByRole("button", {
+				name: "Contraer Hogar"
+			});
+
+			expect(button).toHaveAttribute("aria-expanded", "true");
+			expect(
+				document.getElementById(button.getAttribute("aria-controls")!)
+			).toContainElement(
+				article.getByRole("button", { name: /^Ver Internet/ })
+			);
+			await user.click(button);
+
+			expect(outputs.collapseToggled).toHaveBeenCalledOnce();
+		});
+
+		it("keeps its whole header and hides the entries", async () => {
+			const { article } = await renderCard(cardData(), {
+				collapsed: true,
+				canMoveUp: true
+			});
+
+			expect(
+				article.getByRole("button", { name: "Expandir Hogar" })
+			).toHaveAttribute("aria-expanded", "false");
+			expect(article.getByText("1 de 2 pagados")).toBeVisible();
+			expect(article.getByText("$536.410")).toBeVisible();
+			expect(article.getByText(/^0%/)).toBeVisible();
+			expect(
+				article.getByRole("button", { name: "Mover Hogar" })
+			).toBeVisible();
+			expect(
+				article.getByRole("button", { name: "Acciones de Hogar" })
+			).toBeVisible();
+			expect(article.queryByRole("checkbox")).not.toBeInTheDocument();
+			expect(
+				article.queryByRole("button", { name: /^Ver / })
+			).not.toBeInTheDocument();
+			expect(
+				article.queryByRole("button", { name: /^Agregar asiento/ })
+			).not.toBeInTheDocument();
+		});
 	});
 
 	it("toggles a row through the paid toggle and keeps a saving row busy", async () => {

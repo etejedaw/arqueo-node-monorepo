@@ -19,10 +19,8 @@ import {
 
 import { type SectionType, type Transaction } from "../../../../core/models";
 import { UiButton } from "../../../../shared/ui";
-import {
-	MoneyPipe,
-	SignedMoneyPipe
-} from "../../../../shared/utils/money-pipe";
+import { MoneyPipe } from "../../../../shared/utils/money-pipe";
+import { type SectionFolding } from "../../collapsed-sections.model";
 import { type PaidToggle } from "../../inject-paid-toggle";
 import { type MonthColumn } from "../../month-view.model";
 import { SectionCard } from "../section-card/section-card";
@@ -59,7 +57,6 @@ const PAGE_COPY = {
 		CdkDropList,
 		MoneyPipe,
 		SectionCard,
-		SignedMoneyPipe,
 		UiButton
 	],
 	template: `
@@ -115,6 +112,8 @@ const PAGE_COPY = {
 							[cdkDragDisabled]="column().cards.length === 1"
 							[card]="card"
 							[paid]="paid()"
+							[collapsed]="folding().isCollapsed(card.section)"
+							(collapseToggled)="folding().toggle(card.section)"
 							[canMoveUp]="!$first"
 							[canMoveDown]="!$last"
 							(rowOpened)="rowOpened.emit($event)"
@@ -180,7 +179,7 @@ const PAGE_COPY = {
 						[class.text-income]="column().type === 'income'"
 						[class.text-expense]="column().type === 'expense'"
 					>
-						{{ total() | signedMoney: column().type }}
+						{{ total() | money }}
 					</dd>
 				</div>
 				@if (shownBalance !== null) {
@@ -208,6 +207,7 @@ export class LedgerPage {
 	readonly total = input.required<number>();
 	readonly balance = input<number | null>(null);
 	readonly paid = input.required<PaidToggle>();
+	readonly folding = input.required<SectionFolding>();
 	readonly rowOpened = output<Transaction>();
 	readonly rowAdded = output<string>();
 	readonly sectionAction = output<LedgerSectionAction>();

@@ -203,6 +203,7 @@ describe("Months interaction", () => {
 	let contacts: Contact[];
 	let nextId: number;
 	let paidBodies: unknown[];
+	let paidSections: { id: string | undefined; body: unknown }[];
 	let createdRows: { body: unknown; scope: string | null }[];
 	let updatedRows: { body: unknown; scope: string | null }[];
 	let createdItems: unknown[];
@@ -291,6 +292,16 @@ describe("Months interaction", () => {
 			return req.flush(summarize(month));
 		}
 		if (resource === "sections") {
+			if (method === "PATCH" && url.endsWith(`/${id}/transactions`)) {
+				paidSections.push({ id, body });
+				month.rows
+					.filter(({ sectionId }) => sectionId === id)
+					.forEach(stored => (stored.paid = true));
+				return req.flush(null, {
+					status: 204,
+					statusText: "No Content"
+				});
+			}
 			return answerSections(req, month, id);
 		}
 		if (resource === "transactions") {
@@ -606,6 +617,8 @@ describe("Months interaction", () => {
 		];
 		nextId = 0;
 		paidBodies = [];
+		paidSections = [];
+		localStorage.clear();
 		createdRows = [];
 		updatedRows = [];
 		createdItems = [];
@@ -684,6 +697,7 @@ describe("Months interaction", () => {
 	afterEach(() => {
 		answerPending();
 		httpTesting.verify();
+		localStorage.clear();
 		vi.unstubAllGlobals();
 		vi.useRealTimers();
 	});
@@ -695,7 +709,7 @@ describe("Months interaction", () => {
 			screen.getByRole("group", { name: "Saldo del mes" })
 		);
 		expect(balance.getByText("$2.450.000")).toBeInTheDocument();
-		expect(balance.getByText("−$416.510")).toBeInTheDocument();
+		expect(balance.getByText("$416.510")).toBeInTheDocument();
 		expect(balance.getByText("$91.510")).toBeInTheDocument();
 		expect(
 			screen.getByRole("heading", { level: 1, name: "Diciembre 2026" })
@@ -722,12 +736,14 @@ describe("Months interaction", () => {
 		expect(home.getByText("de $773.040")).toBeInTheDocument();
 		expect(home.getByText("mía $325.000")).toBeInTheDocument();
 		const income = within(screen.getByRole("region", { name: "Entradas" }));
-		expect(income.getByText("+$2.450.000")).toBeInTheDocument();
+		expect(
+			income.getByText("Total entradas").parentElement
+		).toHaveTextContent(/^Total entradas \$2\.450\.000$/);
 		expect(
 			income.queryByRole("checkbox", { name: "Pagado: Sueldo" })
 		).not.toBeInTheDocument();
 		const expense = within(screen.getByRole("region", { name: "Salidas" }));
-		expect(expense.getByText("−$416.510")).toBeInTheDocument();
+		expect(expense.getByText("$416.510")).toBeInTheDocument();
 		expect(expense.getByText("$2.033.490")).toBeInTheDocument();
 	});
 
@@ -1200,6 +1216,204 @@ describe("Months interaction", () => {
 				expect(expenseSections()).toEqual(["Personales"])
 			);
 			expect(deletedSections).toEqual(["Hogar"]);
+		});
+	});
+
+	describe("marking a section as paid", () => {
+		const PAID_URL = `${BASE}/periods/2026/12/sections/s-home/transactions`;
+
+		function paidBox(name: string) {
+			return screen.getByRole("checkbox", { name: `Pagado: ${name}` });
+		}
+
+		async function markHomePaid() {
+			const user = userEvent.setup();
+			await user.click(
+				screen.getByRole("button", { name: "Acciones de Hogar" })
+			);
+			await user.click(
+				await screen.findByRole("menuitem", {
+					name: "Marcar todos como pagados"
+				})
+			);
+			await waitFor(() =>
+				expect(paidBox("Supermercado")).toHaveAttribute(
+					"aria-checked",
+					"true"
+				)
+			);
+		}
+
+		it("shows them paid at once, sends one request and reloads the month", async () => {
+			await renderDecember();
+
+			await markHomePaid();
+			expect(paidBox("Internet")).toHaveAttribute("aria-checked", "true");
+			expect(paidSections).toEqual([]);
+
+			await untilVisible(() =>
+				expect(
+					card("Hogar").getByText("3 de 3 pagados")
+				).toBeInTheDocument()
+			);
+			expect(paidSections).toEqual([
+				{ id: "s-home", body: { paid: true } }
+			]);
+			expect(paidBodies).toEqual([]);
+			expect(paidBox("Gimnasio")).toHaveAttribute(
+				"aria-checked",
+				"false"
+			);
+		});
+
+		it("puts back the unpaid ones and says so when it fails", async () => {
+			await renderDecember();
+
+			await markHomePaid();
+			httpTesting
+				.expectOne(PAID_URL)
+				.flush(null, { status: 500, statusText: "Error" });
+
+			expect(
+				await screen.findByText(
+					"No se pudieron marcar los asientos. Inténtalo de nuevo."
+				)
+			).toBeInTheDocument();
+			expect(paidBox("Internet")).toHaveAttribute(
+				"aria-checked",
+				"false"
+			);
+			expect(paidBox("Arriendo")).toHaveAttribute("aria-checked", "true");
+		});
+
+		it("reloads the month when the section no longer exists", async () => {
+			await renderDecember();
+
+			await markHomePaid();
+			const december = months.get("2026-12")!;
+			december.sections = december.sections.filter(
+				({ id }) => id !== "s-home"
+			);
+			december.rows = december.rows.filter(
+				({ sectionId }) => sectionId !== "s-home"
+			);
+			failure(
+				httpTesting.expectOne(PAID_URL),
+				404,
+				"SECTION_NOT_FOUND",
+				"The section does not exist"
+			);
+
+			await untilVisible(() =>
+				expect(
+					screen.queryByRole("article", { name: "Hogar" })
+				).not.toBeInTheDocument()
+			);
+		});
+	});
+
+	describe("collapsing sections", () => {
+		function foldButton(action: "Contraer" | "Expandir", name: string) {
+			return screen.getByRole("button", { name: `${action} ${name}` });
+		}
+
+		it("hides the entries, keeps the focus and still lets the section move", async () => {
+			const user = userEvent.setup();
+			await renderDecember();
+			const fold = foldButton("Contraer", "Hogar");
+
+			await user.click(fold);
+
+			await waitFor(() =>
+				expect(fold).toHaveAccessibleName("Expandir Hogar")
+			);
+			expect(fold).toHaveFocus();
+			expect(card("Hogar").getByText("1 de 3 pagados")).toBeVisible();
+			expect(
+				screen.queryByRole("button", { name: /^Ver Arriendo/ })
+			).not.toBeInTheDocument();
+			expect(
+				screen.getByRole("button", { name: /^Ver Gimnasio/ })
+			).toBeInTheDocument();
+			screen.getByRole("button", { name: "Mover Hogar" }).focus();
+			await user.keyboard("{ArrowDown}");
+
+			await untilVisible(() =>
+				expect(savedOrders).toEqual([
+					["s-work", "s-personal", "s-home"]
+				])
+			);
+			expect(foldButton("Expandir", "Hogar")).toBeInTheDocument();
+		});
+
+		it("collapses and expands both pages from the toolbar", async () => {
+			const user = userEvent.setup();
+			await renderDecember();
+			const names = ["Trabajo", "Hogar", "Personales"];
+
+			await user.click(
+				screen.getByRole("button", { name: "Contraer todo" })
+			);
+			await waitFor(() =>
+				names.forEach(name => foldButton("Expandir", name))
+			);
+			expect(
+				screen.queryByRole("button", { name: /^Ver / })
+			).not.toBeInTheDocument();
+			await user.click(
+				screen.getByRole("button", { name: "Expandir todo" })
+			);
+
+			await waitFor(() =>
+				names.forEach(name => foldButton("Contraer", name))
+			);
+		});
+
+		it("keeps a section collapsed in another month by its code and type", async () => {
+			const user = userEvent.setup();
+			months.get("2027-1")!.sections.push(
+				section("s-extra-jan", "Extras", "expense", {
+					code: "trabajo-2"
+				}),
+				section("s-home-jan", "Casa", "income", { code: "hogar" })
+			);
+			await renderDecember();
+			await user.click(foldButton("Contraer", "Trabajo"));
+			await user.click(foldButton("Contraer", "Hogar"));
+
+			await TestBed.inject(Router).navigateByUrl("/months/2027/1");
+
+			await untilVisible(() =>
+				expect(foldButton("Contraer", "Casa")).toBeInTheDocument()
+			);
+			expect(foldButton("Expandir", "Trabajo")).toBeInTheDocument();
+			expect(foldButton("Contraer", "Extras")).toBeInTheDocument();
+		});
+
+		it("expands a collapsed section when an entry is added to it with the floating button", async () => {
+			const user = userEvent.setup();
+			await renderDecember();
+			await user.click(
+				screen.getByRole("button", { name: "Contraer todo" })
+			);
+
+			await user.click(
+				screen.getByRole("button", { name: "Agregar asiento" })
+			);
+			answerPending();
+			const editor = within(await screen.findByRole("dialog"));
+			await user.type(editor.getByLabelText("Monto"), "12000");
+			await user.type(editor.getByLabelText("Descripción"), "Luz");
+			await user.click(editor.getByRole("radio", { name: "Hogar" }));
+			await user.click(editor.getByRole("button", { name: "Agregar" }));
+
+			await untilVisible(() =>
+				expect(
+					screen.getByRole("button", { name: /^Ver Luz/ })
+				).toBeInTheDocument()
+			);
+			expect(foldButton("Contraer", "Hogar")).toBeInTheDocument();
+			expect(foldButton("Expandir", "Personales")).toBeInTheDocument();
 		});
 	});
 

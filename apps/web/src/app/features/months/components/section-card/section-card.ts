@@ -28,6 +28,11 @@ const FULL_SHARE_PERCENT = 100;
 
 const HANDLE_HINT = "Arrastra o usa las flechas arriba y abajo";
 
+const MARK_ALL_PAID_ACTION: UiActionMenuItem = {
+	id: "markAllPaid",
+	label: "Marcar todos como pagados",
+	icon: "done_all"
+};
 const EDIT_ACTION: UiActionMenuItem = {
 	id: "edit",
 	label: "Editar sección",
@@ -69,22 +74,45 @@ const DELETE_ACTION: UiActionMenuItem = {
 							>
 						</button>
 					}
-					<div class="flex min-w-0 flex-1 items-baseline gap-1.5">
-						<h3
-							class="m-0 truncate font-sans text-row leading-tight font-semibold tracking-normal"
-							[id]="headingId()"
-						>
-							{{ card().section.name }}
-						</h3>
-						@if (percent(); as percent) {
-							<span
-								class="flex-none text-compact text-fg-muted tabular-nums"
-								><span aria-hidden="true">· </span>{{ percent
-								}}<span class="sr-only">
-									de las entradas</span
-								></span
+					<div
+						class="relative flex min-h-[32px] min-w-0 flex-1 items-center pl-6 tap:min-h-[44px]"
+					>
+						<div class="flex min-w-0 items-baseline gap-1.5">
+							<h3
+								class="m-0 truncate font-sans text-row leading-tight font-semibold tracking-normal"
+								[id]="headingId()"
 							>
-						}
+								{{ card().section.name }}
+							</h3>
+							@if (percent(); as percent) {
+								<span
+									class="flex-none text-compact text-fg-muted tabular-nums"
+									><span aria-hidden="true">· </span
+									>{{ percent
+									}}<span class="sr-only">
+										de las entradas</span
+									></span
+								>
+							}
+						</div>
+						<button
+							type="button"
+							class="absolute inset-0 flex items-center rounded-lg text-fg-muted transition hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+							[attr.aria-label]="
+								(collapsed() ? 'Expandir ' : 'Contraer ') +
+								card().section.name
+							"
+							[attr.aria-expanded]="!collapsed()"
+							[attr.aria-controls]="entriesId()"
+							(click)="collapseToggled.emit()"
+						>
+							<span
+								aria-hidden="true"
+								class="material-icons !text-xl motion-safe:transition-transform"
+								[class.-rotate-90]="collapsed()"
+								>expand_more</span
+							>
+						</button>
 					</div>
 					<ui-action-menu
 						[label]="'Acciones de ' + card().section.name"
@@ -106,9 +134,8 @@ const DELETE_ACTION: UiActionMenuItem = {
 				</div>
 				@if (details().length > 0 || showsTotal()) {
 					<div
-						class="flex items-baseline gap-2 text-fg-muted"
-						[class.pl-[33px]]="isMovable()"
-						[class.lg:pl-0]="isMovable()"
+						class="flex items-baseline gap-2 pl-6 text-fg-muted"
+						[class.max-lg:pl-[54px]]="isMovable()"
 					>
 						<p
 							class="m-0 flex min-w-0 flex-1 flex-wrap gap-x-1 text-compact leading-snug"
@@ -129,34 +156,36 @@ const DELETE_ACTION: UiActionMenuItem = {
 					</div>
 				}
 			</header>
-			@if (card().rows.length > 0) {
-				<ul class="m-0 list-none p-0">
-					@for (row of card().rows; track row.id) {
-						<li>
-							<app-transaction-line
-								[row]="row"
-								[contactNames]="card().contactNames"
-								[payable]="isExpense()"
-								[autoPaid]="isAutoPaid()"
-								[paid]="paid().isPaid(row)"
-								[saving]="paid().isSaving(row)"
-								(paidChange)="paid().toggle(row, $event)"
-								(opened)="rowOpened.emit(row)"
-							/>
-						</li>
-					}
-				</ul>
-			}
-			<button
-				type="button"
-				class="flex min-h-[44px] w-full items-center gap-2 border-t border-line text-compact text-fg-muted transition hover:text-fg focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand"
-				(click)="rowAdded.emit()"
-			>
-				<span aria-hidden="true" class="material-icons !text-lg"
-					>add</span
+			<div [id]="entriesId()" [hidden]="collapsed()">
+				@if (card().rows.length > 0) {
+					<ul class="m-0 list-none p-0">
+						@for (row of card().rows; track row.id) {
+							<li>
+								<app-transaction-line
+									[row]="row"
+									[contactNames]="card().contactNames"
+									[payable]="isExpense()"
+									[autoPaid]="isAutoPaid()"
+									[paid]="paid().isPaid(row)"
+									[saving]="paid().isSaving(row)"
+									(paidChange)="paid().toggle(row, $event)"
+									(opened)="rowOpened.emit(row)"
+								/>
+							</li>
+						}
+					</ul>
+				}
+				<button
+					type="button"
+					class="flex min-h-[44px] w-full items-center gap-2 border-t border-line text-compact text-fg-muted transition hover:text-fg focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand"
+					(click)="rowAdded.emit()"
 				>
-				Agregar asiento en {{ card().section.name }}
-			</button>
+					<span aria-hidden="true" class="material-icons !text-lg"
+						>add</span
+					>
+					Agregar asiento en {{ card().section.name }}
+				</button>
+			</div>
 		</article>
 	`,
 	host: { class: "block" },
@@ -165,11 +194,13 @@ const DELETE_ACTION: UiActionMenuItem = {
 export class SectionCard {
 	readonly card = input.required<SectionCardData>();
 	readonly paid = input.required<PaidToggle>();
+	readonly collapsed = input(false);
 	readonly canMoveUp = input(false);
 	readonly canMoveDown = input(false);
 	readonly rowOpened = output<Transaction>();
 	readonly rowAdded = output<void>();
 	readonly action = output<SectionCardAction>();
+	readonly collapseToggled = output<void>();
 	readonly moveRequested = output<SectionMoveRequest>();
 
 	private readonly header =
@@ -182,8 +213,26 @@ export class SectionCard {
 	protected readonly isMovable = computed(
 		() => this.canMoveUp() || this.canMoveDown()
 	);
-	protected readonly actions = computed<readonly UiActionMenuItem[]>(() =>
-		this.isMovable()
+	private readonly payActions = computed<readonly UiActionMenuItem[]>(() => {
+		const { rows } = this.card();
+		const paid = this.paid();
+		if (
+			!this.isExpense() ||
+			this.isAutoPaid() ||
+			rows.every(row => paid.isPaid(row))
+		) {
+			return [];
+		}
+		return [
+			{
+				...MARK_ALL_PAID_ACTION,
+				disabled: rows.some(row => paid.isSaving(row))
+			}
+		];
+	});
+	protected readonly actions = computed<readonly UiActionMenuItem[]>(() => [
+		...this.payActions(),
+		...(this.isMovable()
 			? [
 					EDIT_ACTION,
 					{
@@ -200,11 +249,14 @@ export class SectionCard {
 					},
 					DELETE_ACTION
 				]
-			: [EDIT_ACTION, DELETE_ACTION]
-	);
+			: [EDIT_ACTION, DELETE_ACTION])
+	]);
 
 	protected readonly headingId = computed(
 		() => `section-${this.card().section.id}`
+	);
+	protected readonly entriesId = computed(
+		() => `${this.headingId()}-entries`
 	);
 	protected readonly countsInTotal = computed(
 		() => this.card().section.countsInTotal
@@ -264,6 +316,9 @@ export class SectionCard {
 	protected onAction(id: string) {
 		if (id === "edit" || id === "delete") {
 			this.action.emit(id);
+		} else if (id === MARK_ALL_PAID_ACTION.id) {
+			const { section, rows } = this.card();
+			this.paid().markSectionPaid(section.id, rows);
 		} else if (id === "moveUp" || id === "moveDown") {
 			this.requestMove(id, "menu");
 		}

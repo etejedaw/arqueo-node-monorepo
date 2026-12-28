@@ -56,9 +56,11 @@ describe("LedgerPage", () => {
 	}) {
 		const paid: PaidToggle = {
 			toggle: vi.fn(),
+			markSectionPaid: vi.fn(),
 			isPaid: row => row.paid,
 			isSaving: () => false
 		};
+		const folding = { isCollapsed: () => false, toggle: vi.fn() };
 		const outputs = {
 			rowOpened: vi.fn(),
 			rowAdded: vi.fn(),
@@ -68,10 +70,15 @@ describe("LedgerPage", () => {
 		};
 		const { fixture } = await render(LedgerPage, {
 			providers: [provideAppLocale()],
-			inputs: { ...inputs, balance: inputs.balance ?? null, paid },
+			inputs: {
+				...inputs,
+				balance: inputs.balance ?? null,
+				paid,
+				folding
+			},
 			on: outputs
 		});
-		return { ...outputs, fixture };
+		return { ...outputs, folding, fixture };
 	}
 
 	it("titles the income page as the debit side and totals it", async () => {
@@ -86,7 +93,7 @@ describe("LedgerPage", () => {
 		).toBeInTheDocument();
 		expect(page.getByText("Debe")).toBeInTheDocument();
 		expect(page.getByText("Total entradas")).toBeInTheDocument();
-		expect(page.getByText("+$2.450.000")).toHaveClass("text-income");
+		expect(page.getByText("$2.450.000")).toHaveClass("text-income");
 		expect(page.queryByText("Saldo")).not.toBeInTheDocument();
 	});
 
@@ -99,9 +106,34 @@ describe("LedgerPage", () => {
 
 		const page = within(screen.getByRole("region", { name: "Salidas" }));
 		expect(page.getByText("Haber")).toBeInTheDocument();
-		expect(page.getByText("−$650.000")).toHaveClass("text-expense");
+		expect(page.getByText("Total salidas").parentElement).toHaveTextContent(
+			/^Total salidas \$650\.000$/
+		);
 		expect(page.getByText("Saldo")).toBeInTheDocument();
 		expect(page.getByText("$1.800.000")).toBeInTheDocument();
+	});
+
+	it.each(["income", "expense"] as const)(
+		"keeps the minus of a %s total that is really negative",
+		async type => {
+			await renderPage({ column: { type, cards: [] }, total: -15000 });
+
+			expect(screen.getByText("−$15.000")).toBeInTheDocument();
+		}
+	);
+
+	it("asks to fold the section whose button is pressed", async () => {
+		const user = userEvent.setup();
+		const { folding } = await renderPage({
+			column: expenseColumn,
+			total: 650000
+		});
+
+		await user.click(
+			screen.getByRole("button", { name: "Contraer Hogar" })
+		);
+
+		expect(folding.toggle).toHaveBeenCalledExactlyOnceWith(home);
 	});
 
 	it("shows a zero balance", async () => {

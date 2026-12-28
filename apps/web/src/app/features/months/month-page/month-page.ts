@@ -30,6 +30,7 @@ import {
 	monthPath,
 	parseMonth
 } from "../../../shared/utils/month-calendar";
+import { CollapsedSectionsService } from "../collapsed-sections";
 import { DeleteSectionDialog } from "../components/delete-section-dialog/delete-section-dialog";
 import {
 	type DeleteSectionData,
@@ -93,6 +94,7 @@ export class MonthPage {
 	private readonly router = inject(Router);
 	private readonly dialogs = inject(DialogService);
 	private readonly periodsService = inject(PeriodsService);
+	protected readonly collapsedSections = inject(CollapsedSectionsService);
 	private readonly toast = inject(ToastService);
 	private readonly params = toSignal(inject(ActivatedRoute).paramMap, {
 		requireSync: true
@@ -261,7 +263,14 @@ export class MonthPage {
 					sectionId
 				}
 			})
-			.afterClosed.subscribe(result => this.reloadIf(result?.changed));
+			.afterClosed.subscribe(result => {
+				this.collapsedSections.expand(
+					view.sections.filter(
+						({ id }) => id === result?.addedToSectionId
+					)
+				);
+				this.reloadIf(result?.changed);
+			});
 	}
 
 	private reloadIf(changed: boolean | undefined) {
