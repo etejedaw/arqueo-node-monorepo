@@ -1,3 +1,4 @@
+import { provideAppLocale } from "../../../../core/locale/app-locale";
 import { expenseOutcome } from "./expense-outcome";
 import { type ExpenseParts } from "./row-editor.model";
 
@@ -12,6 +13,10 @@ const halfOfRent: ExpenseParts = {
 const restOfPrici = { restContactId: "c-prici", restContactName: "Prici" };
 
 describe("expenseOutcome", () => {
+	beforeAll(() => {
+		provideAppLocale();
+	});
+
 	it.each([
 		[
 			"a contact owes the rest",
