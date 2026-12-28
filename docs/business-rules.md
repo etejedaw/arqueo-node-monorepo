@@ -44,7 +44,7 @@ Las decisiones del negocio que no se pueden inferir leyendo el código, con su r
 - **Una fila tiene un monto propio o ítems, nunca los dos.** Por eso una fila sin ítems solo acepta el primero si está en cero: si tuviera un monto, la suma de los ítems lo reemplazaría sin que nadie lo notara.
 - **Una cifra tiene que poder mostrarse exacta.** Por eso se rechaza el cambio que deje una parte propia, o la consulta de un resumen con un total, fuera del rango de enteros que se representan sin perder precisión, en vez de mostrar un valor aproximado.
 - **La fecha de un ítem no se limita al mes de su fila.** Por eso una compra de fin de mes puede quedar en la fila del mes siguiente, que es cuando se paga.
-- **"Pagado" marca un egreso que ya salió del bolsillo.** Por eso solo se marcan las filas de egreso: un ingreso no se paga. Al marcarla se registra el momento, y al desmarcarla se borra; volver a marcar lo que ya estaba pagado no cambia esa fecha.
+- **"Pagado" marca un egreso que ya salió del bolsillo.** Por eso solo se marcan las filas de egreso: un ingreso no se paga. Al marcarla se registra el momento, y al desmarcarla se borra; volver a marcar lo que ya estaba pagado no cambia esa fecha. Una sección se puede marcar completa de una vez, pero no desmarcar: eso borraría las fechas de pago de todas sus filas.
 - **Hay gastos que se pagan solos**, como los servicios con cargo automático a una tarjeta. Por eso una sección de egreso puede marcarse como de pago automático: sus filas siguen contando como egreso, pero no se marcan una por una ni quedan por pagar. No se guardan como pagadas, para no inventar una fecha de pago y para que cada fila conserve su marca si la sección deja de pagarse sola. En una sección de ingreso no tiene efecto.
 
 ## Las series
