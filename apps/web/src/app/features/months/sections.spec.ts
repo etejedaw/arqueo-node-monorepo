@@ -19,6 +19,7 @@ const home: Section = {
 	sortOrder: 0,
 	countsInTotal: true,
 	recurringByDefault: true,
+	autoPaid: false,
 	shareValue: 50,
 	defaultContactId: null
 };

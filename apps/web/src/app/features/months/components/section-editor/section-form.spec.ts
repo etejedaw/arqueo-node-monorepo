@@ -28,6 +28,7 @@ describe("section form", () => {
 			isShared: false,
 			shareValue: "100",
 			alreadyCounted: false,
+			autoPaid: false,
 			recurringByDefault: false,
 			repeatExisting: false,
 			description: "",
@@ -130,6 +131,7 @@ describe("section form", () => {
 			isShared: true,
 			shareValue: "50",
 			alreadyCounted: true,
+			autoPaid: true,
 			defaultContactId: "c-prici"
 		};
 
@@ -137,6 +139,7 @@ describe("section form", () => {
 			name: "Trabajo",
 			type: "expense",
 			shareValue: 50,
+			autoPaid: true,
 			countsInTotal: false,
 			recurringByDefault: false,
 			defaultContactId: "c-prici"

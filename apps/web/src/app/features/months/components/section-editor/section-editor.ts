@@ -208,6 +208,10 @@ export class SectionEditor {
 		this.sectionForm.alreadyCounted().value.set(value);
 	}
 
+	protected chooseAutoPaid(value: boolean) {
+		this.sectionForm.autoPaid().value.set(value);
+	}
+
 	protected chooseRecurringByDefault(value: boolean) {
 		this.sectionForm.recurringByDefault().value.set(value);
 	}

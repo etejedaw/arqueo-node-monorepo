@@ -260,6 +260,17 @@ describe("SectionCard", () => {
 		).toBeInTheDocument();
 	});
 
+	it("shows an auto-paid section without checkboxes or dimmed entries", async () => {
+		const { article } = await renderCard(
+			cardData({ section: sectionFixture({ autoPaid: true }) })
+		);
+
+		expect(article.getByText("Pago automático")).toBeInTheDocument();
+		expect(article.queryByText(/pagados?$/)).not.toBeInTheDocument();
+		expect(article.queryByRole("checkbox")).not.toBeInTheDocument();
+		expect(article.getByText("Arriendo")).toHaveClass("text-fg");
+	});
+
 	it("says who gets the rest and passes the names on to its rows", async () => {
 		const { article } = await renderCard(
 			cardData({

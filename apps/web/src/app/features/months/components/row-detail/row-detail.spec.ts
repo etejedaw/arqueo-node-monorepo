@@ -68,6 +68,12 @@ describe("RowDetail", () => {
 		expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
 	});
 
+	it("says that an entry of an auto-paid section is paid automatically", async () => {
+		await renderDetail({ section: sectionFixture({ autoPaid: true }) });
+
+		expect(fact("Estado")).toHaveTextContent("Pago automático");
+	});
+
 	it("shows an income with its notes and without a paid state", async () => {
 		await renderDetail({
 			section: work,

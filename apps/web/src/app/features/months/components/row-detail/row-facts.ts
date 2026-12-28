@@ -1,4 +1,4 @@
-import { type Transaction } from "../../../../core/models";
+import { type Section, type Transaction } from "../../../../core/models";
 import { formatMoney } from "../../../../shared/utils/money";
 import { incomeRestLabel } from "../../contact-label";
 import { type RowDetailData, type RowFact } from "./row-detail.model";
@@ -14,6 +14,13 @@ function repetitionOf({ installment, series }: Transaction): string {
 		: "Una vez";
 }
 
+function paymentStatusOf({ autoPaid }: Section, paid: boolean): string {
+	if (autoPaid) {
+		return "Pago automático";
+	}
+	return paid ? "Pagado" : "Por pagar";
+}
+
 export function rowFacts({
 	row,
 	section,
@@ -23,7 +30,10 @@ export function rowFacts({
 	const isExpense = section.type === "expense";
 	const facts: RowFact[] = [];
 	if (isExpense) {
-		facts.push({ label: "Estado", value: paid ? "Pagado" : "Por pagar" });
+		facts.push({
+			label: "Estado",
+			value: paymentStatusOf(section, paid)
+		});
 	}
 	facts.push({ label: "Repetición", value: repetitionOf(row) });
 	const rest = row.amount - row.myShare;

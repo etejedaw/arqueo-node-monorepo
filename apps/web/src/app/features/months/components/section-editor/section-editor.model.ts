@@ -25,6 +25,7 @@ export interface SectionFormModel {
 	isShared: boolean;
 	shareValue: string;
 	alreadyCounted: boolean;
+	autoPaid: boolean;
 	recurringByDefault: boolean;
 	repeatExisting: boolean;
 	description: string;

@@ -77,6 +77,7 @@ describe("SectionEditor", () => {
 
 	const shared = { name: "Es un gasto compartido" };
 	const restPicker = { name: "Contacto al que va el resto" };
+	const autoPaid = { name: "Se paga automáticamente" };
 	const alreadyCounted = {
 		name: "Estos montos ya están contados en otra sección"
 	};
@@ -400,6 +401,7 @@ describe("SectionEditor", () => {
 			name: "Hogar",
 			type: "expense",
 			shareValue: 40,
+			autoPaid: false,
 			countsInTotal: false,
 			recurringByDefault: false,
 			defaultContactId: "c-prici"
@@ -454,6 +456,28 @@ describe("SectionEditor", () => {
 			defaultContactId: null
 		});
 		request.flush(sectionFixture());
+	});
+
+	it("marks an expense section as paid automatically", async () => {
+		const user = userEvent.setup();
+		const httpTesting = await renderEditor(sectionFixture());
+
+		await user.click(screen.getByRole("switch", autoPaid));
+		await user.click(
+			screen.getByRole("button", { name: "Guardar cambios" })
+		);
+
+		const request = httpTesting.expectOne(
+			"/api/v1/periods/2026/12/sections/s-home"
+		);
+		expect(request.request.body).toEqual({ autoPaid: true });
+		request.flush(sectionFixture({ autoPaid: true }));
+	});
+
+	it("does not offer the automatic payment in an income section", async () => {
+		await renderEditor(sectionFixture({ type: "income" }));
+
+		expect(screen.queryByRole("switch", autoPaid)).not.toBeInTheDocument();
 	});
 
 	it("offers to count again an entry section that is out of the total", async () => {

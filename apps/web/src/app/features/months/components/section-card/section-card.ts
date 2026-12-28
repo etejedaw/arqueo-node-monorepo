@@ -137,6 +137,7 @@ const DELETE_ACTION: UiActionMenuItem = {
 								[row]="row"
 								[contactNames]="card().contactNames"
 								[payable]="isExpense()"
+								[autoPaid]="isAutoPaid()"
 								[paid]="paid().isPaid(row)"
 								[saving]="paid().isSaving(row)"
 								(paidChange)="paid().toggle(row, $event)"
@@ -211,6 +212,9 @@ export class SectionCard {
 	protected readonly isExpense = computed(
 		() => this.card().section.type === "expense"
 	);
+	protected readonly isAutoPaid = computed(
+		() => this.isExpense() && this.card().section.autoPaid
+	);
 	protected readonly percent = computed(() => {
 		const percent = this.card().summary.percentOfIncome;
 		return percent === null || !this.isExpense()
@@ -238,6 +242,9 @@ export class SectionCard {
 	});
 
 	private readonly paidLabel = computed(() => {
+		if (this.isAutoPaid()) {
+			return "Pago automático";
+		}
 		const { paidCount, rowCount } = this.card().summary;
 		if (!this.isExpense() || rowCount === 0) {
 			return null;

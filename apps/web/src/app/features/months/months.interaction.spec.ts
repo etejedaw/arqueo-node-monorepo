@@ -72,6 +72,7 @@ function section(
 		sortOrder: 0,
 		countsInTotal: true,
 		recurringByDefault: false,
+		autoPaid: false,
 		shareValue: 100,
 		defaultContactId: null,
 		...extra
@@ -176,6 +177,7 @@ function summarize(month: StoredMonth): MonthSummary {
 			)!;
 			return (
 				!candidate.paid &&
+				!owner.autoPaid &&
 				owner.type === "expense" &&
 				owner.countsInTotal
 			);
@@ -979,6 +981,7 @@ describe("Months interaction", () => {
 				name: "mascotas",
 				type: "expense",
 				shareValue: 100,
+				autoPaid: false,
 				countsInTotal: true,
 				recurringByDefault: false,
 				code: "mascotas"

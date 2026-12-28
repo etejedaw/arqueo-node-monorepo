@@ -27,7 +27,7 @@ function spoken({
 	imports: [MoneyPipe, UiCheckbox],
 	template: `
 		<div class="flex min-h-[52px] items-stretch border-t border-line">
-			@if (payable()) {
+			@if (payable() && !autoPaid()) {
 				<ui-checkbox
 					class="-ml-[11px] flex w-[44px] flex-none items-center justify-center"
 					[ariaLabel]="'Pagado: ' + row().description"
@@ -48,8 +48,8 @@ function spoken({
 					<span class="flex max-w-full min-w-0 items-center gap-1.5">
 						<span
 							class="truncate text-row leading-snug"
-							[class.text-fg]="!paid()"
-							[class.text-fg-muted]="paid()"
+							[class.text-fg]="!isDimmed()"
+							[class.text-fg-muted]="isDimmed()"
 							>{{ row().description }}</span
 						>
 						@for (mark of marks(); track mark.key) {
@@ -94,9 +94,14 @@ export class TransactionLine {
 	readonly paid = input.required<boolean>();
 	readonly saving = input(false);
 	readonly payable = input(true);
+	readonly autoPaid = input(false);
 	readonly contactNames = input<ContactNames>(new Map());
 	readonly paidChange = output<boolean>();
 	readonly opened = output<void>();
+
+	protected readonly isDimmed = computed(
+		() => this.paid() && !this.autoPaid()
+	);
 
 	protected readonly isShared = computed(
 		() => this.row().myShare !== this.row().amount

@@ -38,6 +38,7 @@ export function initialSectionModel(data: SectionEditorData): SectionFormModel {
 				section.defaultContactId !== null,
 			shareValue: String(section.shareValue),
 			alreadyCounted: !section.countsInTotal,
+			autoPaid: section.autoPaid,
 			recurringByDefault: section.recurringByDefault,
 			repeatExisting: false,
 			description: section.description ?? "",
@@ -50,6 +51,7 @@ export function initialSectionModel(data: SectionEditorData): SectionFormModel {
 		isShared: false,
 		shareValue: String(WHOLE_SHARE_VALUE),
 		alreadyCounted: false,
+		autoPaid: false,
 		recurringByDefault: false,
 		repeatExisting: false,
 		description: "",
@@ -105,6 +107,7 @@ export function createSectionBody(
 		recurringByDefault: model.recurringByDefault
 	};
 	if (isExpense) {
+		body.autoPaid = model.autoPaid;
 		body.shareValue = model.isShared
 			? (parseCountText(model.shareValue) ?? 0)
 			: WHOLE_SHARE_VALUE;
@@ -144,6 +147,10 @@ export function updateSectionBody(
 	const countsInTotal = !model.alreadyCounted;
 	if (countsInTotal !== section.countsInTotal) {
 		body.countsInTotal = countsInTotal;
+	}
+	const autoPaid = section.type === "expense" && model.autoPaid;
+	if (autoPaid !== section.autoPaid) {
+		body.autoPaid = autoPaid;
 	}
 	if (model.recurringByDefault !== section.recurringByDefault) {
 		body.recurringByDefault = model.recurringByDefault;
