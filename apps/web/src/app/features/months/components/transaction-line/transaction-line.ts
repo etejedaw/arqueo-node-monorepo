@@ -9,8 +9,8 @@ import {
 import { type Transaction } from "../../../../core/models";
 import { UiCheckbox } from "../../../../shared/ui";
 import { formatItemDate } from "../../../../shared/utils/item-date-pipe";
-import { formatMoney } from "../../../../shared/utils/money";
 import { MoneyPipe } from "../../../../shared/utils/money-pipe";
+import { injectPrivateMoney } from "../../../../shared/utils/private-money";
 import { incomeRestLabel, restLabel } from "../../contact-label";
 import { passesRestToAnother } from "../../income-debt";
 import { type ContactNames } from "../../month-view.model";
@@ -104,6 +104,8 @@ function spoken({
 	changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class TransactionLine {
+	private readonly money = injectPrivateMoney();
+
 	readonly row = input.required<Transaction>();
 	readonly paid = input.required<boolean>();
 	readonly saving = input(false);
@@ -163,11 +165,15 @@ export class TransactionLine {
 				key: "rest",
 				label: this.payable()
 					? restLabel(names, splitContactId)
-					: incomeRestLabel(names, splitContactId, amount - myShare)
+					: incomeRestLabel(
+							names,
+							splitContactId,
+							this.money.format(amount - myShare)
+						)
 			});
 		}
 		if (debtor) {
-			const paidBack = formatMoney(debtor.amount);
+			const paidBack = this.money.format(debtor.amount);
 			const name = names.get(debtor.contactId);
 			chips.push({
 				key: "debtor",
@@ -184,10 +190,10 @@ export class TransactionLine {
 		const row = this.row();
 		const parts = [
 			`Ver ${row.description}`,
-			formatMoney(this.shownAmount())
+			this.money.formatSpoken(this.shownAmount())
 		];
 		if (this.showsMyShare()) {
-			parts.push(`mía ${formatMoney(row.myShare)}`);
+			parts.push(`mía ${this.money.formatSpoken(row.myShare)}`);
 		}
 		parts.push(...[...this.marks(), ...this.chips()].map(spoken));
 		return parts.join(", ");

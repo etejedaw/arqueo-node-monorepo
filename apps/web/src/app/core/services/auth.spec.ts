@@ -8,6 +8,7 @@ import { Router } from "@angular/router";
 
 import { environment } from "../../../environments/environment";
 import { type User } from "../models";
+import { AmountsService } from "./amounts";
 import { AuthService, REFRESH_LOCK_NAME } from "./auth";
 
 const api = environment.apiUrl;
@@ -351,13 +352,17 @@ describe("AuthService", () => {
 		expect(navigate).not.toHaveBeenCalled();
 	});
 
-	it("clears the session and goes to login", () => {
+	it("clears the session, hides the amounts again and goes to login", () => {
 		signIn();
+		const amounts = TestBed.inject(AmountsService);
+		const atStart = amounts.hidden();
+		amounts.toggle();
 
 		service.clearSession();
 
 		expect(service.token()).toBeNull();
 		expect(service.isLoggedIn()).toBe(false);
+		expect(amounts.hidden()).toBe(atStart);
 		expect(navigate).toHaveBeenCalledWith(["/login"]);
 	});
 });

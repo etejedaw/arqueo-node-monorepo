@@ -12,8 +12,8 @@ import { ToastService } from "../../../../core/services/toast";
 import { apiErrorCode } from "../../../../core/utils/api-error";
 import { reportHttpFailure } from "../../../../core/utils/http-failure";
 import { UiButton, UiDialog } from "../../../../shared/ui";
-import { formatMoney } from "../../../../shared/utils/money";
 import { monthName } from "../../../../shared/utils/month-calendar";
+import { injectPrivateMoney } from "../../../../shared/utils/private-money";
 import { SectionsService } from "../../sections";
 import {
 	type DeleteSectionData,
@@ -71,6 +71,8 @@ export class DeleteSectionDialog {
 	private readonly sections = inject(SectionsService);
 	private readonly toast = inject(ToastService);
 
+	private readonly money = injectPrivateMoney();
+
 	protected readonly data = this.dialogRef.data;
 	protected readonly isDeleting = signal(false);
 	protected readonly hasRows = signal(this.data.rowCount > 0);
@@ -97,7 +99,7 @@ export class DeleteSectionDialog {
 			rowCount === 1
 				? "Se eliminará también su asiento"
 				: `Se eliminarán también sus ${rowCount} asientos`;
-		return `${rows} de ${name}, por ${formatMoney(total)}. ${OTHER_MONTHS_KEPT}`;
+		return `${rows} de ${name}, por ${this.money.format(total)}. ${OTHER_MONTHS_KEPT}`;
 	});
 
 	protected confirm() {

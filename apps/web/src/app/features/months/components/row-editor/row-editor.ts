@@ -61,7 +61,7 @@ import {
 import { shownError } from "../../../../shared/utils/field-error";
 import { ItemDatePipe } from "../../../../shared/utils/item-date-pipe";
 import { formatMoney } from "../../../../shared/utils/money";
-import { MoneyPipe } from "../../../../shared/utils/money-pipe";
+import { AlwaysVisibleMoneyPipe } from "../../../../shared/utils/money-pipe";
 import {
 	defaultDayIn,
 	monthLabel
@@ -152,7 +152,7 @@ function shareLabelOf(section: Section | undefined): string {
 		IncomeShareValue,
 		ItemDatePipe,
 		ItemForm,
-		MoneyPipe,
+		AlwaysVisibleMoneyPipe,
 		UiButton,
 		UiChipGroup,
 		UiDatePicker,

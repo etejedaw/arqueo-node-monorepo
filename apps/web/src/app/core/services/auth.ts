@@ -21,6 +21,7 @@ import {
 	type LoginCredentials,
 	type User
 } from "../models";
+import { AmountsService } from "./amounts";
 
 export const REFRESH_LOCK_NAME = "arqueo-refresh";
 
@@ -37,6 +38,7 @@ function isRotatedByAnotherTab(error: unknown): boolean {
 export class AuthService {
 	private readonly http = inject(HttpClient);
 	private readonly router = inject(Router);
+	private readonly amounts = inject(AmountsService);
 
 	private readonly accessToken = signal<string | null>(null);
 	private readonly currentUser = signal<User | null>(null);
@@ -130,6 +132,7 @@ export class AuthService {
 		this.closedSessions++;
 		this.accessToken.set(null);
 		this.currentUser.set(null);
+		this.amounts.reset();
 		this.router.navigate(["/login"]);
 	}
 

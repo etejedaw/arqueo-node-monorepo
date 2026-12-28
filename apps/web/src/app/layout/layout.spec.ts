@@ -13,6 +13,7 @@ import userEvent from "@testing-library/user-event";
 import { Subject } from "rxjs";
 
 import { type User } from "../core/models";
+import { AmountsService } from "../core/services/amounts";
 import { AuthService } from "../core/services/auth";
 import { type Theme, ThemeService } from "../core/services/theme";
 import { ToastService } from "../core/services/toast";
@@ -225,6 +226,23 @@ describe("Layout", () => {
 		expect(
 			await screen.findByRole("link", { name: "Mi cuenta, Grace Hopper" })
 		).toHaveTextContent("Grace HopperG");
+	});
+
+	it("shows and hides the amounts of every screen from the top bar", async () => {
+		const clicker = userEvent.setup();
+		await renderLayout();
+		const amounts = TestBed.inject(AmountsService);
+		expect(amounts.hidden()).toBe(false);
+
+		await clicker.click(
+			screen.getByRole("button", { name: "Ocultar montos" })
+		);
+		expect(amounts.hidden()).toBe(true);
+
+		await clicker.click(
+			screen.getByRole("button", { name: "Mostrar montos" })
+		);
+		expect(amounts.hidden()).toBe(false);
 	});
 
 	it("names the theme button after the mode it switches to", async () => {

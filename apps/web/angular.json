@@ -79,7 +79,8 @@
 				"test": {
 					"builder": "@angular/build:unit-test",
 					"options": {
-						"setupFiles": ["src/test-environment.ts"]
+						"setupFiles": ["src/test-environment.ts"],
+						"providersFile": "src/test-providers.ts"
 					}
 				}
 			}

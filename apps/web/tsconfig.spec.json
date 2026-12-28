@@ -8,6 +8,7 @@
 		"src/**/*.d.ts",
 		"src/**/*.spec.ts",
 		"src/**/*.testing.ts",
-		"src/test-environment.ts"
+		"src/test-environment.ts",
+		"src/test-providers.ts"
 	]
 }

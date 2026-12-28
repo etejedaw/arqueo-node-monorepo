@@ -25,7 +25,7 @@
 			<output
 				id="row-total"
 				class="font-display text-[2.5rem] font-semibold tracking-[-0.03em] text-fg tabular-nums max-sm:text-4xl"
-				>{{ itemsAmount() | money }}</output
+				>{{ itemsAmount() | alwaysVisibleMoney }}</output
 			>
 			<span class="text-caption text-fg-secondary"
 				>{{ amountHint() }}</span
@@ -116,10 +116,11 @@
 						>
 						<span class="truncate">{{ item.description }}</span>
 						<span class="text-right tabular-nums leading-tight">
-							{{ item.amount | money }} @if (item.myShare !==
-							item.amount) {
+							{{ item.amount | alwaysVisibleMoney }} @if
+							(item.myShare !== item.amount) {
 							<span class="block text-xs text-brand"
-								>mía {{ item.myShare | money }}</span
+								>mía {{ item.myShare | alwaysVisibleMoney
+								}}</span
 							>
 							}
 						</span>

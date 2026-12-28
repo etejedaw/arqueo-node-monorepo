@@ -16,9 +16,9 @@ export function debtorLabel(names: ContactNames, contactId: string): string {
 export function incomeRestLabel(
 	names: ContactNames,
 	contactId: string,
-	rest: number
+	rest: string
 ): string {
-	return `${formatMoney(rest)} para ${names.get(contactId) ?? UNKNOWN_OWNER}`;
+	return `${rest} para ${names.get(contactId) ?? UNKNOWN_OWNER}`;
 }
 
 export function incomeSplitText(

@@ -5,7 +5,7 @@ import {
 	input
 } from "@angular/core";
 
-import { MoneyPipe } from "../../../../shared/utils/money-pipe";
+import { AlwaysVisibleMoneyPipe } from "../../../../shared/utils/money-pipe";
 import { passesRestToAnother } from "../../income-debt";
 import { type IncomeParts, type OutcomeLine } from "./income-outcome.model";
 
@@ -45,7 +45,7 @@ function outcomeLines(parts: IncomeParts): readonly OutcomeLine[] {
 
 @Component({
 	selector: "app-income-outcome",
-	imports: [MoneyPipe],
+	imports: [AlwaysVisibleMoneyPipe],
 	template: `
 		<h3
 			class="m-0 mb-1 font-sans text-compact font-medium tracking-normal text-fg-secondary"
@@ -67,7 +67,7 @@ function outcomeLines(parts: IncomeParts): readonly OutcomeLine[] {
 								[class.text-income]="line.tone === 'income'"
 								[class.text-expense]="line.tone === 'expense'"
 							>
-								{{ line.amount | money }}
+								{{ line.amount | alwaysVisibleMoney }}
 							</dd>
 						</div>
 					}

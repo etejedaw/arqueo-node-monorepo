@@ -44,6 +44,21 @@
 					size="lg"
 					shape="circle"
 					class="shrink-0"
+					[attr.aria-label]="amountsToggleLabel()"
+					(click)="toggleAmounts()"
+				>
+					<span aria-hidden="true" class="material-icons text-lg"
+						>{{ amountsHidden() ? "visibility" : "visibility_off"
+						}}</span
+					>
+				</button>
+
+				<button
+					uiIconButton
+					type="button"
+					size="lg"
+					shape="circle"
+					class="shrink-0"
 					[attr.aria-label]="themeToggleLabel()"
 					(click)="toggleTheme()"
 				>

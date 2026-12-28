@@ -1,6 +1,6 @@
 import { type Section, type Transaction } from "../../../../core/models";
 import { formatItemDate } from "../../../../shared/utils/item-date-pipe";
-import { formatMoney } from "../../../../shared/utils/money";
+import { type PrivateMoney } from "../../../../shared/utils/private-money.model";
 import { incomeRestLabel } from "../../contact-label";
 import { type RowDetailData, type RowFact } from "./row-detail.model";
 
@@ -22,12 +22,10 @@ function paymentStatusOf({ autoPaid }: Section, paid: boolean): string {
 	return paid ? "Pagado" : "Por pagar";
 }
 
-export function rowFacts({
-	row,
-	section,
-	paid,
-	contactNames
-}: RowDetailData): RowFact[] {
+export function rowFacts(
+	{ row, section, paid, contactNames }: RowDetailData,
+	money: PrivateMoney
+): RowFact[] {
 	const isExpense = section.type === "expense";
 	const facts: RowFact[] = [];
 	if (row.date) {
@@ -45,12 +43,16 @@ export function rowFacts({
 		const restContactId =
 			row.splitContactId ?? (isExpense ? section.defaultContactId : null);
 		facts.push(
-			{ label: "Mi parte", value: formatMoney(row.myShare) },
+			{ label: "Mi parte", value: money.format(row.myShare) },
 			{
 				label: "El resto",
 				value: restContactId
-					? incomeRestLabel(contactNames, restContactId, rest)
-					: formatMoney(rest)
+					? incomeRestLabel(
+							contactNames,
+							restContactId,
+							money.format(rest)
+						)
+					: money.format(rest)
 			}
 		);
 	}
@@ -66,7 +68,7 @@ export function rowFacts({
 		const name = contactNames.get(row.debtor.contactId) ?? UNNAMED_CONTACT;
 		facts.push({
 			label: "Me devuelven",
-			value: `${name}, ${formatMoney(row.debtor.amount)} de esta cuota`
+			value: `${name}, ${money.format(row.debtor.amount)} de esta cuota`
 		});
 	}
 	return facts;

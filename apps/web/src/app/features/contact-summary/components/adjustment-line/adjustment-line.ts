@@ -7,7 +7,7 @@ import {
 } from "@angular/core";
 
 import { type ContactSummaryAdjustment } from "../../../../core/models";
-import { formatSignedMoney } from "../../../../shared/utils/money";
+import { injectPrivateMoney } from "../../../../shared/utils/private-money";
 
 @Component({
 	selector: "app-adjustment-line",
@@ -55,11 +55,13 @@ import { formatSignedMoney } from "../../../../shared/utils/money";
 	changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class AdjustmentLine {
+	private readonly money = injectPrivateMoney();
+
 	readonly adjustment = input.required<ContactSummaryAdjustment>();
 	readonly editable = input(true);
 	readonly opened = output<void>();
 
 	protected readonly amount = computed(() =>
-		formatSignedMoney(this.adjustment().amount, "income")
+		this.money.formatSigned(this.adjustment().amount, "income")
 	);
 }

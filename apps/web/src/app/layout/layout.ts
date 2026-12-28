@@ -7,6 +7,7 @@ import {
 } from "@angular/core";
 import { isActive, Router, RouterLink, RouterOutlet } from "@angular/router";
 
+import { AmountsService } from "../core/services/amounts";
 import { AuthService } from "../core/services/auth";
 import { ThemeService } from "../core/services/theme";
 import { UiButton, UiIconButton, UiToastContainer } from "../shared/ui";
@@ -69,6 +70,7 @@ export class Layout {
 	private readonly auth = inject(AuthService);
 	private readonly themeService = inject(ThemeService);
 	private readonly router = inject(Router);
+	private readonly amounts = inject(AmountsService);
 
 	protected readonly user = this.auth.user;
 	protected readonly userInitial = computed(
@@ -76,6 +78,11 @@ export class Layout {
 	);
 	protected readonly isAdmin = this.auth.isAdmin;
 	protected readonly isLoggingOut = signal(false);
+
+	protected readonly amountsHidden = this.amounts.hidden;
+	protected readonly amountsToggleLabel = computed(() =>
+		this.amountsHidden() ? "Mostrar montos" : "Ocultar montos"
+	);
 
 	protected readonly isNight = computed(
 		() => this.themeService.theme() === "arqueo-noche"
@@ -102,6 +109,10 @@ export class Layout {
 	protected readonly contactsTabClass = computed(() =>
 		navTabClass(this.isContactsActive())
 	);
+
+	protected toggleAmounts() {
+		this.amounts.toggle();
+	}
 
 	protected toggleTheme() {
 		this.themeService.toggle();
