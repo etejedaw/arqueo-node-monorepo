@@ -80,14 +80,15 @@ docs: |-
     - `shareType` (`percent` | `fixed` | `null`, opcional) — `null` usa la parte de la sección en una de egreso; en una de ingreso la fila cuenta completa.
     - `shareValue` (int de 0 a `Number.MAX_SAFE_INTEGER` | `null`, opcional) — `null` junto con `shareType`; con `percent` va de 0 a 100.
     - `paid` (boolean, opcional, por defecto `false`) — con `true` el servidor guarda en `paidAt` el momento de la creación. Solo se acepta `true` en una sección de egreso.
+    - `date` (string `YYYY-MM-DD` o `null`, opcional) — fecha de la fila. Puede ser de otro mes. Las filas que la serie crea en otros meses nacen sin fecha.
     - `notes` (string | `null`, opcional) — con trim, máximo 2000 caracteres.
     - `sortOrder` (int de 0 a 2147483647, opcional). Si no viene, la fila va al final de su sección en ese mes: el `sortOrder` más alto de sus filas más 1, o 0 si la sección está vacía, sin pasar de 2147483647.
     - `recurring` (boolean, opcional) — con `true` la fila nace en una serie recurrente nueva y con `false` sin serie, aunque la sección sea recurrente por defecto. Si no viene, vale el `recurringByDefault` de la sección (ver `Create Section`). `recurring: true` no se combina con `installment`; si llega `installment` sin `recurring`, la cuota manda sobre el default de la sección.
     - `installment` (`{ number, total }`, opcional) — la fila nace en una serie de cuotas nueva con ese total, como la cuota `number`. Ambos enteros, `1 ≤ number ≤ total ≤ 2147483647`, sin otras claves; se puede partir en una cuota intermedia (`{ "number": 7, "total": 8 }`). Si `number` es el total, la serie nace cerrada.
     - `paidAt`, `seriesId` e `installmentNumber` no se reciben: los pone el servidor. La serie la crea siempre el servidor.
 
-    - `contactId` (uuid o `null`, opcional) — contacto activo que paga o debe la fila.
-    - `splitContactId` (uuid o `null`, opcional) — contacto activo que recibe el resto de la fila en vez del contacto por defecto de su sección. En una sección de ingreso es la persona a la que le corresponde ese resto: se le resta en su resumen, y el contacto por defecto de la sección no tiene efecto.
+    - `contactId` (uuid o `null`, opcional) — contacto activo que paga o debe la fila. En una sección de ingreso, si no viene, la debe el contacto por defecto de la sección.
+    - `splitContactId` (uuid o `null`, opcional) — contacto activo que recibe el resto de la fila en vez del contacto por defecto de su sección. En una sección de ingreso es la persona a la que le corresponde ese resto: se le resta en su resumen, salvo que sea el mismo que debe la fila. El contacto por defecto de la sección no lo reemplaza: ese es quien debe la fila.
     - `debtor` (`{ contactId, amount, sectionId }` o `null`, opcional) — solo en una cuota: el contacto que devuelve parte de ella. `amount` es un entero mayor que 0 y `sectionId` una sección de ingreso del mismo mes. Crea en esa sección una fila gemela ("Ripley Prici") con el mismo número de cuota, en su propia serie, y con `scope=following` también en los meses siguientes.
 
     ## Response 201
@@ -103,6 +104,7 @@ docs: |-
       "paid": true,
       "paidAt": "2026-09-05T22:10:00.000Z",
       "sortOrder": 0,
+      "date": null,
       "notes": null,
       "series": {
         "id": "<uuid>",
@@ -144,7 +146,7 @@ docs: |-
     - `404 SECTION_NOT_FOUND` — `debtor.sectionId` no es una sección de ese mes.
     - `422 VALIDATION_FAILED` en `debtor` — la fila no es una cuota, o `debtor.sectionId` es una sección de egreso.
     - `422 VALIDATION_FAILED` en `paid` — se manda `paid: true` en una fila de una sección de ingreso.
-    - `422 VALIDATION_FAILED` — body inválido según el DTO: `sectionId`, `description` o `amount` ausentes, `sectionId` que no es uuid, `description` vacía, sin letras ni números o de más de 200 caracteres, `amount` no entero o fuera de rango, `shareType` fuera de `percent` y `fixed`, `shareValue` negativo o no entero, `paid` no booleano, `notes` de más de 2000 caracteres, `sortOrder` negativo, no entero o mayor que 2147483647, `recurring` no booleano, `installment` que no es `{ number, total }` con enteros válidos, `recurring: true` junto con `installment`, campos extra no permitidos (incluidos `paidAt`, `seriesId` e `installmentNumber`), `scope` fuera de `this` y `following`, o query params distintos de `scope`. Responde `details: [{ field, messages }]` con un solo mensaje en inglés por campo.
+    - `422 VALIDATION_FAILED` — body inválido según el DTO: `sectionId`, `description` o `amount` ausentes, `sectionId` que no es uuid, `description` vacía, sin letras ni números o de más de 200 caracteres, `amount` no entero o fuera de rango, `shareType` fuera de `percent` y `fixed`, `shareValue` negativo o no entero, `paid` no booleano, `date` que no es una fecha válida `YYYY-MM-DD`, `notes` de más de 2000 caracteres, `sortOrder` negativo, no entero o mayor que 2147483647, `recurring` no booleano, `installment` que no es `{ number, total }` con enteros válidos, `recurring: true` junto con `installment`, campos extra no permitidos (incluidos `paidAt`, `seriesId` e `installmentNumber`), `scope` fuera de `this` y `following`, o query params distintos de `scope`. Responde `details: [{ field, messages }]` con un solo mensaje en inglés por campo.
     - `415 UNSUPPORTED_MEDIA_TYPE` — el request trae body y su `Content-Type` no es `application/json` (con o sin `charset`).
     - `422 INVALID_SHARE` — `shareType` y `shareValue` no vienen los dos con valor o los dos en `null`, o con `percent` el `shareValue` es mayor que 100.
     - `429 TOO_MANY_REQUESTS` — más de 300 requests por minuto desde la misma IP, sumando todas las rutas. Trae el header `Retry-After` con los segundos que faltan.

@@ -15,6 +15,7 @@ import {
 
 import { Trim } from "../../common/decorators/trim.decorator";
 import { ExcludesInstallment } from "../decorators/excludes-installment.decorator";
+import { IsCalendarDate } from "../decorators/is-calendar-date.decorator";
 import { IsDebtor } from "../decorators/is-debtor.decorator";
 import { IsInstallment } from "../decorators/is-installment.decorator";
 import type { Debtor } from "../interfaces/debtor.interface";
@@ -56,6 +57,8 @@ export class CreateTransactionDto {
 	readonly shareValue?: number | null;
 
 	@IsBoolean() @ValidateIf(isDefined) readonly paid?: boolean;
+
+	@IsCalendarDate() @IsString() @IsOptional() readonly date?: string | null;
 
 	@Trim()
 	@MaxLength(2000)

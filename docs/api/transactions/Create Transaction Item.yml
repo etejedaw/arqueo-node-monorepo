@@ -81,6 +81,7 @@ docs: |-
       "paid": false,
       "paidAt": null,
       "sortOrder": 0,
+      "date": null,
       "notes": "Compras del mes",
       "series": null,
       "installment": null,

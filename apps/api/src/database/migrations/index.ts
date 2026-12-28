@@ -10,6 +10,7 @@ import { AddContacts1798275353673 } from "./1798275353673-AddContacts";
 import { AddSessionExpiresAtToRefreshTokens1798354275825 } from "./1798354275825-AddSessionExpiresAtToRefreshTokens";
 import { RemoveShareTypeFromSections1798416984007 } from "./1798416984007-RemoveShareTypeFromSections";
 import { AddAutoPaidToSections1798418719232 } from "./1798418719232-AddAutoPaidToSections";
+import { AddDateToTransactions1798421687373 } from "./1798421687373-AddDateToTransactions";
 
 export const migrations: (new () => MigrationInterface)[] = [
 	CreateUsersTable1789444724360,
@@ -21,5 +22,6 @@ export const migrations: (new () => MigrationInterface)[] = [
 	AddContacts1798275353673,
 	AddSessionExpiresAtToRefreshTokens1798354275825,
 	RemoveShareTypeFromSections1798416984007,
-	AddAutoPaidToSections1798418719232
+	AddAutoPaidToSections1798418719232,
+	AddDateToTransactions1798421687373
 ];

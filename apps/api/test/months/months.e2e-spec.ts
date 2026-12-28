@@ -2164,6 +2164,7 @@ describe("POST /api/v1/periods carrying the series", () => {
 			shareType: "fixed",
 			shareValue: 400_000,
 			sortOrder: 3,
+			date: "2026-08-05",
 			notes: "Depto de Providencia",
 			paid: true,
 			paidAt: new Date("2026-08-05T15:00:00.000Z")
@@ -2187,6 +2188,7 @@ describe("POST /api/v1/periods carrying the series", () => {
 			shareType: "fixed",
 			shareValue: 400_000,
 			sortOrder: 0,
+			date: null,
 			notes: "Depto de Providencia",
 			paid: false,
 			paidAt: null,

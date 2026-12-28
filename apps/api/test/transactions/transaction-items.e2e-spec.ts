@@ -60,6 +60,7 @@ const MAX_DESCRIPTION_LENGTH = 200;
 const TRANSACTION_RESPONSE_KEYS = [
 	"amount",
 	"contactId",
+	"date",
 	"debtor",
 	"description",
 	"id",
@@ -665,6 +666,7 @@ describe("POST /api/v1/periods/:year/:month/transactions/:id/items", () => {
 				paid: false,
 				paidAt: null,
 				sortOrder: 0,
+				date: null,
 				notes: null,
 				series: null,
 				installment: null,

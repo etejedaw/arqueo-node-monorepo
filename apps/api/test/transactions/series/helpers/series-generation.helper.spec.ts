@@ -185,6 +185,7 @@ describe("series generation", () => {
 				shareType: "fixed",
 				shareValue: 20_000,
 				sortOrder: 4,
+				date: "2026-12-05",
 				notes: "Cuotas sin interés",
 				paid: true,
 				paidAt: ENDED_AT,

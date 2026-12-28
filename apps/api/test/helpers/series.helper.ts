@@ -13,6 +13,7 @@ export interface StoredSeriesRow {
 	shareType: string | null;
 	shareValue: number | null;
 	sortOrder: number;
+	date: string | null;
 	notes: string | null;
 	paid: boolean;
 	paidAt: Date | null;
@@ -33,7 +34,7 @@ export async function storedSeriesRows(
 		.query<StoredSeriesRow[]>(
 			`SELECT t.id, p.year, p.month, t.section_id AS "sectionId", s.code,
 				t.description, t.amount, t.share_type AS "shareType", t.share_value AS "shareValue",
-				t.sort_order AS "sortOrder", t.notes, t.paid, t.paid_at AS "paidAt",
+				t.sort_order AS "sortOrder", t.date::text AS date, t.notes, t.paid, t.paid_at AS "paidAt",
 				t.installment_number AS "installmentNumber",
 				(SELECT COUNT(*)::int FROM transaction_items i WHERE i.transaction_id = t.id) AS items
 			FROM transactions t

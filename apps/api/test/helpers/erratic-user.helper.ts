@@ -42,6 +42,7 @@ export interface ItemResponseBody extends ItemState {
 
 export interface RowResponseBody extends Omit<RowState, "items"> {
 	myShare: number;
+	date: string | null;
 	notes: string | null;
 	series: unknown;
 	installment: unknown;
@@ -530,6 +531,7 @@ export function expectedRowBody(
 		paid: row.paid,
 		paidAt: row.paidAt,
 		sortOrder: row.sortOrder,
+		date: null,
 		notes: null,
 		series: null,
 		installment: null,

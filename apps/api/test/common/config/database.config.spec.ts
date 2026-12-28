@@ -9,6 +9,7 @@ import { AddContacts1798275353673 } from "../../../src/database/migrations/17982
 import { AddSessionExpiresAtToRefreshTokens1798354275825 } from "../../../src/database/migrations/1798354275825-AddSessionExpiresAtToRefreshTokens";
 import { RemoveShareTypeFromSections1798416984007 } from "../../../src/database/migrations/1798416984007-RemoveShareTypeFromSections";
 import { AddAutoPaidToSections1798418719232 } from "../../../src/database/migrations/1798418719232-AddAutoPaidToSections";
+import { AddDateToTransactions1798421687373 } from "../../../src/database/migrations/1798421687373-AddDateToTransactions";
 import { SnakeNamingStrategy } from "../../../src/database/snake-naming.strategy";
 
 describe("databaseConfig", () => {
@@ -105,7 +106,8 @@ describe("databaseConfig", () => {
 			AddContacts1798275353673,
 			AddSessionExpiresAtToRefreshTokens1798354275825,
 			RemoveShareTypeFromSections1798416984007,
-			AddAutoPaidToSections1798418719232
+			AddAutoPaidToSections1798418719232,
+			AddDateToTransactions1798421687373
 		]);
 	});
 

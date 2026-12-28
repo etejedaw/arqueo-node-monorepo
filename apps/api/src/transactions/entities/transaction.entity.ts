@@ -44,6 +44,7 @@ export class Transaction {
 	@Column({ type: "boolean", default: false }) paid: boolean;
 	@Column({ type: "timestamptz", nullable: true }) paidAt: Date | null;
 	@Column({ type: "integer", default: 0 }) sortOrder: number;
+	@Column({ type: "date", nullable: true }) date: string | null;
 	@Column({ type: "text", nullable: true }) notes: string | null;
 
 	@Index()

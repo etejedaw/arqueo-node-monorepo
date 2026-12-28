@@ -17,6 +17,7 @@ export class TransactionResponse {
 	@Expose() readonly paid: boolean;
 	@Expose() readonly paidAt: Date | null;
 	@Expose() readonly sortOrder: number;
+	@Expose() readonly date: string | null;
 	@Expose() readonly notes: string | null;
 
 	@Expose()

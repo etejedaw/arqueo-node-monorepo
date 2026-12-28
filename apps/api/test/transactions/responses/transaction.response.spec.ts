@@ -34,6 +34,7 @@ describe("TransactionResponse", () => {
 				paid: true,
 				paidAt: PAID_AT,
 				sortOrder: 0,
+				date: "2026-09-03",
 				notes: null,
 				createdAt: TIMESTAMP,
 				updatedAt: TIMESTAMP,
@@ -63,6 +64,7 @@ describe("TransactionResponse", () => {
 			paid: true,
 			paidAt: "2026-09-05T22:10:00.000Z",
 			sortOrder: 0,
+			date: "2026-09-03",
 			notes: null,
 			items: [
 				{

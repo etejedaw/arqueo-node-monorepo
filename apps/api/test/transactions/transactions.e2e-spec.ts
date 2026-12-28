@@ -78,6 +78,7 @@ const CLOCK_TOLERANCE_MS = 10_000;
 const TRANSACTION_RESPONSE_KEYS = [
 	"amount",
 	"contactId",
+	"date",
 	"debtor",
 	"description",
 	"id",
@@ -132,6 +133,7 @@ const CONTRACT_INVALID_VALUES: Record<string, unknown[]> = {
 	shareType: ["other", ""],
 	shareValue: [9.5, -1],
 	paid: ["true"],
+	date: ["2026-02-30"],
 	notes: [9],
 	sortOrder: [9.5, -1]
 };
@@ -178,6 +180,7 @@ const WRONG_SHAPE_VALUES: Record<string, unknown[]> = {
 		-1
 	],
 	paid: ["true", "false", 0, 1, null, [], {}, "sí"],
+	date: [9, true, [], {}, "", "05-12-2026", "2026-13-01", "2026-02-30"],
 	notes: [9, true, [], {}, "n".repeat(MAX_NOTES_LENGTH + 1)],
 	sortOrder: [
 		"9",
@@ -909,6 +912,7 @@ describe("GET /api/v1/periods/:year/:month/transactions", () => {
 			paid: true,
 			paidAt: new Date("2026-09-05T22:10:00.000Z"),
 			sortOrder: 2,
+			date: "2026-08-31",
 			notes: "Depto del centro"
 		});
 
@@ -928,6 +932,7 @@ describe("GET /api/v1/periods/:year/:month/transactions", () => {
 			paid: true,
 			paidAt: "2026-09-05T22:10:00.000Z",
 			sortOrder: 2,
+			date: "2026-08-31",
 			notes: "Depto del centro",
 			series: null,
 			installment: null,
@@ -938,7 +943,7 @@ describe("GET /api/v1/periods/:year/:month/transactions", () => {
 		});
 	});
 
-	it("returns a row without share, payment or notes with nulls", async () => {
+	it("returns a row without share, payment, date or notes with nulls", async () => {
 		const { authorization, transaction } = await setupTransaction();
 
 		const response = await getTransactions(authorization);
@@ -954,6 +959,7 @@ describe("GET /api/v1/periods/:year/:month/transactions", () => {
 			paid: false,
 			paidAt: null,
 			sortOrder: 0,
+			date: null,
 			notes: null,
 			series: null,
 			installment: null,
@@ -1561,6 +1567,7 @@ describe("POST /api/v1/periods/:year/:month/transactions", () => {
 				paid: false,
 				paidAt: null,
 				sortOrder: 0,
+				date: null,
 				notes: null,
 				series: null,
 				installment: null,
@@ -1582,6 +1589,7 @@ describe("POST /api/v1/periods/:year/:month/transactions", () => {
 				paid: false,
 				paidAt: null,
 				sortOrder: 0,
+				date: null,
 				notes: null
 			});
 		});
@@ -1596,6 +1604,7 @@ describe("POST /api/v1/periods/:year/:month/transactions", () => {
 				shareType: "fixed",
 				shareValue: 10_000,
 				paid: true,
+				date: "2026-08-31",
 				notes: "Compra grande",
 				sortOrder: 4
 			});
@@ -1612,6 +1621,7 @@ describe("POST /api/v1/periods/:year/:month/transactions", () => {
 				paid: true,
 				paidAt: expect.any(String) as string,
 				sortOrder: 4,
+				date: "2026-08-31",
 				notes: "Compra grande",
 				series: null,
 				installment: null,
@@ -1629,6 +1639,7 @@ describe("POST /api/v1/periods/:year/:month/transactions", () => {
 				shareType: "fixed",
 				shareValue: 10_000,
 				paid: true,
+				date: "2026-08-31",
 				notes: "Compra grande",
 				sortOrder: 4
 			});
@@ -1796,6 +1807,37 @@ describe("POST /api/v1/periods/:year/:month/transactions", () => {
 			expectUnknownFields(response, ["paidAt"]);
 			expect(await countOf(Transaction)).toBe(0);
 		});
+	});
+
+	describe("date", () => {
+		it("saves the date, also of another month", async () => {
+			const { authorization, section } = await setupSection();
+
+			const response = await postTransaction(
+				authorization,
+				validBody(section.id, { date: "2026-08-31" })
+			);
+
+			expect(response.status).toBe(201);
+			const { id } = response.body as TransactionBody;
+			expect(response.body).toMatchObject({ date: "2026-08-31" });
+			expect((await transactionById(id))?.date).toBe("2026-08-31");
+		});
+
+		it.each([{}, { date: null }])(
+			"leaves the row without date with %p",
+			async overrides => {
+				const { authorization, section } = await setupSection();
+
+				const response = await postTransaction(
+					authorization,
+					validBody(section.id, overrides)
+				);
+
+				expect(response.status).toBe(201);
+				expect(response.body).toMatchObject({ date: null });
+			}
+		);
 	});
 
 	describe("description and notes", () => {
@@ -2767,6 +2809,7 @@ describe("PATCH /api/v1/periods/:year/:month/transactions/:id", () => {
 			["description", "Arriendo de octubre"],
 			["amount", 1_000_000],
 			["sortOrder", 7],
+			["date", "2026-08-31"],
 			["notes", "Pagar el 5"]
 		])("edits %s and persists it", async (field, value) => {
 			const { authorization, section, transaction } =
@@ -2811,6 +2854,7 @@ describe("PATCH /api/v1/periods/:year/:month/transactions/:id", () => {
 					shareType: "fixed",
 					shareValue: 10_000,
 					paid: true,
+					date: "2026-08-31",
 					notes: "Compra grande",
 					sortOrder: 9
 				}
@@ -2828,6 +2872,7 @@ describe("PATCH /api/v1/periods/:year/:month/transactions/:id", () => {
 				paid: true,
 				paidAt: expect.any(String) as string,
 				sortOrder: 9,
+				date: "2026-08-31",
 				notes: "Compra grande",
 				series: null,
 				installment: null,
@@ -2844,6 +2889,7 @@ describe("PATCH /api/v1/periods/:year/:month/transactions/:id", () => {
 				shareType: "fixed",
 				shareValue: 10_000,
 				paid: true,
+				date: "2026-08-31",
 				notes: "Compra grande",
 				sortOrder: 9
 			});
@@ -2902,6 +2948,22 @@ describe("PATCH /api/v1/periods/:year/:month/transactions/:id", () => {
 			expect(body.items).toHaveLength(2);
 			expect(keysOf(body.items[0])).toEqual(ITEM_RESPONSE_KEYS);
 			expect(body.amount).toBe(1500);
+		});
+
+		it("clears the date with null", async () => {
+			const { authorization, transaction } = await setupTransaction({
+				date: "2026-09-05"
+			});
+
+			const response = await patchTransaction(
+				authorization,
+				transaction.id,
+				{ date: null }
+			);
+
+			expect(response.status).toBe(200);
+			expect(response.body).toMatchObject({ date: null });
+			expect((await transactionById(transaction.id))?.date).toBeNull();
 		});
 
 		it("clears the notes with null", async () => {
@@ -4186,7 +4248,7 @@ describe("PATCH /api/v1/periods/:year/:month/transactions/:id with unexpected in
 			}
 		);
 
-		it.each(["shareType", "shareValue", "notes"])(
+		it.each(["shareType", "shareValue", "date", "notes"])(
 			"accepts %s null",
 			async field => {
 				const { authorization, transaction } = await setupTransaction({
@@ -5578,7 +5640,7 @@ describe("PATCH /api/v1/periods/:year/:month/transactions/:id in a series", () =
 			]);
 		});
 
-		it("never applies the notes, the payment nor the order to the following months", async () => {
+		it("never applies the date, the notes, the payment nor the order to the following months", async () => {
 			const { authorization, series, rows } = await setupSeriesRows();
 
 			const response = await patchInSeries(
@@ -5586,6 +5648,7 @@ describe("PATCH /api/v1/periods/:year/:month/transactions/:id in a series", () =
 				rows[MONTH].id,
 				{
 					description: "Luz",
+					date: "2026-09-05",
 					notes: "Con boleta",
 					paid: true,
 					sortOrder: 7
@@ -5596,19 +5659,20 @@ describe("PATCH /api/v1/periods/:year/:month/transactions/:id in a series", () =
 			expect(response.status).toBe(200);
 			expect(
 				(await storedSeriesRows(series.id)).map(
-					({ month, description, notes, paid, sortOrder }) => [
+					({ month, description, date, notes, paid, sortOrder }) => [
 						month,
 						description,
+						date,
 						notes,
 						paid,
 						sortOrder
 					]
 				)
 			).toEqual([
-				[8, "Arriendo", null, false, 0],
-				[9, "Luz", "Con boleta", true, 7],
-				[10, "Luz", null, false, 0],
-				[11, "Luz", null, false, 0]
+				[8, "Arriendo", null, null, false, 0],
+				[9, "Luz", "2026-09-05", "Con boleta", true, 7],
+				[10, "Luz", null, null, false, 0],
+				[11, "Luz", null, null, false, 0]
 			]);
 		});
 
@@ -6436,6 +6500,7 @@ describe("Month journey over HTTP", () => {
 			paid: false,
 			paidAt: null,
 			sortOrder: 0,
+			date: null,
 			notes: null,
 			series: null,
 			installment: null,
