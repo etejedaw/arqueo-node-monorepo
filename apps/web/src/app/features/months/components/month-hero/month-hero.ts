@@ -12,10 +12,7 @@ import {
 	type Period
 } from "../../../../core/models";
 import { UiSkeleton } from "../../../../shared/ui";
-import {
-	MoneyPipe,
-	SignedMoneyPipe
-} from "../../../../shared/utils/money-pipe";
+import { MoneyPipe } from "../../../../shared/utils/money-pipe";
 import {
 	monthContactsPath,
 	monthName
@@ -27,7 +24,7 @@ const FIGURE_CLASS =
 
 @Component({
 	selector: "app-month-hero",
-	imports: [MoneyPipe, MonthSteps, RouterLink, SignedMoneyPipe, UiSkeleton],
+	imports: [MoneyPipe, MonthSteps, RouterLink, UiSkeleton],
 	template: `
 		<div
 			class="flex flex-col gap-1.5 md:flex-row md:items-center md:justify-between md:gap-5"
@@ -82,24 +79,18 @@ const FIGURE_CLASS =
 				<dl class="m-0 lg:w-[290px] lg:flex-none">
 					<div [class]="figureClass">
 						<dt class="text-fg-secondary">Entradas</dt>
-						@if (summary.income < 0) {
-							<dd
-								class="m-0 font-semibold text-expense tabular-nums"
-							>
-								{{ summary.income | signedMoney: "income" }}
-							</dd>
-						} @else {
-							<dd
-								class="m-0 font-semibold text-income tabular-nums"
-							>
-								{{ summary.income | money }}
-							</dd>
-						}
+						<dd
+							class="m-0 font-semibold tabular-nums"
+							[class.text-income]="summary.income >= 0"
+							[class.text-expense]="summary.income < 0"
+						>
+							{{ summary.income | money }}
+						</dd>
 					</div>
 					<div [class]="figureClass">
 						<dt class="text-fg-secondary">Salidas</dt>
 						<dd class="m-0 font-semibold text-expense tabular-nums">
-							{{ summary.expenses | signedMoney: "expense" }}
+							{{ summary.expenses | money }}
 						</dd>
 					</div>
 					<div [class]="figureClass">

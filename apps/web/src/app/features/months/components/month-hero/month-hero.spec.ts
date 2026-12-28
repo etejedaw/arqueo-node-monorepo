@@ -63,7 +63,7 @@ describe("MonthHero", () => {
 				])
 		).toEqual([
 			["Entradas", "$2.935.000"],
-			["Salidas", "−$1.343.970"],
+			["Salidas", "$1.343.970"],
 			["Por pagar", "$913.700"]
 		]);
 		expect(amounts[0]).toHaveClass("text-income");
@@ -87,6 +87,12 @@ describe("MonthHero", () => {
 		await renderHero({ summary: summaryFixture({ income: -15000 }) });
 
 		expect(screen.getByText("−$15.000")).toHaveClass("text-expense");
+	});
+
+	it("keeps the minus of expenses that are really negative", async () => {
+		await renderHero({ summary: summaryFixture({ expenses: -15000 }) });
+
+		expect(screen.getByText("−$15.000")).toBeInTheDocument();
 	});
 
 	it("paints a negative balance as money going out", async () => {
