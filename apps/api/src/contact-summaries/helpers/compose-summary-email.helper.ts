@@ -3,6 +3,7 @@ import type { EmailGroup } from "../interfaces/email-group.interface";
 import type { EmailLine } from "../interfaces/email-line.interface";
 import type { SummaryAdjustment } from "../interfaces/summary-adjustment.interface";
 import type { SummaryEmail } from "../interfaces/summary-email.interface";
+import type { SummaryGroup } from "../interfaces/summary-group.interface";
 import type { SummaryLine } from "../interfaces/summary-line.interface";
 import type { SummaryMonth } from "../interfaces/summary-month.interface";
 import {
@@ -17,18 +18,6 @@ export function composeSummaryEmail(
 	month: SummaryMonth,
 	ownerName: string
 ): SummaryEmail {
-	const sharedGroup: EmailGroup = {
-		heading: "Gastos que compartimos",
-		hint: "Tu parte de cada uno.",
-		lines: shared.lines.map(line => emailLine(line, incomeShareNote(line))),
-		subtotal: formatMoney(shared.subtotal)
-	};
-	const owedGroup: EmailGroup = {
-		heading: "Lo que me pagas a mí",
-		hint: "Deudas y cuotas a tu nombre.",
-		lines: owed.lines.map(line => emailLine(line)),
-		subtotal: formatMoney(owed.subtotal)
-	};
 	const adjustmentsGroup: EmailGroup = {
 		heading: "Ajustes",
 		hint: "Montos que suman o restan al total.",
@@ -41,7 +30,7 @@ export function composeSummaryEmail(
 		subject: `Resumen de ${monthLabel} con ${ownerName}`,
 		month: capitalize(monthLabel),
 		name: contact.name,
-		columns: [[sharedGroup], [owedGroup, adjustmentsGroup]]
+		columns: [[sharedGroup(shared)], [owedGroup(owed), adjustmentsGroup]]
 			.map(groups => groups.filter(({ lines }) => lines.length > 0))
 			.filter(groups => groups.length > 0),
 		totalLabel: totalLabel(total),
@@ -50,9 +39,35 @@ export function composeSummaryEmail(
 	};
 }
 
+export function sharedGroup(
+	{ lines, subtotal }: SummaryGroup<SummaryLine>,
+	noteOf: (line: SummaryLine) => string = () => ""
+): EmailGroup {
+	return {
+		heading: "Gastos que compartimos",
+		hint: "Tu parte de cada uno.",
+		lines: lines.map(line =>
+			emailLine(line, incomeShareNote(line), noteOf(line))
+		),
+		subtotal: formatMoney(subtotal)
+	};
+}
+
+export function owedGroup(
+	{ lines, subtotal }: SummaryGroup<SummaryLine>,
+	noteOf: (line: SummaryLine) => string = () => ""
+): EmailGroup {
+	return {
+		heading: "Lo que me pagas a mí",
+		hint: "Deudas y cuotas a tu nombre.",
+		lines: lines.map(line => emailLine(line, noteOf(line))),
+		subtotal: formatMoney(subtotal)
+	};
+}
+
 function emailLine(
 	{ description, date, installment, amount, items }: SummaryLine,
-	note = ""
+	...notes: string[]
 ): EmailLine {
 	return {
 		description,
@@ -60,7 +75,7 @@ function emailLine(
 			date && formatDate(date),
 			installment &&
 				`cuota ${installment.number} de ${installment.total}`,
-			note
+			...notes
 		]
 			.filter(Boolean)
 			.join(" · "),
@@ -96,6 +111,6 @@ function totalLabel(total: number): string {
 	return total < 0 ? "Total a tu favor" : "Total";
 }
 
-function capitalize(text: string): string {
+export function capitalize(text: string): string {
 	return text.charAt(0).toUpperCase() + text.slice(1);
 }

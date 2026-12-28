@@ -6,6 +6,7 @@ import {
 	EMAIL_SANS_STACK as SANS_STACK
 } from "../../common/email-theme/email-theme";
 import { PROJECT_SITE_URL } from "../contact-summaries.constants";
+import type { EmailChanges } from "../interfaces/email-changes.interface";
 import type { EmailGroup } from "../interfaces/email-group.interface";
 import type { EmailItem } from "../interfaces/email-item.interface";
 import type { EmailLine } from "../interfaces/email-line.interface";
@@ -86,6 +87,14 @@ function renderHtml(email: SummaryEmail): SafeHtml {
 									</td>
 								</tr>
 								${
+									email.changes &&
+									html`<tr>
+										<td style="padding:0 0 20px;">
+											${changesCard(email.changes)}
+										</td>
+									</tr>`
+								}
+								${
 									email.columns.length > 0 &&
 									html`<tr>
 										<td>${page(email.columns)}</td>
@@ -102,7 +111,7 @@ function renderHtml(email: SummaryEmail): SafeHtml {
 											target="_blank"
 											style="color:${COLORS.brand};text-decoration:underline;"
 											>Arqueo</a
-										>.
+										>.${email.footnote && html` ${email.footnote}`}
 									</td>
 								</tr>
 							</table>
@@ -147,6 +156,29 @@ function header({ month, name, totalLabel, total }: SummaryEmail): SafeHtml {
 					>
 						${total}
 					</p>
+				</td>
+			</tr>
+		</table>
+	`;
+}
+
+function changesCard({ lines, note }: EmailChanges): SafeHtml {
+	return html`
+		<table
+			role="presentation"
+			width="100%"
+			cellpadding="0"
+			cellspacing="0"
+			border="0"
+			bgcolor="${COLORS.tint}"
+			style="background-color:${COLORS.tint};border-radius:12px;"
+		>
+			<tr>
+				<td
+					style="padding:16px 20px;font-family:${SANS_STACK};font-size:15px;line-height:22px;word-break:break-word;color:${COLORS.fg};"
+				>
+					${lines.map(line => html`<p style="margin:0;">${line}</p>`)}
+					${note && html`<p style="margin:8px 0 0;font-size:13px;line-height:18px;color:${COLORS.fgMuted};">${note}</p>`}
 				</td>
 			</tr>
 		</table>

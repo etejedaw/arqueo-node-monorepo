@@ -5,12 +5,14 @@ import { AdjustmentsModule } from "../adjustments/adjustments.module";
 import { ContactsModule } from "../contacts/contacts.module";
 import { MailModule } from "../mail/mail.module";
 import { PeriodsModule } from "../periods/periods.module";
+import { SectionNoticesModule } from "../section-notices/section-notices.module";
 import { SectionsModule } from "../sections/sections.module";
 import { TransactionsModule } from "../transactions/transactions.module";
 import { UsersModule } from "../users/users.module";
 import { ContactSummariesController } from "./contact-summaries.controller";
 import { ContactSummariesErrorsFilter } from "./contact-summaries.errors";
 import { ContactSummariesService } from "./contact-summaries.service";
+import { SectionNoticesMailerService } from "./section-notices-mailer.service";
 
 @Module({
 	imports: [
@@ -20,11 +22,13 @@ import { ContactSummariesService } from "./contact-summaries.service";
 		TransactionsModule,
 		AdjustmentsModule,
 		UsersModule,
-		MailModule
+		MailModule,
+		SectionNoticesModule
 	],
 	controllers: [ContactSummariesController],
 	providers: [
 		ContactSummariesService,
+		SectionNoticesMailerService,
 		{ provide: APP_FILTER, useClass: ContactSummariesErrorsFilter }
 	],
 	exports: [ContactSummariesService]
