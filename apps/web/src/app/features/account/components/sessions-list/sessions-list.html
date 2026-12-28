@@ -1,0 +1,116 @@
+<section
+	aria-labelledby="sessions-heading"
+	class="rounded-page border border-line-hover bg-surface p-[18px] shadow-card sm:p-8"
+>
+	<h2 id="sessions-heading" class="m-0 text-2xl text-fg">Dispositivos</h2>
+	<p class="m-0 mt-2 max-w-prose text-base text-fg-secondary">
+		Dónde tienes tu sesión abierta. Cierra las que no reconozcas.
+	</p>
+
+	@if (sessions.hasValue()) {
+	<ul aria-label="Sesiones abiertas" class="m-0 mt-4 list-none p-0">
+		@for (session of sessions.value(); track session.id) { @let device =
+		describeDevice(session.userAgent);
+		<li
+			class="flex items-center gap-x-4 gap-y-3 border-line py-4 not-first:border-t max-sm:flex-wrap"
+		>
+			<span
+				aria-hidden="true"
+				class="grid size-[44px] shrink-0 place-items-center rounded-full"
+				[class]="
+					session.isCurrent
+						? 'bg-brand-subtle text-brand'
+						: 'bg-tint text-fg-secondary'
+				"
+			>
+				<span class="material-icons text-xl">{{ device.icon }}</span>
+			</span>
+			<div class="min-w-0 flex-1">
+				<p
+					class="m-0 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-row font-semibold text-fg"
+				>
+					{{ device.name }} @if (session.isCurrent) {
+					<span
+						class="inline-flex min-h-[24px] items-center rounded-full bg-brand-subtle px-2.5 text-compact font-medium text-brand"
+						>Este dispositivo</span
+					>
+					}
+				</p>
+				<p class="m-0 mt-1 text-caption text-fg-muted">
+					@if (!session.isCurrent) { Último uso {{
+					timeAgo(session.lastUsedAt) }} · } Entraste el {{
+					openedOn(session.createdAt) }}
+				</p>
+			</div>
+			@if (!session.isCurrent) {
+			<button
+				uiButton
+				variant="secondary"
+				type="button"
+				class="shrink-0 max-sm:!min-h-[44px] max-sm:w-full tap:!min-h-[44px]"
+				[attr.aria-label]="
+					'Cerrar la sesión de ' +
+					device.name +
+					', abierta el ' +
+					openedOn(session.createdAt)
+				"
+				[attr.aria-busy]="closingIds().has(session.id) ? true : null"
+				(click)="closeSession(session)"
+			>
+				{{ closingIds().has(session.id) ? "Cerrando…" : "Cerrar sesión"
+				}}
+			</button>
+			}
+		</li>
+		}
+	</ul>
+	<div
+		class="mt-2 flex flex-wrap gap-3 border-t border-line pt-5 max-sm:flex-col"
+	>
+		@if (hasOthers()) {
+		<button
+			uiButton
+			variant="secondary"
+			type="button"
+			class="max-sm:!min-h-[44px] tap:!min-h-[44px]"
+			(click)="confirmClosing('others')"
+		>
+			Cerrar las otras sesiones
+		</button>
+		}
+		<button
+			uiButton
+			variant="danger"
+			type="button"
+			class="max-sm:!min-h-[44px] tap:!min-h-[44px]"
+			(click)="confirmClosing('all')"
+		>
+			Cerrar todas las sesiones
+		</button>
+	</div>
+	} @else if (sessions.error()) {
+	<ui-alert class="mt-5"
+		>No pudimos cargar tus dispositivos. Puede ser la conexión o el
+		servidor.</ui-alert
+	>
+	<button
+		uiButton
+		variant="secondary"
+		type="button"
+		class="mt-4 max-sm:w-full max-sm:!min-h-[44px] tap:!min-h-[44px]"
+		(click)="reload()"
+	>
+		<span aria-hidden="true" class="material-icons text-lg">refresh</span>
+		Reintentar
+	</button>
+	} @else {
+	<div aria-hidden="true" class="mt-4 flex items-center gap-4 py-4">
+		<ui-skeleton class="size-[44px] !rounded-full" />
+		<div class="flex flex-col gap-3">
+			<ui-skeleton variant="text" class="w-32" />
+			<ui-skeleton variant="text" class="w-52" />
+		</div>
+	</div>
+	<p class="sr-only" role="status">Cargando tus dispositivos</p>
+	}
+</section>

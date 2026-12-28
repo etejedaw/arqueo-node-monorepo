@@ -41,6 +41,7 @@ export type {
 	ShareType,
 	UpdateSectionBody
 } from "./section.model";
+export type { SessionScope, UserSession } from "./session.model";
 export type { MonthSummary, SummarySection } from "./summary.model";
 export type {
 	CreateTransactionBody,
