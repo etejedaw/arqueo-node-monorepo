@@ -10,6 +10,7 @@ import { ContactWithoutEmailError } from "./contact-summaries.errors";
 import { hasLines, summarizeContact } from "./helpers/summarize-contact.helper";
 import type { ContactMonth } from "./interfaces/contact-month.interface";
 import type { ContactSummary } from "./interfaces/contact-summary.interface";
+import type { MonthContactSummary } from "./interfaces/month-contact-summary.interface";
 import type { SendableSummary } from "./interfaces/sendable-summary.interface";
 
 @Injectable()
@@ -55,7 +56,7 @@ export class ContactSummariesService {
 		year: number,
 		month: number,
 		contactId: string
-	): Promise<ContactSummary> {
+	): Promise<MonthContactSummary> {
 		return await this.dataSource.transaction(
 			"REPEATABLE READ",
 			async manager => {
@@ -71,7 +72,10 @@ export class ContactSummariesService {
 					manager
 				);
 
-				return summarizeContact(contact, contactMonth);
+				return {
+					...summarizeContact(contact, contactMonth),
+					closedAt: contactMonth.closedAt
+				};
 			}
 		);
 	}
@@ -95,7 +99,7 @@ export class ContactSummariesService {
 		year: number,
 		month: number
 	): Promise<ContactMonth> {
-		const { id } = await this.periodsService.findOne(
+		const { id, closedAt } = await this.periodsService.findOne(
 			userId,
 			year,
 			month,
@@ -103,6 +107,7 @@ export class ContactSummariesService {
 		);
 
 		return {
+			closedAt,
 			sections: await this.sectionsService.findAllByPeriod(id, manager),
 			rows: await this.transactionsService.findAllByPeriod(id, manager),
 			adjustments: await this.adjustmentsService.findAllByPeriod(

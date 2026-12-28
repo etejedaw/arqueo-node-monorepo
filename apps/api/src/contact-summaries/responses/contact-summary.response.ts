@@ -22,4 +22,5 @@ export class ContactSummaryResponse {
 	readonly adjustments: SummaryAdjustmentGroupResponse;
 
 	@Expose() readonly total: number;
+	@Expose() readonly closedAt: Date | null;
 }

@@ -35,7 +35,12 @@ function row(overrides: Partial<SummaryRow> = {}): SummaryRow {
 }
 
 function summarize(sections: SummarySection[], rows: SummaryRow[]) {
-	return summarizeContact(PRICI, { sections, rows, adjustments: [] });
+	return summarizeContact(PRICI, {
+		closedAt: null,
+		sections,
+		rows,
+		adjustments: []
+	});
 }
 
 describe("summarizeContact", () => {
@@ -145,7 +150,12 @@ describe("summarizeContact", () => {
 		expect(
 			summarizeContact(
 				{ id: "ana", name: "Ana", email: null, deletedAt: null },
-				{ sections: [income], rows: [owedByPrici], adjustments: [] }
+				{
+					closedAt: null,
+					sections: [income],
+					rows: [owedByPrici],
+					adjustments: []
+				}
 			).total
 		).toBe(-600);
 	});
@@ -294,6 +304,7 @@ describe("summarizeContact", () => {
 			sortOrder: 0
 		};
 		const summary = summarizeContact(PRICI, {
+			closedAt: null,
 			sections: [],
 			rows: [],
 			adjustments: [adjustment, { ...adjustment, contactId: "juan" }]

@@ -154,7 +154,8 @@ describe("GET /api/v1/periods/:year/:month/contacts/:contactId/summary", () => {
 				],
 				subtotal: 90_000
 			},
-			total: 810_000
+			total: 810_000,
+			closedAt: null
 		});
 	});
 
@@ -279,7 +280,8 @@ describe("GET /api/v1/periods/:year/:month/contacts/:contactId/summary", () => {
 			shared: { lines: [], subtotal: 0 },
 			owed: { lines: [], subtotal: 0 },
 			adjustments: { lines: [], subtotal: 0 },
-			total: 0
+			total: 0,
+			closedAt: null
 		});
 	});
 

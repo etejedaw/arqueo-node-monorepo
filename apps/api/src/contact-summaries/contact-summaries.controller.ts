@@ -27,6 +27,7 @@ import { ContactSummariesService } from "./contact-summaries.service";
 import { SendSummaryDto } from "./dto/send-summary.dto";
 import { composeSummaryEmail } from "./helpers/compose-summary-email.helper";
 import type { ContactSummary } from "./interfaces/contact-summary.interface";
+import type { MonthContactSummary } from "./interfaces/month-contact-summary.interface";
 import { ContactSummaryResponse } from "./responses/contact-summary.response";
 import { ContactTotalResponse } from "./responses/contact-total.response";
 import { renderSummaryEmail } from "./utils/render-summary-email";
@@ -57,7 +58,7 @@ export class ContactSummariesController {
 		@Param("year", ParseIntPipe) year: number,
 		@Param("month", ParseIntPipe) month: number,
 		@Param("contactId", ParseUUIDPipe) contactId: string
-	): Promise<ContactSummary> {
+	): Promise<MonthContactSummary> {
 		return await this.contactSummariesService.findOne(
 			user.id,
 			year,
