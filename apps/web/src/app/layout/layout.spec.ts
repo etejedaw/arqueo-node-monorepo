@@ -1,5 +1,10 @@
 import "@testing-library/jest-dom/vitest";
 
+import { provideHttpClient } from "@angular/common/http";
+import {
+	HttpTestingController,
+	provideHttpClientTesting
+} from "@angular/common/http/testing";
 import { Component, signal } from "@angular/core";
 import { TestBed } from "@angular/core/testing";
 import { type Routes } from "@angular/router";
@@ -42,6 +47,8 @@ describe("Layout", () => {
 			routes,
 			initialRoute,
 			providers: [
+				provideHttpClient(),
+				provideHttpClientTesting(),
 				{ provide: AuthService, useValue: auth },
 				{ provide: ThemeService, useValue: themes },
 				{ provide: ToastService, useValue: toasts }
@@ -101,6 +108,25 @@ describe("Layout", () => {
 		expect(
 			screen.getByRole("button", { name: "Cerrar sesión" })
 		).toBeInTheDocument();
+	});
+
+	it("tells only an admin about a new version", async () => {
+		const { fixture } = await renderLayout();
+		const httpTesting = TestBed.inject(HttpTestingController);
+		httpTesting.expectNone("/api/v1/releases/update");
+
+		user.update(current => current && { ...current, role: "admin" });
+		fixture.detectChanges();
+		httpTesting
+			.expectOne("/api/v1/releases/update")
+			.flush({ installedVersion: "1.1.0", availableVersion: "1.2.0" });
+
+		expect(
+			await screen.findByRole("region", {
+				name: "Versión nueva disponible"
+			})
+		).toBeInTheDocument();
+		httpTesting.verify();
 	});
 
 	it("puts the page in a focusable main landmark reachable from the skip link", async () => {

@@ -11,6 +11,7 @@ import { AuthService } from "../core/services/auth";
 import { ThemeService } from "../core/services/theme";
 import { UiButton, UiIconButton, UiToastContainer } from "../shared/ui";
 import { PageScroller } from "./page-scroller/page-scroller";
+import { ReleaseNotice } from "./release-notice/release-notice";
 import { SkipLink } from "./skip-link/skip-link";
 
 const NAV_PILL_CLASS =
@@ -56,6 +57,7 @@ function accountLinkClass(active: boolean): string {
 		UiIconButton,
 		UiToastContainer,
 		PageScroller,
+		ReleaseNotice,
 		SkipLink
 	],
 	templateUrl: "./layout.html",
@@ -70,6 +72,7 @@ export class Layout {
 	protected readonly userInitial = computed(
 		() => this.user()?.name.trim().charAt(0).toLocaleUpperCase("es") ?? ""
 	);
+	protected readonly isAdmin = computed(() => this.user()?.role === "admin");
 	protected readonly isLoggingOut = signal(false);
 
 	protected readonly isNight = computed(

@@ -91,6 +91,9 @@
 
 	<main appPageScroller class="flex-1">
 		<div class="page-shell flex-1">
+			@if (isAdmin()) {
+			<app-release-notice />
+			}
 			<router-outlet />
 		</div>
 	</main>
