@@ -12,7 +12,7 @@ describe("composeSummaryEmail", () => {
 			name: "Prici",
 			totalLabel: "Total que te toca pagar",
 			total: "$810.000",
-			footnote: "Esteban te envía este resumen desde Arqueo.",
+			senderName: "Esteban",
 			columns: [
 				[
 					{

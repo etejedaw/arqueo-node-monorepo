@@ -32,10 +32,23 @@ describe("renderSummaryEmail", () => {
 				"Farmacia",
 				"$245.000",
 				"Ajustes",
-				"+$90.000",
-				EMAIL.footnote
+				"+$90.000"
 			])
 		);
+	});
+
+	it("says who sends it and links to the page of the project", () => {
+		const { html } = renderSummaryEmail(EMAIL);
+		const [, footnote] =
+			/(Esteban te envía[\s\S]*?)<\/td>/.exec(html.value) ?? [];
+
+		expect(footnote).toContain('href="https://arqueo.web.etejeda.dev/"');
+		expect(
+			footnote
+				.replace(/<[^>]*>/g, "")
+				.replace(/\s+/g, " ")
+				.trim()
+		).toBe("Esteban te envía este resumen desde Arqueo.");
 	});
 
 	it("leaves out the names of the sections, which are only for the owner", () => {

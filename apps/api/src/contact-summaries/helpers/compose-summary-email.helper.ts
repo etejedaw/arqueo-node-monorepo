@@ -46,7 +46,7 @@ export function composeSummaryEmail(
 			.filter(groups => groups.length > 0),
 		totalLabel: totalLabel(total),
 		total: formatMoney(total),
-		footnote: `${ownerName} te envía este resumen desde Arqueo.`
+		senderName: ownerName
 	};
 }
 

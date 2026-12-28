@@ -7,5 +7,5 @@ export interface SummaryEmail {
 	columns: EmailGroup[][];
 	totalLabel: string;
 	total: string;
-	footnote: string;
+	senderName: string;
 }

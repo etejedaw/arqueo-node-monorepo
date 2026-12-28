@@ -5,6 +5,7 @@ import {
 	EMAIL_DISPLAY_STACK as DISPLAY_STACK,
 	EMAIL_SANS_STACK as SANS_STACK
 } from "../../common/email-theme/email-theme";
+import { PROJECT_SITE_URL } from "../contact-summaries.constants";
 import type { EmailGroup } from "../interfaces/email-group.interface";
 import type { EmailItem } from "../interfaces/email-item.interface";
 import type { EmailLine } from "../interfaces/email-line.interface";
@@ -94,7 +95,14 @@ function renderHtml(email: SummaryEmail): SafeHtml {
 									<td
 										style="padding:24px 0 0;font-family:${SANS_STACK};font-size:13px;line-height:18px;color:${COLORS.fgMuted};"
 									>
-										${email.footnote}
+										${email.senderName} te envía este
+										resumen desde
+										<a
+											href="${PROJECT_SITE_URL}"
+											target="_blank"
+											style="color:${COLORS.brand};text-decoration:underline;"
+											>Arqueo</a
+										>.
 									</td>
 								</tr>
 							</table>
