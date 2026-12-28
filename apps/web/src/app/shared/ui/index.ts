@@ -48,3 +48,4 @@ export { UiSwitch } from "./switch/ui-switch";
 export { UiTextarea } from "./textarea/ui-textarea";
 export { UiToastContainer } from "./toast-container/ui-toast-container";
 export type { UiTone } from "./tone/ui-tone";
+export { UiTooltip } from "./tooltip/ui-tooltip";
