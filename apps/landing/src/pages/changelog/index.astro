@@ -1,0 +1,31 @@
+---
+import ReleaseCard from "../../components/ReleaseCard.astro";
+import Layout from "../../layouts/Layout.astro";
+import { getReleasesNewestFirst, groupByVersion } from "../../utils/releases";
+
+const groups = groupByVersion(await getReleasesNewestFirst());
+---
+
+<Layout
+	title="Novedades · Arqueo"
+	description="Todas las mejoras que llegaron a Arqueo, versión por versión."
+>
+	<div class="container-page pt-14 md:pt-20">
+		<h1 class="section-title">Novedades</h1>
+		<p class="section-lead">
+			Todas las mejoras que llegaron a Arqueo, versión por versión.
+		</p>
+		{groups.map(group => (
+			<section class="mt-14 grid gap-6 border-t border-line-strong pt-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,3fr)] lg:gap-10">
+				<h2 class="font-display text-3xl font-semibold tracking-[-0.04em] tabular-nums lg:sticky lg:top-28 lg:self-start">
+					{group.version ? `v${group.version}` : "En camino"}
+				</h2>
+				<div class="flex flex-col gap-4">
+					{group.releases.map(release => (
+						<ReleaseCard release={release} />
+					))}
+				</div>
+			</section>
+		))}
+	</div>
+</Layout>

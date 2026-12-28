@@ -1,0 +1,61 @@
+---
+import { formatDate, getReleasesNewestFirst } from "../utils/releases";
+import { CURRENT_VERSION } from "../utils/site";
+import Icon from "./Icon.astro";
+
+const RECENT_SHOWN = 4;
+
+const releases = await getReleasesNewestFirst();
+const recent = releases.slice(0, RECENT_SHOWN);
+---
+
+<section
+	class="container-page section"
+	id="novedades"
+	aria-labelledby="novedades-titulo"
+>
+	<div class="grid gap-8 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-14">
+		<div>
+			<h2 class="section-title" id="novedades-titulo">
+				Arqueo va en la {CURRENT_VERSION}.
+			</h2>
+			<p class="section-lead">
+				Cada mejora se cuenta aquí antes de llegar a una versión. Tú
+				decides cuándo actualizar tu servidor.
+			</p>
+			<a class="btn btn-secondary mt-7" href="/changelog/">
+				Ver todas las novedades
+				<Icon name="arrow_forward" class="text-lg" />
+			</a>
+		</div>
+		<ol class="border-t border-line-strong">
+			{recent.map(release => (
+				<li class="border-b border-line-strong">
+					<a
+						href={`/changelog/#${release.id}`}
+						class="group flex gap-4 py-5"
+					>
+						<Icon
+							name={release.data.icon}
+							class="mt-0.5 text-[1.375rem] text-brand"
+						/>
+						<span class="min-w-0">
+							<span class="block font-semibold group-hover:text-brand">
+								{release.data.title}
+							</span>
+							<span class="mt-1 block text-[0.9375rem] leading-relaxed text-fg-secondary">
+								{release.data.pitch}
+							</span>
+							<time
+								datetime={release.data.date}
+								class="mt-2 block text-[0.8125rem] text-fg-muted"
+							>
+								{formatDate(release.data.date)}
+							</time>
+						</span>
+					</a>
+				</li>
+			))}
+		</ol>
+	</div>
+</section>
