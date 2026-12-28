@@ -53,20 +53,23 @@
 				</button>
 
 				@if (user(); as currentUser) {
-				<div
-					class="flex min-w-0 items-center gap-[10px] rounded-full border border-line-hover bg-surface py-[3px] pr-[3px] pl-[14px] max-sm:border-0 max-sm:bg-transparent max-sm:p-0"
+				<a
+					routerLink="/account"
+					[class]="accountLinkClass()"
+					[attr.aria-label]="'Mi cuenta, ' + currentUser.name"
+					[attr.aria-current]="isAccountActive() ? 'page' : null"
 					[title]="currentUser.email"
 				>
 					<span
-						class="min-w-0 truncate text-sm font-medium text-fg max-sm:sr-only"
+						class="min-w-0 truncate text-sm font-medium max-sm:hidden"
 						>{{ currentUser.name }}</span
 					>
 					<span
 						aria-hidden="true"
-						class="grid size-[28px] shrink-0 place-items-center rounded-full bg-primary text-xs font-semibold text-on-primary"
+						class="grid size-[28px] shrink-0 place-items-center rounded-full bg-primary text-xs font-semibold text-on-primary max-sm:group-aria-[current=page]:ring-2 max-sm:group-aria-[current=page]:ring-brand max-sm:group-aria-[current=page]:ring-offset-2 max-sm:group-aria-[current=page]:ring-offset-canvas"
 						>{{ userInitial() }}</span
 					>
-				</div>
+				</a>
 				}
 
 				<button

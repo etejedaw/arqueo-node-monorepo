@@ -36,6 +36,17 @@ function navTabClass(active: boolean): string {
 	return `${NAV_TAB_CLASS} ${active ? NAV_TAB_ACTIVE_CLASS : NAV_TAB_IDLE_CLASS}`;
 }
 
+const ACCOUNT_LINK_CLASS =
+	"group flex min-w-0 items-center gap-[10px] rounded-full border bg-surface py-[3px] pr-[3px] pl-[14px] text-fg no-underline transition-colors hover:bg-surface-hover hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand tap:min-h-[44px] tap:min-w-[44px] max-sm:shrink-0 max-sm:justify-center max-sm:border-0 max-sm:bg-transparent max-sm:p-0";
+
+const ACCOUNT_LINK_IDLE_CLASS = "border-line-hover";
+
+const ACCOUNT_LINK_ACTIVE_CLASS = "border-brand";
+
+function accountLinkClass(active: boolean): string {
+	return `${ACCOUNT_LINK_CLASS} ${active ? ACCOUNT_LINK_ACTIVE_CLASS : ACCOUNT_LINK_IDLE_CLASS}`;
+}
+
 @Component({
 	selector: "app-layout",
 	imports: [
@@ -70,6 +81,10 @@ export class Layout {
 
 	protected readonly isBookActive = isActive("/months", this.router);
 	protected readonly isContactsActive = isActive("/contacts", this.router);
+	protected readonly isAccountActive = isActive("/account", this.router);
+	protected readonly accountLinkClass = computed(() =>
+		accountLinkClass(this.isAccountActive())
+	);
 	protected readonly bookLinkClass = computed(() =>
 		navPillClass(this.isBookActive())
 	);

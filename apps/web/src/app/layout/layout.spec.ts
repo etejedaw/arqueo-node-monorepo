@@ -3,7 +3,7 @@ import "@testing-library/jest-dom/vitest";
 import { Component, signal } from "@angular/core";
 import { TestBed } from "@angular/core/testing";
 import { type Routes } from "@angular/router";
-import { render, screen, within } from "@testing-library/angular";
+import { render, screen, waitFor, within } from "@testing-library/angular";
 import userEvent from "@testing-library/user-event";
 import { Subject } from "rxjs";
 
@@ -18,7 +18,8 @@ class EmptyPage {}
 
 const routes: Routes = [
 	{ path: "months/:year/:month", component: EmptyPage },
-	{ path: "contacts", component: EmptyPage }
+	{ path: "contacts", component: EmptyPage },
+	{ path: "account", component: EmptyPage }
 ];
 
 describe("Layout", () => {
@@ -163,6 +164,37 @@ describe("Layout", () => {
 				navigation.getByRole("link", { name: "Libro" })
 			).not.toHaveAttribute("aria-current");
 		}
+	});
+
+	it("links the user's name to the account and marks it only while it is open", async () => {
+		const clicker = userEvent.setup();
+		await renderLayout("/contacts");
+		const link = screen.getByRole("link", {
+			name: "Mi cuenta, Ada Lovelace"
+		});
+		expect(link).toHaveAttribute("href", "/account");
+		expect(link).not.toHaveAttribute("aria-current");
+
+		await clicker.click(link);
+
+		await waitFor(() =>
+			expect(link).toHaveAttribute("aria-current", "page")
+		);
+		for (const navigation of mainNavigations()) {
+			expect(
+				navigation.getByRole("link", { name: "Contactos" })
+			).not.toHaveAttribute("aria-current");
+		}
+	});
+
+	it("shows the new name and initial as soon as the user changes", async () => {
+		await renderLayout();
+
+		user.update(current => current && { ...current, name: "Grace Hopper" });
+
+		expect(
+			await screen.findByRole("link", { name: "Mi cuenta, Grace Hopper" })
+		).toHaveTextContent("Grace HopperG");
 	});
 
 	it("names the theme button after the mode it switches to", async () => {
