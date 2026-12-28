@@ -10,7 +10,9 @@ http:
     type: json
     data: |-
       {
-        "name": "Prici"
+        "name": "Prici",
+        "alias": "La Pri",
+        "email": "prici@correo.cl"
       }
   auth: inherit
 
@@ -41,22 +43,30 @@ docs: |-
   ## Request body
   ```json
   {
-    "name": "Prici"
+    "name": "Prici",
+    "alias": "La Pri",
+    "email": "prici@correo.cl"
   }
   ```
 
   - `name` (string, obligatorio, 1 a 80 caracteres, con al menos una letra o un número). Se guarda sin espacios en los extremos. No es único.
+  - `alias` (string o `null`, opcional), con las mismas reglas que `name`. No es único.
+  - `email` (string o `null`, opcional, email válido). Se guarda sin espacios en los extremos y en minúsculas. No se repite entre los contactos del usuario. Es solo un dato: no vincula el contacto con un usuario ni se le envía nada.
 
   ## Response 201
   ```json
   {
     "id": "<uuid>",
     "name": "Prici",
+    "alias": "La Pri",
+    "email": "prici@correo.cl",
     "createdAt": "2026-12-01T12:00:00.000Z",
     "updatedAt": "2026-12-01T12:00:00.000Z",
     "deletedAt": null
   }
   ```
+
+  `alias` y `email` son `null` si no se indicaron.
 
   Un script `after-response` guarda `id` en la variable `{{CONTACT_ID}}`.
 
@@ -64,6 +74,7 @@ docs: |-
   - `401 UNAUTHORIZED` — falta el header `Authorization`, el esquema no es `Bearer`, el token está mal formado, expiró o se firmó con otro secreto, el usuario del token fue desactivado o borrado, o el token se emitió antes del último cambio de contraseña del usuario. Todos los casos responden igual.
   - `403 FORBIDDEN` — el usuario del token no tiene el permiso requerido.
   - `400 BAD_REQUEST` — el body no es JSON válido; lo rechaza el body parser de Express antes de validar el DTO.
-  - `422 VALIDATION_FAILED` — `name` ausente, vacío, de más de 80 caracteres o sin letras ni números, o campos extra no permitidos. Responde `details: [{ field, messages }]` con un solo mensaje en inglés por campo.
+  - `409 CONTACT_EMAIL_ALREADY_IN_USE` — otro contacto del usuario, activo o desactivado, ya tiene ese email. También si dos requests simultáneos piden el mismo.
+  - `422 VALIDATION_FAILED` — `name` ausente, `name` o `alias` vacío, de más de 80 caracteres o sin letras ni números, `email` inválido, o campos extra no permitidos. Responde `details: [{ field, messages }]` con un solo mensaje en inglés por campo.
   - `415 UNSUPPORTED_MEDIA_TYPE` — el request trae body y su `Content-Type` no es `application/json` (con o sin `charset`).
   - `429 TOO_MANY_REQUESTS` — más de 300 requests por minuto desde la misma IP, sumando todas las rutas. Trae el header `Retry-After` con los segundos que faltan.

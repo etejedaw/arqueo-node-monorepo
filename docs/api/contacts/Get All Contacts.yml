@@ -39,6 +39,8 @@ docs: |-
     {
       "id": "<uuid>",
       "name": "Prici",
+      "alias": "La Pri",
+      "email": "prici@correo.cl",
       "createdAt": "2026-12-01T12:00:00.000Z",
       "updatedAt": "2026-12-01T12:00:00.000Z",
       "deletedAt": null
@@ -46,7 +48,7 @@ docs: |-
   ]
   ```
 
-  `deletedAt` es `null` mientras el contacto está activo.
+  `alias` y `email` son `null` si no se indicaron. `deletedAt` es `null` mientras el contacto está activo.
 
   ## Errors
   - `401 UNAUTHORIZED` — falta el header `Authorization`, el esquema no es `Bearer`, el token está mal formado, expiró o se firmó con otro secreto, el usuario del token fue desactivado o borrado, o el token se emitió antes del último cambio de contraseña del usuario. Todos los casos responden igual.

@@ -10,7 +10,9 @@ http:
     type: json
     data: |-
       {
-        "name": "Priscila"
+        "name": "Priscila",
+        "alias": null,
+        "email": "priscila@correo.cl"
       }
   auth: inherit
 
@@ -24,7 +26,7 @@ settings:
 docs: |-
   # Update Contact
 
-  Renombra un contacto activo. Es un update parcial: el campo es opcional.
+  Edita un contacto activo. Es un update parcial: todos los campos son opcionales y solo cambia lo que llega.
 
   **Auth:** Bearer token
 
@@ -38,17 +40,22 @@ docs: |-
   ## Request body
   ```json
   {
-    "name": "Priscila"
+    "name": "Priscila",
+    "alias": null,
+    "email": "priscila@correo.cl"
   }
   ```
 
   - `name` (string, opcional), con las mismas reglas que en `Create Contact`. No acepta `null`.
+  - `alias` y `email` (string o `null`, opcionales), con las mismas reglas que en `Create Contact`. `null` los vacía.
 
   ## Response 200
   ```json
   {
     "id": "<uuid>",
     "name": "Priscila",
+    "alias": null,
+    "email": "priscila@correo.cl",
     "createdAt": "2026-12-01T12:00:00.000Z",
     "updatedAt": "2026-12-01T12:00:00.000Z",
     "deletedAt": null
@@ -61,6 +68,7 @@ docs: |-
   - `400 BAD_REQUEST` — `id` no es un uuid válido.
   - `404 CONTACT_NOT_FOUND` — el contacto no existe, es de otro usuario o está desactivado.
   - `400 BAD_REQUEST` — el body no es JSON válido; lo rechaza el body parser de Express antes de validar el DTO.
-  - `422 VALIDATION_FAILED` — `name` inválido o campos extra no permitidos. Responde `details: [{ field, messages }]` con un solo mensaje en inglés por campo.
+  - `409 CONTACT_EMAIL_ALREADY_IN_USE` — otro contacto del usuario, activo o desactivado, ya tiene ese email. También si dos requests simultáneos piden el mismo.
+  - `422 VALIDATION_FAILED` — `name`, `alias` o `email` inválido, o campos extra no permitidos. Responde `details: [{ field, messages }]` con un solo mensaje en inglés por campo.
   - `415 UNSUPPORTED_MEDIA_TYPE` — el request trae body y su `Content-Type` no es `application/json` (con o sin `charset`).
   - `429 TOO_MANY_REQUESTS` — más de 300 requests por minuto desde la misma IP, sumando todas las rutas. Trae el header `Retry-After` con los segundos que faltan.
