@@ -17,11 +17,13 @@ export const OAUTH_SCOPES = [
 ] as const;
 export const OFFLINE_ACCESS_SCOPE = "offline_access";
 
+export const OAUTH_PROVIDER_PATH = "/api/oauth/";
+
 export const OAUTH_ROUTES = {
-	authorization: "/api/oauth/authorize",
-	token: "/api/oauth/token",
-	revocation: "/api/oauth/revoke",
-	jwks: "/api/oauth/jwks"
+	authorization: `${OAUTH_PROVIDER_PATH}authorize`,
+	token: `${OAUTH_PROVIDER_PATH}token`,
+	revocation: `${OAUTH_PROVIDER_PATH}revoke`,
+	jwks: `${OAUTH_PROVIDER_PATH}jwks`
 } as const;
 
 export const OAUTH_METADATA_PATH = ".well-known/oauth-authorization-server";

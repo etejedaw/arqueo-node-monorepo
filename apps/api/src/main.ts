@@ -9,7 +9,8 @@ import appConfig from "./common/config/app.config";
 
 async function bootstrap() {
 	const app = await NestFactory.create<NestExpressApplication>(AppModule, {
-		bufferLogs: true
+		bufferLogs: true,
+		bodyParser: false
 	});
 
 	const config = app.get<ConfigType<typeof appConfig>>(appConfig.KEY);

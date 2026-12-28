@@ -44,7 +44,8 @@ export async function createTestApp({
 		.compile();
 
 	const app = moduleRef.createNestApplication<NestExpressApplication>({
-		logger: false
+		logger: false,
+		bodyParser: false
 	});
 	configureApp(app);
 	await app.listen(0, LOCALHOST);
