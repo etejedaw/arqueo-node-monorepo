@@ -1,0 +1,97 @@
+---
+import { createLedgerState } from "../utils/ledger.data";
+import { renderLedger } from "../utils/render-ledger";
+---
+
+<section class="container-page" aria-label="Demostración de Arqueo">
+	<div
+		id="ledger-demo"
+		data-theme="dia"
+		class="rounded-[22px] bg-canvas p-4 text-fg shadow-book ring-1 ring-line-strong transition-colors sm:rounded-[30px] sm:p-8 lg:px-10"
+		set:html={renderLedger(createLedgerState())}
+	/>
+	<p class="sr-only" role="status" data-ledger-status></p>
+</section>
+
+<script>
+	import { currentMonth } from "../utils/ledger";
+	import { createLedgerState, SHARE_OPTIONS } from "../utils/ledger.data";
+	import type { LedgerState, MonthId, PageId } from "../utils/ledger.model";
+	import { describeLedger, renderLedger } from "../utils/render-ledger";
+
+	const demo = document.querySelector<HTMLElement>("#ledger-demo")!;
+	const status = document.querySelector<HTMLElement>("[data-ledger-status]")!;
+	const state = createLedgerState();
+
+	const actions: Record<string, (value: string) => void> = {
+		theme: () => {
+			state.theme = state.theme === "dia" ? "noche" : "dia";
+			demo.dataset.theme = state.theme;
+		},
+		month: value => {
+			state.monthId = value as MonthId;
+			state.januaryCreated ||= state.monthId === "january";
+		},
+		view: value => {
+			state.view = value as LedgerState["view"];
+		},
+		page: value => {
+			state.page = value as PageId;
+		},
+		share: () => {
+			const next = SHARE_OPTIONS.indexOf(state.sharePercent) + 1;
+			state.sharePercent = SHARE_OPTIONS[next % SHARE_OPTIONS.length];
+		},
+		section: value => {
+			if (!state.collapsed.delete(value)) {
+				state.collapsed.add(value);
+			}
+		},
+		expand: () => {
+			state.collapsed.clear();
+		},
+		collapse: () => {
+			const { income, expenses } = currentMonth(state);
+			[...income, ...expenses].forEach(section =>
+				state.collapsed.add(section.name)
+			);
+		}
+	};
+
+	function update(focusSelector: string, flashNewRows = false) {
+		demo.innerHTML = renderLedger(state, flashNewRows);
+		status.textContent = describeLedger(state);
+		const target =
+			demo.querySelector<HTMLButtonElement>(focusSelector) ??
+			demo.querySelector<HTMLButtonElement>('[data-action="view"]');
+		target?.focus({ preventScroll: true });
+	}
+
+	demo.addEventListener("click", event => {
+		const button = (event.target as HTMLElement).closest<HTMLElement>(
+			"[data-action]"
+		);
+		if (!button) {
+			return;
+		}
+		const { action = "", value = "", key } = button.dataset;
+		const createsJanuary = value === "january" && !state.januaryCreated;
+		actions[action](value);
+		update(
+			key ? `[data-key="${key}"]:enabled` : `[data-action="${action}"]`,
+			createsJanuary
+		);
+	});
+
+	demo.addEventListener("change", event => {
+		const { paid } = (event.target as HTMLInputElement).dataset;
+		const row = currentMonth(state)
+			.expenses.flatMap(section => section.rows)
+			.find(candidate => candidate.id === paid);
+		if (!row) {
+			return;
+		}
+		row.paid = !row.paid;
+		update(`[data-key="paid-${row.id}"]`);
+	});
+</script>
