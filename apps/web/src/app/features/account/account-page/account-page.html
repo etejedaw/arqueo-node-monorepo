@@ -5,7 +5,7 @@
 		Mi cuenta
 	</h1>
 	<p class="m-0 mt-4 max-w-prose text-row text-fg-secondary">
-		Tu nombre y la contraseña con la que entras a tu libro.
+		Tu nombre, tu contraseña y las apps que entran a tu libro.
 	</p>
 </section>
 
@@ -13,6 +13,7 @@
 <div class="grid items-start gap-5 lg:grid-cols-2">
 	<app-profile-form />
 	<app-password-form />
+	<app-connected-apps class="lg:col-span-2" />
 </div>
 } @else if (missingProfile.error()) {
 <ui-empty-state

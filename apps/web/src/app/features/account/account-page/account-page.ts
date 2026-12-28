@@ -8,12 +8,20 @@ import { rxResource } from "@angular/core/rxjs-interop";
 
 import { AuthService } from "../../../core/services/auth";
 import { UiButton, UiEmptyState, UiSkeleton } from "../../../shared/ui";
+import { ConnectedApps } from "../components/connected-apps/connected-apps";
 import { PasswordForm } from "../components/password-form/password-form";
 import { ProfileForm } from "../components/profile-form/profile-form";
 
 @Component({
 	selector: "app-account-page",
-	imports: [PasswordForm, ProfileForm, UiButton, UiEmptyState, UiSkeleton],
+	imports: [
+		ConnectedApps,
+		PasswordForm,
+		ProfileForm,
+		UiButton,
+		UiEmptyState,
+		UiSkeleton
+	],
 	templateUrl: "./account-page.html",
 	changeDetection: ChangeDetectionStrategy.OnPush
 })

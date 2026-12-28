@@ -1,0 +1,92 @@
+<section
+	aria-labelledby="connected-apps-heading"
+	class="rounded-page border border-line-hover bg-surface p-[18px] shadow-card sm:p-8"
+>
+	<h2 id="connected-apps-heading" class="m-0 text-2xl text-fg">
+		Apps conectadas
+	</h2>
+	<p class="m-0 mt-2 max-w-prose text-base text-fg-secondary">
+		Asistentes, como Claude, que entran a tu libro con tu permiso.
+	</p>
+
+	@if (apps.hasValue()) { @if (apps.value().length > 0) {
+	<ul aria-label="Apps conectadas" class="m-0 mt-4 list-none p-0">
+		@for (app of apps.value(); track app.id) {
+		<li
+			class="flex items-center justify-between gap-x-6 gap-y-4 border-line py-5 not-first:border-t last:pb-0 max-sm:flex-col max-sm:items-stretch"
+		>
+			<div class="min-w-0">
+				<p class="m-0 text-row font-semibold wrap-anywhere text-fg">
+					{{ app.clientName }}
+				</p>
+				@if (app.clientHost && app.clientHost !== app.clientName) {
+				<p class="m-0 text-base wrap-anywhere text-fg-secondary">
+					{{ app.clientHost }}
+				</p>
+				}
+				<p class="m-0 mt-2 flex items-center gap-1.5 text-base text-fg">
+					<span aria-hidden="true" class="material-icons text-lg"
+						>{{ canModify(app) ? "edit" : "visibility" }}</span
+					>
+					{{ canModify(app) ? "Ver y modificar" : "Solo ver" }}
+				</p>
+				<p class="m-0 mt-1 text-caption text-fg-muted">
+					Conectada el {{ dateOf(app.createdAt) }} · Vence el {{
+					dateOf(app.expiresAt) }}
+				</p>
+			</div>
+			<button
+				uiButton
+				variant="secondary"
+				type="button"
+				class="shrink-0 max-sm:!min-h-[44px] tap:!min-h-[44px]"
+				[attr.aria-label]="
+					'Desconectar ' +
+					app.clientName +
+					', conectada el ' +
+					dateOf(app.createdAt)
+				"
+				(click)="confirmDisconnect(app)"
+			>
+				Desconectar
+			</button>
+		</li>
+		}
+	</ul>
+	} @else {
+	<p
+		class="m-0 mt-5 rounded-page border border-dashed border-line-hover px-6 py-6 text-row text-fg-secondary"
+	>
+		No tienes apps conectadas. Cuando conectes una desde tu asistente,
+		aparecerá aquí para que veas qué puede hacer o la desconectes.
+	</p>
+	} } @else if (apps.error()) {
+	<ui-alert class="mt-5"
+		>No pudimos cargar tus apps conectadas. Puede ser la conexión o el
+		servidor.</ui-alert
+	>
+	<button
+		uiButton
+		variant="secondary"
+		type="button"
+		class="mt-4 max-sm:w-full max-sm:!min-h-[44px] tap:!min-h-[44px]"
+		(click)="retry()"
+	>
+		<span aria-hidden="true" class="material-icons text-lg">refresh</span>
+		Reintentar
+	</button>
+	} @else {
+	<div
+		aria-hidden="true"
+		class="mt-4 flex items-center justify-between gap-6 py-5 pb-0"
+	>
+		<div class="flex flex-col gap-3">
+			<ui-skeleton variant="text" class="w-32" />
+			<ui-skeleton variant="text" class="w-24" />
+			<ui-skeleton variant="text" class="w-52" />
+		</div>
+		<ui-skeleton class="h-11 w-28 max-sm:hidden" />
+	</div>
+	<p class="sr-only" role="status">Cargando tus apps conectadas</p>
+	}
+</section>

@@ -13,6 +13,8 @@ import { type User } from "../../../core/models";
 import { AuthService } from "../../../core/services/auth";
 import { AccountPage } from "./account-page";
 
+const CONNECTIONS_URL = "/api/v1/oauth/connections";
+
 const ada: User = {
 	id: "1",
 	name: "Ada Lovelace",
@@ -40,7 +42,7 @@ describe("AccountPage", () => {
 		httpTesting.verify();
 	});
 
-	it("shows the profile and the password forms without asking for the profile again", async () => {
+	it("shows the profile, the password and the connected apps without asking for the profile again", async () => {
 		await renderPage(true);
 
 		expect(
@@ -52,6 +54,10 @@ describe("AccountPage", () => {
 		expect(
 			screen.getByRole("region", { name: "Cambiar la contraseña" })
 		).toBeInTheDocument();
+		expect(
+			screen.getByRole("region", { name: "Apps conectadas" })
+		).toBeInTheDocument();
+		httpTesting.expectOne(CONNECTIONS_URL).flush([]);
 	});
 
 	it("loads the profile when it is missing and offers a retry if that fails", async () => {
@@ -73,5 +79,6 @@ describe("AccountPage", () => {
 		expect(await screen.findByLabelText("Nombre")).toHaveValue(
 			"Ada Lovelace"
 		);
+		httpTesting.expectOne(CONNECTIONS_URL).flush([]);
 	});
 });
