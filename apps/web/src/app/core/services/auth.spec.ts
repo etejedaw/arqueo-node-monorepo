@@ -293,6 +293,48 @@ describe("AuthService", () => {
 		});
 	});
 
+	describe("updateOwnAccountAsAdmin", () => {
+		const admin = { ...ada, role: "admin" as const };
+		const administered = {
+			id: ada.id,
+			name: ada.name,
+			email: "ada@correo.cl",
+			isAdmin: true
+		};
+
+		it("sends the changes to the administration and keeps the role", () => {
+			signIn();
+
+			service
+				.updateOwnAccountAsAdmin(admin, { email: "ada@correo.cl" })
+				.subscribe();
+			const req = httpTesting.expectOne(`${api}/admin/users/${ada.id}`);
+			expect(req.request.method).toBe("PATCH");
+			expect(req.request.body).toEqual({ email: "ada@correo.cl" });
+			req.flush(administered);
+
+			expect(service.user()).toEqual({
+				...admin,
+				email: "ada@correo.cl"
+			});
+			expect(service.isAdmin()).toBe(true);
+		});
+
+		it("does not bring the user back when it answers after the session closed", () => {
+			signIn();
+
+			service
+				.updateOwnAccountAsAdmin(admin, { email: "ada@correo.cl" })
+				.subscribe();
+			service.clearSession();
+			httpTesting
+				.expectOne(`${api}/admin/users/${ada.id}`)
+				.flush(administered);
+
+			expect(service.user()).toBeNull();
+		});
+	});
+
 	describe("changePassword", () => {
 		function changePassword() {
 			service.changePassword("Arriendo475000").subscribe();

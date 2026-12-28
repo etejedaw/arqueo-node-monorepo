@@ -29,6 +29,39 @@
 			}
 		</div>
 
+		@if (isAdmin()) {
+		<div>
+			<label uiFieldLabel for="account-email">Email</label>
+			<input
+				#emailInput
+				uiInput
+				id="account-email"
+				type="email"
+				autocomplete="email"
+				[formField]="profileForm.email"
+				[attr.aria-invalid]="
+					shownError(profileForm.email()) ? true : null
+				"
+				[attr.aria-describedby]="
+					shownError(profileForm.email())
+						? 'account-email-error account-email-hint'
+						: 'account-email-hint'
+				"
+			/>
+			@if (shownError(profileForm.email()); as message) {
+			<ui-field-error id="account-email-error"
+				>{{ message }}</ui-field-error
+			>
+			}
+			<p
+				id="account-email-hint"
+				class="m-0 mt-1.5 text-caption text-fg-muted"
+			>
+				Con él entras a Arqueo. Puedes cambiarlo porque eres
+				administrador.
+			</p>
+		</div>
+		} @else {
 		<dl class="m-0">
 			<dt uiFieldLabel>Email</dt>
 			<dd class="m-0 text-row break-words text-fg">
@@ -38,6 +71,7 @@
 				Con él entras a Arqueo. Solo lo puede cambiar el administrador.
 			</dd>
 		</dl>
+		}
 
 		<button
 			uiButton
@@ -45,7 +79,7 @@
 			class="self-start max-sm:w-full"
 			[attr.aria-busy]="isSaving() ? true : null"
 		>
-			{{ isSaving() ? "Guardando…" : "Guardar nombre" }}
+			{{ isSaving() ? "Guardando…" : saveLabel() }}
 		</button>
 	</form>
 </section>

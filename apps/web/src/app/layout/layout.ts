@@ -74,7 +74,7 @@ export class Layout {
 	protected readonly userInitial = computed(
 		() => this.user()?.name.trim().charAt(0).toLocaleUpperCase("es") ?? ""
 	);
-	protected readonly isAdmin = computed(() => this.user()?.role === "admin");
+	protected readonly isAdmin = this.auth.isAdmin;
 	protected readonly isLoggingOut = signal(false);
 
 	protected readonly isNight = computed(

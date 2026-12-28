@@ -5,7 +5,7 @@ import {
 	HttpTestingController,
 	provideHttpClientTesting
 } from "@angular/common/http/testing";
-import { Component, signal } from "@angular/core";
+import { Component, computed, signal } from "@angular/core";
 import { TestBed } from "@angular/core/testing";
 import { type Routes } from "@angular/router";
 import { render, screen, waitFor, within } from "@testing-library/angular";
@@ -30,7 +30,11 @@ const routes: Routes = [
 describe("Layout", () => {
 	const user = signal<User | null>(null);
 	let logout$: Subject<void>;
-	const auth = { user, logout: vi.fn() };
+	const auth = {
+		user,
+		isAdmin: computed(() => user()?.role === "admin"),
+		logout: vi.fn()
+	};
 	const toasts = { registerTemplate: vi.fn(), unregisterTemplate: vi.fn() };
 	const theme = signal<Theme>("arqueo-dia");
 	const themes = {

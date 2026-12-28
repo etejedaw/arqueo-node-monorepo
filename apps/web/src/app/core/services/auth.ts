@@ -16,6 +16,8 @@ import {
 import { environment } from "../../../environments/environment";
 import {
 	type AccessTokenResponse,
+	type AccountChanges,
+	type AdministeredUser,
 	type LoginCredentials,
 	type User
 } from "../models";
@@ -44,6 +46,7 @@ export class AuthService {
 	readonly user = this.currentUser.asReadonly();
 	readonly closedByPasswordChange = this.passwordChanged.asReadonly();
 	readonly isLoggedIn = computed(() => this.accessToken() !== null);
+	readonly isAdmin = computed(() => this.currentUser()?.role === "admin");
 
 	token(): string | null {
 		return this.accessToken();
@@ -75,6 +78,25 @@ export class AuthService {
 			.patch<User>(`${environment.apiUrl}/users/me`, { name })
 			.pipe(
 				tap(this.ifSessionStaysOpen(user => this.currentUser.set(user)))
+			);
+	}
+
+	updateOwnAccountAsAdmin(
+		user: User,
+		changes: AccountChanges
+	): Observable<User> {
+		return this.http
+			.patch<AdministeredUser>(
+				`${environment.apiUrl}/admin/users/${user.id}`,
+				changes
+			)
+			.pipe(
+				map(({ name, email }) => ({ ...user, name, email })),
+				tap(
+					this.ifSessionStaysOpen(updated =>
+						this.currentUser.set(updated)
+					)
+				)
 			);
 	}
 

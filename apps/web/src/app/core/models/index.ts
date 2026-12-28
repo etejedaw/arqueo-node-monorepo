@@ -59,4 +59,9 @@ export type {
 	UpdateTransactionBody,
 	UpdateTransactionItemBody
 } from "./transaction.model";
-export type { User, UserRole } from "./user.model";
+export type {
+	AccountChanges,
+	AdministeredUser,
+	User,
+	UserRole
+} from "./user.model";

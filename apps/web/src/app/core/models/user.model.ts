@@ -6,3 +6,15 @@ export interface User {
 	email: string;
 	role: UserRole;
 }
+
+export interface AdministeredUser {
+	id: string;
+	name: string;
+	email: string;
+	isAdmin: boolean;
+}
+
+export interface AccountChanges {
+	name?: string;
+	email?: string;
+}
