@@ -175,6 +175,40 @@ describe("SectionCard", () => {
 		expect(article.getByText("No suma al total")).toBeInTheDocument();
 	});
 
+	it("says who owes an income section and shows what they pay of each entry", async () => {
+		const { article } = await renderCard(
+			cardData({
+				section: sectionFixture({
+					type: "income",
+					defaultContactId: "c-prici"
+				}),
+				summary: summarySectionFixture({ type: "income" }),
+				rows: [
+					rowFixture({
+						description: "Pizza",
+						amount: 14000,
+						myShare: 7000
+					})
+				]
+			})
+		);
+
+		expect(article.getByText("Te debe Prici")).toBeInTheDocument();
+		expect(
+			article.getByRole("button", { name: "Ver Pizza, $7.000" })
+		).toBeInTheDocument();
+	});
+
+	it("does not say that the contact of an expense section owes it", async () => {
+		const { article } = await renderCard(
+			cardData({
+				section: sectionFixture({ defaultContactId: "c-prici" })
+			})
+		);
+
+		expect(article.queryByText(/^Te debe/)).not.toBeInTheDocument();
+	});
+
 	it("shows only my share as the subtotal of an income section", async () => {
 		const { article } = await renderCard(
 			cardData({

@@ -8,6 +8,11 @@ export function restLabel(names: ContactNames, contactId: string): string {
 	return name ? `Resto a ${name}` : "Resto asignado";
 }
 
+export function debtorLabel(names: ContactNames, contactId: string): string {
+	const name = names.get(contactId);
+	return name ? `Te debe ${name}` : "Con contacto";
+}
+
 export function incomeRestLabel(
 	names: ContactNames,
 	contactId: string,

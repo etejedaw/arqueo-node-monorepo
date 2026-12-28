@@ -94,6 +94,11 @@ export function matchingCode(
 	);
 }
 
+function defaultContactOf(model: SectionFormModel): string | null {
+	const appliesToRows = model.type === "income" || model.isShared;
+	return (appliesToRows && model.defaultContactId) || null;
+}
+
 export function createSectionBody(
 	model: SectionFormModel,
 	match: SectionCode | null,
@@ -116,8 +121,9 @@ export function createSectionBody(
 	if (description) {
 		body.description = description;
 	}
-	if (isExpense && model.isShared && model.defaultContactId) {
-		body.defaultContactId = model.defaultContactId;
+	const defaultContactId = defaultContactOf(model);
+	if (defaultContactId) {
+		body.defaultContactId = defaultContactId;
 	}
 	if (match && link === "connect") {
 		body.code = match.code;
@@ -159,7 +165,7 @@ export function updateSectionBody(
 	if (description !== (section.description || null)) {
 		body.description = description;
 	}
-	const defaultContactId = (isShared && model.defaultContactId) || null;
+	const defaultContactId = defaultContactOf(model);
 	if (defaultContactId !== section.defaultContactId) {
 		body.defaultContactId = defaultContactId;
 	}

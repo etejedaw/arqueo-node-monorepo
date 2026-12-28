@@ -6,7 +6,7 @@ import {
 	provideHttpClientTesting
 } from "@angular/common/http/testing";
 import { TestBed } from "@angular/core/testing";
-import { render, screen } from "@testing-library/angular";
+import { render, screen, within } from "@testing-library/angular";
 import userEvent from "@testing-library/user-event";
 import { NgpDialogRef } from "ng-primitives/dialog";
 
@@ -77,6 +77,7 @@ describe("SectionEditor", () => {
 
 	const shared = { name: "Es un gasto compartido" };
 	const restPicker = { name: "Contacto al que va el resto" };
+	const debtorPicker = { name: "¿Quién te lo tiene que pagar?" };
 	const autoPaid = { name: "Se paga automáticamente" };
 	const alreadyCounted = {
 		name: "Estos montos ya están contados en otra sección"
@@ -375,6 +376,53 @@ describe("SectionEditor", () => {
 		expect(
 			screen.queryByRole("switch", alreadyCounted)
 		).not.toBeInTheDocument();
+	});
+
+	it("creates an entry section that a contact owes", async () => {
+		const user = userEvent.setup();
+		const httpTesting = await renderEditor(null, { type: "income" });
+		httpTesting.expectOne("/api/v1/sections/codes").flush([]);
+
+		await user.type(screen.getByLabelText("Nombre"), "Deuda Prici");
+		const picker = within(
+			await screen.findByRole("radiogroup", debtorPicker)
+		);
+		expect(picker.getByRole("radio", { name: "Nadie" })).toHaveAttribute(
+			"aria-checked",
+			"true"
+		);
+		await user.click(picker.getByRole("radio", { name: "Prici" }));
+		await user.click(screen.getByRole("button", { name: "Crear sección" }));
+
+		const request = httpTesting.expectOne(
+			"/api/v1/periods/2026/12/sections"
+		);
+		expect(request.request.body).toEqual({
+			name: "Deuda Prici",
+			type: "income",
+			countsInTotal: true,
+			recurringByDefault: false,
+			defaultContactId: "c-prici"
+		});
+		request.flush(sectionFixture());
+	});
+
+	it("removes the contact that owes an entry section", async () => {
+		const user = userEvent.setup();
+		const httpTesting = await renderEditor(
+			sectionFixture({ type: "income", defaultContactId: "c-prici" })
+		);
+
+		await user.click(await screen.findByRole("radio", { name: "Nadie" }));
+		await user.click(
+			screen.getByRole("button", { name: "Guardar cambios" })
+		);
+
+		const request = httpTesting.expectOne(
+			"/api/v1/periods/2026/12/sections/s-home"
+		);
+		expect(request.request.body).toEqual({ defaultContactId: null });
+		request.flush(sectionFixture({ type: "income" }));
 	});
 
 	it("creates an exit section with its share, its contact and out of the total", async () => {

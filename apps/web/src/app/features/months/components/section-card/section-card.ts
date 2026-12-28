@@ -13,7 +13,7 @@ import { type Transaction } from "../../../../core/models";
 import { UiActionMenu, type UiActionMenuItem } from "../../../../shared/ui";
 import { formatPercentOfIncome } from "../../../../shared/utils/money";
 import { MoneyPipe } from "../../../../shared/utils/money-pipe";
-import { restLabel } from "../../contact-label";
+import { debtorLabel, restLabel } from "../../contact-label";
 import { type PaidToggle } from "../../inject-paid-toggle";
 import { type SectionCard as SectionCardData } from "../../month-view.model";
 import { TransactionLine } from "../transaction-line/transaction-line";
@@ -165,6 +165,7 @@ const DELETE_ACTION: UiActionMenuItem = {
 									[row]="row"
 									[contactNames]="card().contactNames"
 									[payable]="isExpense()"
+									[sectionDebtorId]="sectionDebtorId()"
 									[autoPaid]="isAutoPaid()"
 									[paid]="paid().isPaid(row)"
 									[saving]="paid().isSaving(row)"
@@ -286,6 +287,17 @@ export class SectionCard {
 			: `Mi parte ${shareValue}%`;
 	});
 
+	protected readonly sectionDebtorId = computed(() =>
+		this.isExpense() ? null : this.card().section.defaultContactId
+	);
+
+	private readonly debtorChip = computed(() => {
+		const debtorId = this.sectionDebtorId();
+		return debtorId
+			? debtorLabel(this.card().contactNames, debtorId)
+			: null;
+	});
+
 	protected readonly restChip = computed(() => {
 		const { section, contactNames } = this.card();
 		return section.defaultContactId
@@ -309,6 +321,7 @@ export class SectionCard {
 			this.paidLabel(),
 			this.isExpense() ? this.shareChip() : null,
 			this.isExpense() ? this.restChip() : null,
+			this.debtorChip(),
 			this.countsInTotal() ? null : "No suma al total"
 		].filter(detail => detail !== null)
 	);

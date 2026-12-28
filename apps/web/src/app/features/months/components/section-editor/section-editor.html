@@ -70,7 +70,23 @@
 				>
 			</p>
 		</div>
-		} @if (!isIncome()) {
+		} @if (isIncome()) {
+		<div>
+			<span uiFieldLabel>¿Quién te lo tiene que pagar?</span>
+			<app-contact-picker
+				label="¿Quién te lo tiene que pagar?"
+				emptyLabel="Nadie"
+				[choices]="contacts"
+				[assignedId]="editedSection?.defaultContactId ?? null"
+				[value]="model().defaultContactId"
+				(valueChange)="chooseDefaultContact($event)"
+			/>
+			<p class="m-0 mt-1.5 text-xs text-fg-muted">
+				Cada asiento se suma a lo que te debe en su resumen del mes. Un
+				asiento puede indicar a otra persona.
+			</p>
+		</div>
+		} @else {
 		<div class="flex min-h-[44px] items-center justify-between gap-3">
 			<p class="m-0">
 				Es un gasto compartido

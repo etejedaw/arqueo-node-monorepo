@@ -78,7 +78,7 @@ describe("section form", () => {
 		);
 	});
 
-	it("sends the default contact only for expenses and clears it with null", () => {
+	it("sends the default contact of a shared expense and clears it with null", () => {
 		const section = sectionFixture({ defaultContactId: "c-prici" });
 		const model = {
 			...initialSectionModel(data({ type: "expense" })),
@@ -91,7 +91,7 @@ describe("section form", () => {
 			defaultContactId: "c-prici"
 		});
 		expect(
-			createSectionBody({ ...model, type: "income" }, null, "connect")
+			createSectionBody({ ...model, isShared: false }, null, "connect")
 		).not.toHaveProperty("defaultContactId");
 		expect(
 			updateSectionBody(
@@ -150,11 +150,12 @@ describe("section form", () => {
 			name: "Trabajo",
 			type: "income",
 			countsInTotal: true,
-			recurringByDefault: false
+			recurringByDefault: false,
+			defaultContactId: "c-prici"
 		});
 	});
 
-	it("makes the share of an edited income section whole and removes its contact", () => {
+	it("makes the share of an edited income section whole and keeps its contact", () => {
 		const section = sectionFixture({
 			type: "income",
 			shareValue: 50,
@@ -164,8 +165,7 @@ describe("section form", () => {
 		expect(
 			updateSectionBody(initialSectionModel(data({ section })), section)
 		).toEqual({
-			shareValue: 100,
-			defaultContactId: null
+			shareValue: 100
 		});
 	});
 
