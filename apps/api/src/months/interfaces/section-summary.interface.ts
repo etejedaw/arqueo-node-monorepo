@@ -1,6 +1,6 @@
 import type { SummarySection } from "./summary-section.interface";
 
-export interface SectionSummary extends SummarySection {
+export interface SectionSummary extends Omit<SummarySection, "autoPaid"> {
 	total: number;
 	myShare: number;
 	rowCount: number;

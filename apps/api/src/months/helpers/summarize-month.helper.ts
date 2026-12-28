@@ -27,7 +27,10 @@ export function summarizeMonth(
 	const balance = income - expenses;
 	const pendingExpenses = sumOf(
 		sectionTotals
-			.filter(({ section }) => isCounted(section, "expense"))
+			.filter(
+				({ section }) =>
+					isCounted(section, "expense") && !section.autoPaid
+			)
 			.flatMap(({ rows: sectionRows }) => sectionRows)
 			.filter(row => !row.paid)
 			.map(row => row.myShare)

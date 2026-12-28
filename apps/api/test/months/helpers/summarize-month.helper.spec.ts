@@ -11,35 +11,40 @@ const SUELDO: SummarySection = {
 	code: "sueldo",
 	name: "Sueldo",
 	type: "income",
-	countsInTotal: true
+	countsInTotal: true,
+	autoPaid: false
 };
 const HOGAR: SummarySection = {
 	id: "1b2c3d4e-5f60-4718-8a9b-0c1d2e3f4a5b",
 	code: "hogar",
 	name: "Hogar",
 	type: "expense",
-	countsInTotal: true
+	countsInTotal: true,
+	autoPaid: false
 };
 const TARJETA: SummarySection = {
 	id: "2c3d4e5f-6071-4829-9bac-1d2e3f4a5b6c",
 	code: "tarjeta",
 	name: "Tarjeta",
 	type: "expense",
-	countsInTotal: true
+	countsInTotal: true,
+	autoPaid: false
 };
 const SERVICIOS: SummarySection = {
 	id: "3d4e5f60-7182-493a-acbd-2e3f4a5b6c7d",
 	code: "servicios",
 	name: "Servicios",
 	type: "expense",
-	countsInTotal: false
+	countsInTotal: false,
+	autoPaid: false
 };
 const REEMBOLSOS: SummarySection = {
 	id: "4e5f6071-8293-4a4b-bdce-3f4a5b6c7d8e",
 	code: "reembolsos",
 	name: "Reembolsos",
 	type: "income",
-	countsInTotal: false
+	countsInTotal: false,
+	autoPaid: false
 };
 
 function row(
@@ -57,8 +62,10 @@ function sectionOf(
 	myShare: number,
 	extra: Partial<SectionSummary> = {}
 ): SectionSummary {
+	const { autoPaid: _autoPaid, ...identity } = section;
+
 	return {
-		...section,
+		...identity,
 		total,
 		myShare,
 		rowCount: 0,
@@ -120,6 +127,32 @@ describe("summarizeMonth", () => {
 				balancePercentOfIncome: 16.8
 			});
 		});
+	});
+
+	it("leaves the rows of an auto-paid section out of what is pending, not out of the expenses", () => {
+		const tarjeta = { ...TARJETA, autoPaid: true };
+		const summary = summarizeMonth(
+			[SUELDO, HOGAR, tarjeta],
+			[
+				row(SUELDO, 1_000_000),
+				row(HOGAR, 300_000),
+				row(tarjeta, 50_000),
+				row(tarjeta, 20_000, 20_000, true)
+			]
+		);
+
+		expect(summary).toMatchObject({
+			expenses: 370_000,
+			balance: 630_000,
+			pendingExpenses: 300_000
+		});
+		expect(summary.sections[2]).toEqual(
+			sectionOf(tarjeta, 70_000, 70_000, {
+				rowCount: 2,
+				paidCount: 1,
+				percentOfIncome: 7
+			})
+		);
 	});
 
 	it("leaves out the income of a section that does not count in the total", () => {

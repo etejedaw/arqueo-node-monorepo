@@ -6,4 +6,5 @@ export interface SummarySection {
 	name: string;
 	type: SectionType;
 	countsInTotal: boolean;
+	autoPaid: boolean;
 }

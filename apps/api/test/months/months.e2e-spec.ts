@@ -47,6 +47,7 @@ interface SectionConfiguration {
 	type: string;
 	sortOrder: number;
 	countsInTotal: boolean;
+	autoPaid: boolean;
 	shareValue: number;
 }
 
@@ -58,6 +59,7 @@ function configurationOf(section: Section): SectionConfiguration {
 		type: section.type,
 		sortOrder: section.sortOrder,
 		countsInTotal: section.countsInTotal,
+		autoPaid: section.autoPaid,
 		shareValue: section.shareValue
 	};
 }
@@ -97,6 +99,7 @@ async function seedConfiguredSections(periodId: string): Promise<Section[]> {
 			type: "expense",
 			sortOrder: 1,
 			countsInTotal: false,
+			autoPaid: true,
 			shareValue: 45
 		}),
 		await createSection(periodId, {
@@ -255,6 +258,7 @@ describe("POST /api/v1/periods", () => {
 					type: "income",
 					sortOrder: 0,
 					countsInTotal: true,
+					autoPaid: false,
 					shareValue: 60
 				},
 				{
@@ -264,6 +268,7 @@ describe("POST /api/v1/periods", () => {
 					type: "expense",
 					sortOrder: 1,
 					countsInTotal: false,
+					autoPaid: true,
 					shareValue: 45
 				}
 			]);
@@ -1683,6 +1688,30 @@ describe("GET /api/v1/periods/:year/:month/summary", () => {
 			expect(response.body).toMatchObject({
 				expenses: 1_000,
 				pendingExpenses: 0
+			});
+		});
+
+		it("does not leave the rows of an auto-paid section pending", async () => {
+			const { user, authorization } = await createUserWithSession();
+			const period = await createPeriod(user.id, 2026, 9);
+			const servicios = await createSection(period.id, {
+				code: "servicios",
+				type: "expense",
+				autoPaid: true
+			});
+			const hogar = await createSection(period.id, {
+				code: "hogar",
+				type: "expense"
+			});
+			await createTransaction(servicios.id, { amount: 45_990 });
+			await createTransaction(hogar.id, { amount: 10_000 });
+
+			const response = await summarize(authorization, 2026, 9);
+
+			expect(response.status).toBe(200);
+			expect(response.body).toMatchObject({
+				expenses: 55_990,
+				pendingExpenses: 10_000
 			});
 		});
 
