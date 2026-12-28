@@ -36,7 +36,9 @@ import { GlobalThrottlerGuard } from "./common/throttling/global-throttler.guard
 import { createThrottlerOptions } from "./common/throttling/throttler-options";
 import { ContactSummariesModule } from "./contact-summaries/contact-summaries.module";
 import { ContactsModule } from "./contacts/contacts.module";
+import { McpModule } from "./mcp/mcp.module";
 import { MonthsModule } from "./months/months.module";
+import { OauthModule } from "./oauth/oauth.module";
 import { PeriodsModule } from "./periods/periods.module";
 import { SectionsModule } from "./sections/sections.module";
 import { TransactionsModule } from "./transactions/transactions.module";
@@ -70,7 +72,9 @@ import { UsersModule } from "./users/users.module";
 		MonthsModule,
 		ContactsModule,
 		ContactSummariesModule,
-		AdjustmentsModule
+		AdjustmentsModule,
+		OauthModule,
+		McpModule
 	],
 	controllers: [],
 	providers: [
@@ -90,7 +94,10 @@ import { UsersModule } from "./users/users.module";
 export class AppModule implements NestModule {
 	configure(consumer: MiddlewareConsumer): void {
 		consumer
-			.apply(ClientErrorLogMiddleware, JsonContentTypeMiddleware)
+			.apply(ClientErrorLogMiddleware)
+			.forRoutes("*path")
+			.apply(JsonContentTypeMiddleware)
+			.exclude("oauth/*path")
 			.forRoutes("*path");
 	}
 }

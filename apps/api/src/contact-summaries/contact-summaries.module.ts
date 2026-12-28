@@ -24,6 +24,7 @@ import { ContactSummariesService } from "./contact-summaries.service";
 	providers: [
 		ContactSummariesService,
 		{ provide: APP_FILTER, useClass: ContactSummariesErrorsFilter }
-	]
+	],
+	exports: [ContactSummariesService]
 })
 export class ContactSummariesModule {}

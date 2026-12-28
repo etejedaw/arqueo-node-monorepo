@@ -15,6 +15,7 @@ import { MonthsService } from "./months.service";
 	providers: [
 		MonthsService,
 		{ provide: APP_FILTER, useClass: MonthsErrorsFilter }
-	]
+	],
+	exports: [MonthsService]
 })
 export class MonthsModule {}
