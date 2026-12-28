@@ -14,6 +14,7 @@ export interface Section {
 	autoPaid: boolean;
 	shareValue: number;
 	defaultContactId: string | null;
+	notifyContact: boolean;
 }
 
 export interface SectionCode {
@@ -31,6 +32,7 @@ export interface CreateSectionBody {
 	autoPaid?: boolean;
 	shareValue?: number;
 	defaultContactId?: string | null;
+	notifyContact?: boolean;
 	code?: string;
 	connect?: boolean;
 }
@@ -49,5 +51,6 @@ export type UpdateSectionBody = Partial<
 		| "autoPaid"
 		| "shareValue"
 		| "defaultContactId"
+		| "notifyContact"
 	> & { description: string | null }
 >;

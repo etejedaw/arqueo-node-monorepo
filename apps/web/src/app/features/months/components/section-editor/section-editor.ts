@@ -18,6 +18,7 @@ import {
 	validate
 } from "@angular/forms/signals";
 import { injectDialogRef } from "ng-primitives/dialog";
+import { NgpTooltipTrigger } from "ng-primitives/tooltip";
 import { concat, EMPTY, type Observable } from "rxjs";
 
 import {
@@ -37,7 +38,8 @@ import {
 	UiSegmentedControl,
 	type UiSegmentedOption,
 	UiSwitch,
-	UiTextarea
+	UiTextarea,
+	UiTooltip
 } from "../../../../shared/ui";
 import { shownError } from "../../../../shared/utils/field-error";
 import { monthLabel, monthName } from "../../../../shared/utils/month-calendar";
@@ -57,6 +59,7 @@ import {
 	initialSectionModel,
 	matchingCode,
 	updateSectionBody,
+	withDefaultContact,
 	withShared
 } from "./section-form";
 
@@ -69,6 +72,9 @@ const REPEAT_EXISTING_FAILED_MESSAGE =
 const NEW_INCOME_HELP =
 	"Es un grupo: el monto lo anotas después, como asiento.";
 
+const NOTIFY_HELP =
+	"Cuando añadas o borres un asiento, o cambies su monto, le llega la sección actualizada. Los cambios seguidos van en un solo correo.";
+
 const NEW_SECTION_HEADINGS = {
 	income: "Nueva sección de entrada",
 	expense: "Nueva sección de salida"
@@ -79,6 +85,7 @@ const NEW_SECTION_HEADINGS = {
 	imports: [
 		ContactPicker,
 		FormField,
+		NgpTooltipTrigger,
 		UiButton,
 		UiDialog,
 		UiFieldError,
@@ -86,7 +93,8 @@ const NEW_SECTION_HEADINGS = {
 		UiInput,
 		UiSegmentedControl,
 		UiSwitch,
-		UiTextarea
+		UiTextarea,
+		UiTooltip
 	],
 	templateUrl: "./section-editor.html",
 	host: { class: "contents" },
@@ -109,6 +117,7 @@ export class SectionEditor {
 		viewChild<ElementRef<HTMLInputElement>>("shareValueInput");
 
 	protected readonly shownError = shownError;
+	protected readonly notifyHelp = NOTIFY_HELP;
 	protected readonly editedSection: Section | null = this.data.section;
 	protected readonly heading = this.editedSection
 		? `Editar ${this.editedSection.name}`
@@ -183,6 +192,24 @@ export class SectionEditor {
 		() => !this.isIncome() || this.editedSection?.countsInTotal === false
 	);
 
+	protected readonly chosenContact = computed(() => {
+		const { isShared, defaultContactId } = this.model();
+		return this.isIncome() || isShared
+			? (this.contacts.all()?.find(({ id }) => id === defaultContactId) ??
+					null)
+			: null;
+	});
+
+	protected readonly notifyObstacle = computed(() => {
+		const contact = this.chosenContact();
+		if (contact?.deletedAt) {
+			return `${contact.name} está desactivado. Reactívalo para avisarle.`;
+		}
+		return contact && !contact.email
+			? `${contact.name} no tiene un correo asignado. Agrégalo en sus datos para avisarle.`
+			: "";
+	});
+
 	private readonly singleRows = this.data.rows.filter(
 		({ sectionId, series }) =>
 			sectionId === this.editedSection?.id && series === null
@@ -221,7 +248,11 @@ export class SectionEditor {
 	}
 
 	protected chooseDefaultContact(contactId: string) {
-		this.sectionForm.defaultContactId().value.set(contactId);
+		this.model.update(model => withDefaultContact(model, contactId));
+	}
+
+	protected chooseNotifyContact(value: boolean) {
+		this.sectionForm.notifyContact().value.set(value);
 	}
 
 	protected onSubmit(event: Event) {

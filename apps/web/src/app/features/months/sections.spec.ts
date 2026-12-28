@@ -21,7 +21,8 @@ const home: Section = {
 	recurringByDefault: true,
 	autoPaid: false,
 	shareValue: 50,
-	defaultContactId: null
+	defaultContactId: null,
+	notifyContact: false
 };
 
 describe("SectionsService", () => {

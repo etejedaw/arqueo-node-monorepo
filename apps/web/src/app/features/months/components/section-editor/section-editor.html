@@ -152,6 +152,35 @@
 				puede cambiarlo.
 			</p>
 		</div>
+		} @if (chosenContact(); as contact) {
+		<div class="flex min-h-[44px] items-center justify-between gap-3">
+			<p class="m-0">
+				Avisarle por correo a {{ contact.name }}
+				<small
+					id="section-notify-hint"
+					class="block text-xs text-fg-muted"
+					>{{ notifyObstacle() || notifyHelp }}</small
+				>
+			</p>
+			<span
+				data-testid="notify-contact"
+				class="inline-flex"
+				[ngpTooltipTrigger]="notifyTooltip"
+				[ngpTooltipTriggerDisabled]="!notifyObstacle()"
+				[ngpTooltipTriggerOffset]="6"
+			>
+				<ui-switch
+					[ariaLabel]="'Avisarle por correo a ' + contact.name"
+					ariaDescribedBy="section-notify-hint"
+					[disabled]="!!notifyObstacle()"
+					[checked]="model().notifyContact && !notifyObstacle()"
+					(checkedChange)="chooseNotifyContact($event)"
+				/>
+			</span>
+			<ng-template #notifyTooltip
+				><ui-tooltip>{{ notifyObstacle() }}</ui-tooltip></ng-template
+			>
+		</div>
 		} @if (offersAlreadyCounted()) {
 		<div class="flex min-h-[44px] items-center justify-between gap-3">
 			<p class="m-0">

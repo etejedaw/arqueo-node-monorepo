@@ -30,4 +30,5 @@ export interface SectionFormModel {
 	repeatExisting: boolean;
 	description: string;
 	defaultContactId: string;
+	notifyContact: boolean;
 }

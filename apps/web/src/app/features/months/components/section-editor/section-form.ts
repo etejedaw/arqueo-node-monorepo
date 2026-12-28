@@ -42,7 +42,8 @@ export function initialSectionModel(data: SectionEditorData): SectionFormModel {
 			recurringByDefault: section.recurringByDefault,
 			repeatExisting: false,
 			description: section.description ?? "",
-			defaultContactId: section.defaultContactId ?? ""
+			defaultContactId: section.defaultContactId ?? "",
+			notifyContact: section.notifyContact
 		};
 	}
 	return {
@@ -55,7 +56,20 @@ export function initialSectionModel(data: SectionEditorData): SectionFormModel {
 		recurringByDefault: false,
 		repeatExisting: false,
 		description: "",
-		defaultContactId: ""
+		defaultContactId: "",
+		notifyContact: false
+	};
+}
+
+export function withDefaultContact(
+	model: SectionFormModel,
+	defaultContactId: string
+): SectionFormModel {
+	return {
+		...model,
+		defaultContactId,
+		notifyContact:
+			model.notifyContact && model.defaultContactId === defaultContactId
 	};
 }
 
@@ -124,6 +138,9 @@ export function createSectionBody(
 	const defaultContactId = defaultContactOf(model);
 	if (defaultContactId) {
 		body.defaultContactId = defaultContactId;
+		if (model.notifyContact) {
+			body.notifyContact = true;
+		}
 	}
 	if (match && link === "connect") {
 		body.code = match.code;
@@ -168,6 +185,10 @@ export function updateSectionBody(
 	const defaultContactId = defaultContactOf(model);
 	if (defaultContactId !== section.defaultContactId) {
 		body.defaultContactId = defaultContactId;
+	}
+	const notifyContact = defaultContactId !== null && model.notifyContact;
+	if (notifyContact !== section.notifyContact) {
+		body.notifyContact = notifyContact;
 	}
 	return body;
 }

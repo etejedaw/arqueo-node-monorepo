@@ -78,6 +78,7 @@ describe("SectionEditor", () => {
 	const shared = { name: "Es un gasto compartido" };
 	const restPicker = { name: "Contacto al que va el resto" };
 	const debtorPicker = { name: "¿Quién te lo tiene que pagar?" };
+	const notify = { name: "Avisarle por correo a Prici" };
 	const autoPaid = { name: "Se paga automáticamente" };
 	const alreadyCounted = {
 		name: "Estos montos ya están contados en otra sección"
@@ -502,6 +503,99 @@ describe("SectionEditor", () => {
 		expect(request.request.body).toEqual({
 			shareValue: 100,
 			defaultContactId: null
+		});
+		request.flush(sectionFixture());
+	});
+
+	it("turns on the emails to the contact of the section", async () => {
+		const user = userEvent.setup();
+		const httpTesting = await renderEditor(
+			sectionFixture({ shareValue: 50, defaultContactId: "c-prici" }),
+			{ contacts: [contactFixture({ email: "prici@example.com" })] }
+		);
+
+		await user.click(await screen.findByRole("switch", notify));
+		await user.click(
+			screen.getByRole("button", { name: "Guardar cambios" })
+		);
+
+		const request = httpTesting.expectOne(
+			"/api/v1/periods/2026/12/sections/s-home"
+		);
+		expect(request.request.body).toEqual({ notifyContact: true });
+		request.flush(sectionFixture());
+	});
+
+	it.each([
+		[{ email: null }, /no tiene un correo asignado/],
+		[
+			{
+				email: "prici@example.com",
+				deletedAt: "2026-12-02T12:00:00.000Z"
+			},
+			/está desactivado/
+		]
+	])(
+		"explains why a contact like %o cannot be emailed",
+		async (contact, reason) => {
+			const user = userEvent.setup();
+			await renderEditor(
+				sectionFixture({ shareValue: 50, defaultContactId: "c-prici" }),
+				{ contacts: [contactFixture(contact)] }
+			);
+
+			const toggle = await screen.findByRole("switch", notify);
+			expect(toggle).toBeDisabled();
+			expect(screen.getByText(reason)).toBeInTheDocument();
+			await user.hover(screen.getByTestId("notify-contact"));
+			expect(await screen.findByRole("tooltip")).toHaveTextContent(
+				reason
+			);
+		}
+	);
+
+	it("does not offer the emails while the section has no contact", async () => {
+		await renderEditor(sectionFixture({ shareValue: 50 }));
+
+		expect(
+			screen.queryByRole("switch", { name: /Avisarle por correo/ })
+		).not.toBeInTheDocument();
+	});
+
+	it("turns off the emails when the contact changes", async () => {
+		const user = userEvent.setup();
+		const httpTesting = await renderEditor(
+			sectionFixture({
+				shareValue: 50,
+				defaultContactId: "c-prici",
+				notifyContact: true
+			}),
+			{
+				contacts: [
+					contactFixture({ email: "prici@example.com" }),
+					contactFixture({
+						id: "c-ana",
+						name: "Ana",
+						email: "ana@example.com"
+					})
+				]
+			}
+		);
+
+		await user.click(await screen.findByRole("radio", { name: "Ana" }));
+		expect(
+			screen.getByRole("switch", { name: "Avisarle por correo a Ana" })
+		).not.toBeChecked();
+		await user.click(
+			screen.getByRole("button", { name: "Guardar cambios" })
+		);
+
+		const request = httpTesting.expectOne(
+			"/api/v1/periods/2026/12/sections/s-home"
+		);
+		expect(request.request.body).toEqual({
+			defaultContactId: "c-ana",
+			notifyContact: false
 		});
 		request.flush(sectionFixture());
 	});

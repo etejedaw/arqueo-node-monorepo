@@ -32,7 +32,8 @@ describe("section form", () => {
 			recurringByDefault: false,
 			repeatExisting: false,
 			description: "",
-			defaultContactId: ""
+			defaultContactId: "",
+			notifyContact: false
 		});
 	});
 

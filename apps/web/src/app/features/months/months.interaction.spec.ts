@@ -75,6 +75,7 @@ function section(
 		autoPaid: false,
 		shareValue: 100,
 		defaultContactId: null,
+		notifyContact: false,
 		...extra
 	};
 }

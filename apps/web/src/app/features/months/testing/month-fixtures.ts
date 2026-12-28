@@ -19,6 +19,7 @@ export function sectionFixture(extra: Partial<Section> = {}): Section {
 		autoPaid: false,
 		shareValue: 100,
 		defaultContactId: null,
+		notifyContact: false,
 		...extra
 	};
 }
