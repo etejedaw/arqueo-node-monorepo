@@ -170,20 +170,13 @@ function detailsOf({ name, alias, email }: ContactFormModel) {
 						[attr.aria-describedby]="
 							shownError(contactForm.email())
 								? 'contact-email-error'
-								: 'contact-email-hint'
+								: null
 						"
 					/>
 					@if (shownError(contactForm.email()); as message) {
 						<ui-field-error id="contact-email-error">{{
 							message
 						}}</ui-field-error>
-					} @else {
-						<p
-							id="contact-email-hint"
-							class="m-0 mt-1.5 text-xs text-fg-muted"
-						>
-							Es solo un dato: no se le envía nada.
-						</p>
 					}
 				</div>
 			</form>
