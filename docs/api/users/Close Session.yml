@@ -1,0 +1,35 @@
+info:
+    name: Close Session
+    type: http
+    seq: 5
+
+http:
+    method: DELETE
+    url: "{{BASE_URL}}/users/me/sessions/{{SESSION_ID}}"
+    auth: inherit
+
+settings:
+    encodeUrl: true
+    timeout: 0
+    followRedirects: true
+    maxRedirects: 5
+    forwardAuthorizationHeader: true
+
+docs: |-
+    # Close Session
+
+    Cierra la sesión de un dispositivo. Pierde el acceso de inmediato, también su access token vigente.
+
+    **Auth:** Bearer token
+
+    ## Path params
+    - `SESSION_ID` (uuid) — `id` de `Get All Sessions`
+
+    ## Response 204
+    Sin body.
+
+    ## Errors
+    - `401 UNAUTHORIZED` — falta el token, no es válido o expiró, su sesión se cerró o el usuario fue desactivado o borrado.
+    - `404 SESSION_NOT_FOUND` — la sesión no existe, ya se cerró o es de otro usuario.
+    - `400 BAD_REQUEST` — el id no es un UUID.
+    - `429 TOO_MANY_REQUESTS` — más de 300 requests por minuto desde la misma IP, sumando todas las rutas.

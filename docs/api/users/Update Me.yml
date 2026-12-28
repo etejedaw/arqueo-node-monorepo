@@ -1,69 +1,69 @@
 info:
-  name: Update Me
-  type: http
-  seq: 2
+    name: Update Me
+    type: http
+    seq: 2
 
 http:
-  method: PATCH
-  url: "{{BASE_URL}}/users/me"
-  body:
-    type: json
-    data: |-
-      {
-        "name": "Ada King"
-      }
-  auth: inherit
+    method: PATCH
+    url: "{{BASE_URL}}/users/me"
+    body:
+        type: json
+        data: |-
+            {
+              "name": "Ada King"
+            }
+    auth: inherit
 
 settings:
-  encodeUrl: true
-  timeout: 0
-  followRedirects: true
-  maxRedirects: 5
-  forwardAuthorizationHeader: true
+    encodeUrl: true
+    timeout: 0
+    followRedirects: true
+    maxRedirects: 5
+    forwardAuthorizationHeader: true
 
 docs: |-
-  # Update Me
+    # Update Me
 
-  Edita el perfil del usuario dueño del token. Es un update parcial: todos los
-  campos del body son opcionales, y un body vacío devuelve el perfil sin
-  cambios.
+    Edita el perfil del usuario dueño del token. Es un update parcial: todos los
+    campos del body son opcionales, y un body vacío devuelve el perfil sin
+    cambios.
 
-  **Auth:** Bearer token
+    **Auth:** Bearer token
 
-  Lleva `@Auth("profile:update")`, un permiso que tienen todos los roles, así
-  que en la práctica alcanza con tener sesión. El token lo hereda de la carpeta
-  `Users` (`{{TOKEN}}`, que guarda `Login`).
+    Lleva `@Auth("profile:update")`, un permiso que tienen todos los roles, así
+    que en la práctica alcanza con tener sesión. El token lo hereda de la carpeta
+    `Users` (`{{TOKEN}}`, que guarda `Login`).
 
-  ## Request body
-  ```json
-  {
-    "name": "Ada King"
-  }
-  ```
+    ## Request body
+    ```json
+    {
+      "name": "Ada King"
+    }
+    ```
 
-  Hoy el único campo editable es `name`. El email no se puede cambiar desde
-  acá, solo lo cambia el admin (`PATCH /admin/users/:id`): mandar `email`, o
-  cualquier otro campo, hace fallar la request por `forbidNonWhitelisted`. La
-  contraseña se cambia en `Change Password`.
+    Hoy el único campo editable es `name`. El email no se puede cambiar desde
+    acá, solo lo cambia el admin (`PATCH /admin/users/:id`): mandar `email`, o
+    cualquier otro campo, hace fallar la request por `forbidNonWhitelisted`. La
+    contraseña se cambia en `Change Password`.
 
-  ## Response 200
-  ```json
-  {
-    "id": "<uuid>",
-    "name": "Ada King",
-    "email": "ada@arqueo.local",
-    "role": "user"
-  }
-  ```
+    ## Response 200
+    ```json
+    {
+      "id": "<uuid>",
+      "name": "Ada King",
+      "email": "ada@arqueo.local",
+      "role": "user"
+    }
+    ```
 
-  Devuelve el perfil ya actualizado, con el mismo `UserResponse` que `Get Me`,
-  incluido el `role` de la sesión.
-  Usa `UsersService.update`, el mismo que el admin, así que corre dentro de su
-  transacción y solo sobre usuarios activos.
+    Devuelve el perfil ya actualizado, con el mismo `UserResponse` que `Get Me`,
+    incluido el `role` de la sesión.
+    Usa `UsersService.update`, el mismo que el admin, así que corre dentro de su
+    transacción y solo sobre usuarios activos.
 
-  ## Errors
-  - `401 UNAUTHORIZED` — falta el header `Authorization`, el esquema no es `Bearer`, el token está mal formado, expiró o se firmó con otro secreto, el usuario del token fue desactivado o borrado, o el token se emitió antes del último cambio de contraseña del usuario. Todos los casos responden igual.
-  - `400 BAD_REQUEST` — el body no es JSON válido; lo rechaza el body parser de Express antes de validar el DTO.
-  - `422 VALIDATION_FAILED` — body inválido según el DTO: `name` vacío o de solo espacios (se recorta antes de validar), de más de 80 caracteres, `null` o que no es string, o campos no permitidos como `email` o `isAdmin`: un usuario no puede cambiarse el email ni darse el rol de admin desde acá. Responde `details: [{ field, messages }]` con un solo mensaje en inglés por campo.
-  - `415 UNSUPPORTED_MEDIA_TYPE` — el request trae body y su `Content-Type` no es `application/json` (con o sin `charset`).
-  - `429 TOO_MANY_REQUESTS` — más de 300 requests por minuto desde la misma IP, sumando todas las rutas. Trae el header `Retry-After` con los segundos que faltan.
+    ## Errors
+    - `401 UNAUTHORIZED` — falta el header `Authorization`, el esquema no es `Bearer`, el token está mal formado, expiró o se firmó con otro secreto, el usuario del token fue desactivado o borrado, o la sesión del token se cerró. Todos los casos responden igual.
+    - `400 BAD_REQUEST` — el body no es JSON válido; lo rechaza el body parser de Express antes de validar el DTO.
+    - `422 VALIDATION_FAILED` — body inválido según el DTO: `name` vacío o de solo espacios (se recorta antes de validar), de más de 80 caracteres, `null` o que no es string, o campos no permitidos como `email` o `isAdmin`: un usuario no puede cambiarse el email ni darse el rol de admin desde acá. Responde `details: [{ field, messages }]` con un solo mensaje en inglés por campo.
+    - `415 UNSUPPORTED_MEDIA_TYPE` — el request trae body y su `Content-Type` no es `application/json` (con o sin `charset`).
+    - `429 TOO_MANY_REQUESTS` — más de 300 requests por minuto desde la misma IP, sumando todas las rutas. Trae el header `Retry-After` con los segundos que faltan.

@@ -1,56 +1,56 @@
 info:
-  name: Delete User
-  type: http
-  seq: 8
+    name: Delete User
+    type: http
+    seq: 8
 
 http:
-  method: DELETE
-  url: "{{BASE_URL}}/admin/users/{{USER_ID}}"
-  auth: inherit
+    method: DELETE
+    url: "{{BASE_URL}}/admin/users/{{USER_ID}}"
+    auth: inherit
 
 settings:
-  encodeUrl: true
-  timeout: 0
-  followRedirects: true
-  maxRedirects: 5
-  forwardAuthorizationHeader: true
+    encodeUrl: true
+    timeout: 0
+    followRedirects: true
+    maxRedirects: 5
+    forwardAuthorizationHeader: true
 
 docs: |-
-  # Delete User
+    # Delete User
 
-  Borra definitivamente a un usuario, activo o desactivado. No se puede
-  deshacer: para una baja reversible está `Deactivate User`.
+    Borra definitivamente a un usuario, activo o desactivado. No se puede
+    deshacer: para una baja reversible está `Deactivate User`.
 
-  **Auth:** Bearer token
+    **Auth:** Bearer token
 
-  El token lo hereda de la carpeta `Admin`, que usa la variable `{{TOKEN}}` que
-  guarda `Login` en su script `after-response`: hay que loguearse antes. El
-  primer admin de una instancia vacía lo crea la API al arrancar
-  (`admin@arqueo.local`, con la contraseña en el log de arranque).
+    El token lo hereda de la carpeta `Admin`, que usa la variable `{{TOKEN}}` que
+    guarda `Login` en su script `after-response`: hay que loguearse antes. El
+    primer admin de una instancia vacía lo crea la API al arrancar
+    (`admin@arqueo.local`, con la contraseña en el log de arranque).
 
-  Lleva `@Auth("users:delete")`: `JwtAuthGuard` exige sesión y después
-  `PermissionsGuard` exige el permiso `users:delete`. Solo el rol `admin` lo
-  tiene, a través de `users:manage`; un usuario normal recibe 403.
+    Lleva `@Auth("users:delete")`: `JwtAuthGuard` exige sesión y después
+    `PermissionsGuard` exige el permiso `users:delete`. Solo el rol `admin` lo
+    tiene, a través de `users:manage`; un usuario normal recibe 403.
 
-  ## Path params
-  - `id` (uuid) — id del usuario. `ParseUUIDPipe` lo valida antes de llegar al service; acepta un UUID de cualquier versión. En la colección es `{{USER_ID}}`, que setea `Create User` al crear un usuario.
+    ## Path params
+    - `id` (uuid) — id del usuario. `ParseUUIDPipe` lo valida antes de llegar al service; acepta un UUID de cualquier versión. En la colección es `{{USER_ID}}`, que setea `Create User` al crear un usuario.
 
-  ## Response 204
-  Sin body.
+    ## Response 204
+    Sin body.
 
-  Si el usuario no existe o es el único admin activo, la request falla antes de
-  borrar y responde el error correspondiente, así que un `204` significa
-  siempre que la fila se borró.
+    Si el usuario no existe o es el único admin activo, la request falla antes de
+    borrar y responde el error correspondiente, así que un `204` significa
+    siempre que la fila se borró.
 
-  Corre dentro de una transacción que bloquea primero a los admins activos y
-  después al usuario, para aplicar la regla de que siempre quede al menos un
-  admin. Un admin desactivado se puede borrar aunque quede un solo
-  admin activo, porque no cuenta para la regla.
+    Corre dentro de una transacción que bloquea primero a los admins activos y
+    después al usuario, para aplicar la regla de que siempre quede al menos un
+    admin. Un admin desactivado se puede borrar aunque quede un solo
+    admin activo, porque no cuenta para la regla.
 
-  ## Errors
-  - `401 UNAUTHORIZED` — falta el header `Authorization`, el esquema no es `Bearer`, el token está mal formado, expiró o se firmó con otro secreto, el usuario del token fue desactivado o borrado, o el token se emitió antes del último cambio de contraseña del usuario. Todos los casos responden igual.
-  - `403 FORBIDDEN` — el usuario del token no es admin: `PermissionsGuard` no encuentra el permiso en su rol.
-  - `400 BAD_REQUEST` — `id` no es un UUID válido.
-  - `404 USER_NOT_FOUND` — no existe ningún usuario con ese id, activo ni desactivado.
-  - `409 LAST_ADMIN` — el usuario es el único admin activo.
-  - `429 TOO_MANY_REQUESTS` — más de 300 requests por minuto desde la misma IP, sumando todas las rutas. Trae el header `Retry-After` con los segundos que faltan.
+    ## Errors
+    - `401 UNAUTHORIZED` — falta el header `Authorization`, el esquema no es `Bearer`, el token está mal formado, expiró o se firmó con otro secreto, el usuario del token fue desactivado o borrado, o la sesión del token se cerró. Todos los casos responden igual.
+    - `403 FORBIDDEN` — el usuario del token no es admin: `PermissionsGuard` no encuentra el permiso en su rol.
+    - `400 BAD_REQUEST` — `id` no es un UUID válido.
+    - `404 USER_NOT_FOUND` — no existe ningún usuario con ese id, activo ni desactivado.
+    - `409 LAST_ADMIN` — el usuario es el único admin activo.
+    - `429 TOO_MANY_REQUESTS` — más de 300 requests por minuto desde la misma IP, sumando todas las rutas. Trae el header `Retry-After` con los segundos que faltan.

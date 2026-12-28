@@ -70,9 +70,9 @@ docs: |-
     solo sale `accessToken`, sin envolver en `data`. Ningún dato del usuario, y
     el hash bcrypt menos.
 
-    El access token se firma con HS256 y su payload es `{ sub, iat, exp }`, donde `sub` es el id del usuario. El secreto y la expiración salen de `JWT_ACCESS_SECRET` y `JWT_ACCESS_EXPIRES_IN` (por defecto 15 minutos). Un script `after-response` lo guarda en la variable `{{TOKEN}}` de Bruno, que usan los endpoints protegidos como `Get Me`.
+    El access token se firma con HS256 y su payload es `{ sub, sid, iat, exp }`, donde `sub` es el id del usuario y `sid`, el de su sesión. El secreto y la expiración salen de `JWT_ACCESS_SECRET` y `JWT_ACCESS_EXPIRES_IN` (por defecto 15 minutos). Un script `after-response` lo guarda en la variable `{{TOKEN}}` de Bruno, que usan los endpoints protegidos como `Get Me`.
 
-    Los usuarios desactivados (soft delete con `deletedAt`) no los encuentra `findByEmail`, así que no pueden loguearse. Un token ya emitido también deja de servir apenas desactivan o borran al usuario, porque `JwtAuthGuard` lo busca en la base en cada request, y cambiar la contraseña invalida los tokens emitidos antes del cambio.
+    Los usuarios desactivados (soft delete con `deletedAt`) no los encuentra `findByEmail`, así que no pueden loguearse. Un token ya emitido también deja de servir apenas desactivan o borran al usuario, porque `JwtAuthGuard` lo busca en la base en cada request, y también cuando su sesión se cierra, por ejemplo al cambiar la contraseña desde otro dispositivo.
 
     Si el email no existe, la contraseña se compara igual contra un hash bcrypt de relleno, así un email inexistente tarda lo mismo que uno registrado y el tiempo de respuesta no delata qué correos tienen cuenta.
 

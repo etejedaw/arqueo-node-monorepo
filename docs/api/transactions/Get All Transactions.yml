@@ -70,7 +70,7 @@ docs: |-
     - `debtor` es `{ contactId, amount, sectionId }` en una cuota con deudor: los datos de su fila gemela de este mes. `sectionId` es `null` si el mes no tiene fila gemela. En las demás filas es `null`.
 
     ## Errors
-    - `401 UNAUTHORIZED` — falta el header `Authorization`, el esquema no es `Bearer`, el token está mal formado, expiró o se firmó con otro secreto, el usuario del token fue desactivado o borrado, o el token se emitió antes del último cambio de contraseña del usuario. Todos los casos responden igual.
+    - `401 UNAUTHORIZED` — falta el header `Authorization`, el esquema no es `Bearer`, el token está mal formado, expiró o se firmó con otro secreto, el usuario del token fue desactivado o borrado, o la sesión del token se cerró. Todos los casos responden igual.
     - `403 FORBIDDEN` — el usuario del token no tiene el permiso requerido.
     - `400 BAD_REQUEST` — `year` o `month` no son enteros escritos en decimal (`abc`, `9.5`, `0x9` o `9e0`).
     - `400 INVALID_PERIOD` — `year` o `month` están fuera de rango (`year` de 2000 a 2100, `month` de 1 a 12).

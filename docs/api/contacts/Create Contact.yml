@@ -71,7 +71,7 @@ docs: |-
     Un script `after-response` guarda `id` en la variable `{{CONTACT_ID}}`.
 
     ## Errors
-    - `401 UNAUTHORIZED` — falta el header `Authorization`, el esquema no es `Bearer`, el token está mal formado, expiró o se firmó con otro secreto, el usuario del token fue desactivado o borrado, o el token se emitió antes del último cambio de contraseña del usuario. Todos los casos responden igual.
+    - `401 UNAUTHORIZED` — falta el header `Authorization`, el esquema no es `Bearer`, el token está mal formado, expiró o se firmó con otro secreto, el usuario del token fue desactivado o borrado, o la sesión del token se cerró. Todos los casos responden igual.
     - `403 FORBIDDEN` — el usuario del token no tiene el permiso requerido.
     - `400 BAD_REQUEST` — el body no es JSON válido; lo rechaza el body parser de Express antes de validar el DTO.
     - `409 CONTACT_EMAIL_ALREADY_IN_USE` — otro contacto del usuario, activo o desactivado, ya tiene ese email. También si dos requests simultáneos piden el mismo.

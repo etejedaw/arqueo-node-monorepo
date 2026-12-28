@@ -1,100 +1,100 @@
 info:
-  name: Update User
-  type: http
-  seq: 4
+    name: Update User
+    type: http
+    seq: 4
 
 http:
-  method: PATCH
-  url: "{{BASE_URL}}/admin/users/{{USER_ID}}"
-  body:
-    type: json
-    data: |-
-      {
-        "name": "Ada King",
-        "email": "ada.king@arqueo.local",
-        "isAdmin": true
-      }
-  auth: inherit
+    method: PATCH
+    url: "{{BASE_URL}}/admin/users/{{USER_ID}}"
+    body:
+        type: json
+        data: |-
+            {
+              "name": "Ada King",
+              "email": "ada.king@arqueo.local",
+              "isAdmin": true
+            }
+    auth: inherit
 
 settings:
-  encodeUrl: true
-  timeout: 0
-  followRedirects: true
-  maxRedirects: 5
-  forwardAuthorizationHeader: true
+    encodeUrl: true
+    timeout: 0
+    followRedirects: true
+    maxRedirects: 5
+    forwardAuthorizationHeader: true
 
 docs: |-
-  # Update User
+    # Update User
 
-  Edita el nombre, el email o el rol de un usuario activo. Es un update
-  parcial: todos los campos del body son opcionales y solo se cambian los que
-  vienen.
+    Edita el nombre, el email o el rol de un usuario activo. Es un update
+    parcial: todos los campos del body son opcionales y solo se cambian los que
+    vienen.
 
-  **Auth:** Bearer token
+    **Auth:** Bearer token
 
-  El token lo hereda de la carpeta `Admin`, que usa la variable `{{TOKEN}}` que
-  guarda `Login` en su script `after-response`: hay que loguearse antes. El
-  primer admin de una instancia vacía lo crea la API al arrancar
-  (`admin@arqueo.local`, con la contraseña en el log de arranque).
+    El token lo hereda de la carpeta `Admin`, que usa la variable `{{TOKEN}}` que
+    guarda `Login` en su script `after-response`: hay que loguearse antes. El
+    primer admin de una instancia vacía lo crea la API al arrancar
+    (`admin@arqueo.local`, con la contraseña en el log de arranque).
 
-  Lleva `@Auth("users:update")`: `JwtAuthGuard` exige sesión y después
-  `PermissionsGuard` exige el permiso `users:update`. Solo el rol `admin` lo
-  tiene, a través de `users:manage`; un usuario normal recibe 403.
+    Lleva `@Auth("users:update")`: `JwtAuthGuard` exige sesión y después
+    `PermissionsGuard` exige el permiso `users:update`. Solo el rol `admin` lo
+    tiene, a través de `users:manage`; un usuario normal recibe 403.
 
-  ## Path params
-  - `id` (uuid) — id del usuario. `ParseUUIDPipe` lo valida antes de llegar al service; acepta un UUID de cualquier versión. En la colección es `{{USER_ID}}`, que setea `Create User` al crear un usuario.
+    ## Path params
+    - `id` (uuid) — id del usuario. `ParseUUIDPipe` lo valida antes de llegar al service; acepta un UUID de cualquier versión. En la colección es `{{USER_ID}}`, que setea `Create User` al crear un usuario.
 
-  ## Request body
-  ```json
-  {
-    "name": "Ada King",
-    "email": "ada.king@arqueo.local",
-    "isAdmin": true
-  }
-  ```
+    ## Request body
+    ```json
+    {
+      "name": "Ada King",
+      "email": "ada.king@arqueo.local",
+      "isAdmin": true
+    }
+    ```
 
-  `UpdateUserDto` es `PartialType(CreateUserDto)` con
-  `skipNullProperties: false`: un campo ausente no se toca, pero un campo
-  enviado con `null` falla la validación. El email se recorta y se pasa a
-  minúsculas con `@Trim()` y `@ToLowerCase()`, igual que en el alta. La
-  contraseña no se edita por aquí: mandar `password` hace fallar la request
-  (`whitelist` + `forbidNonWhitelisted`); para eso está `Reset Password`.
+    `UpdateUserDto` es `PartialType(CreateUserDto)` con
+    `skipNullProperties: false`: un campo ausente no se toca, pero un campo
+    enviado con `null` falla la validación. El email se recorta y se pasa a
+    minúsculas con `@Trim()` y `@ToLowerCase()`, igual que en el alta. La
+    contraseña no se edita por aquí: mandar `password` hace fallar la request
+    (`whitelist` + `forbidNonWhitelisted`); para eso está `Reset Password`.
 
-  Un body vacío (`{}`) es válido y devuelve el usuario sin cambios.
+    Un body vacío (`{}`) es válido y devuelve el usuario sin cambios.
 
-  ## Response 200
-  ```json
-  {
-    "id": "<uuid>",
-    "name": "Ada King",
-    "email": "ada.king@arqueo.local",
-    "isAdmin": true,
-    "createdAt": "2026-09-16T12:00:00.000Z",
-    "updatedAt": "2026-09-16T12:30:00.000Z",
-    "deletedAt": null
-  }
-  ```
+    ## Response 200
+    ```json
+    {
+      "id": "<uuid>",
+      "name": "Ada King",
+      "email": "ada.king@arqueo.local",
+      "isAdmin": true,
+      "createdAt": "2026-09-16T12:00:00.000Z",
+      "updatedAt": "2026-09-16T12:30:00.000Z",
+      "deletedAt": null
+    }
+    ```
 
-  Devuelve el usuario recargado después de guardar. Corre dentro de una
-  transacción que bloquea primero a los admins activos y después al usuario,
-  para aplicar la regla de que siempre quede al menos un admin.
+    Devuelve el usuario recargado después de guardar. Corre dentro de una
+    transacción que bloquea primero a los admins activos y después al usuario,
+    para aplicar la regla de que siempre quede al menos un admin.
 
-  Un cambio de `isAdmin` rige desde la request siguiente, sin volver a
-  loguearse: `JwtAuthGuard` carga al usuario en cada request y
-  `PermissionsGuard` deriva el rol de ese `isAdmin`. Un admin puede quitarse el
-  rol a sí mismo si queda otro admin activo, y pierde `/admin` de inmediato.
+    Un cambio de `isAdmin` rige desde la request siguiente, sin volver a
+    loguearse: `JwtAuthGuard` carga al usuario en cada request y
+    `PermissionsGuard` deriva el rol de ese `isAdmin`. Un admin puede quitarse el
+    rol a sí mismo si queda otro admin activo, y pierde `/admin` de inmediato.
 
-  La respuesta pasa por `@Serialize(UserResponse)`: salen todos los campos
-  salvo `password`, sin envolver en `data`.
+    La respuesta pasa por `@Serialize(UserResponse)`: salen todos los campos
+    salvo `password`, sin envolver en `data`.
 
-  ## Errors
-  - `401 UNAUTHORIZED` — falta el header `Authorization`, el esquema no es `Bearer`, el token está mal formado, expiró o se firmó con otro secreto, el usuario del token fue desactivado o borrado, o el token se emitió antes del último cambio de contraseña del usuario. Todos los casos responden igual.
-  - `403 FORBIDDEN` — el usuario del token no es admin: `PermissionsGuard` no encuentra el permiso en su rol.
-  - `400 BAD_REQUEST` — `id` no es un UUID válido.
-  - `400 BAD_REQUEST` — el body no es JSON válido; lo rechaza el body parser de Express antes de validar el DTO.
-  - `422 VALIDATION_FAILED` — body inválido según el DTO: `name` vacío o de solo espacios (se recorta antes de validar), de más de 80 caracteres, email con formato incorrecto, `isAdmin` no booleano, algún campo en `null`, o campos extra no permitidos (incluido `password`). Responde `details: [{ field, messages }]` con un solo mensaje en inglés por campo.
-  - `415 UNSUPPORTED_MEDIA_TYPE` — el request trae body y su `Content-Type` no es `application/json` (con o sin `charset`).
-  - `404 USER_NOT_FOUND` — no existe ningún usuario activo con ese id; un usuario desactivado no se puede editar hasta reactivarlo.
-  - `409 LAST_ADMIN` — se manda `"isAdmin": false` para el único admin activo.
-  - `409 EMAIL_ALREADY_IN_USE` — el email nuevo ya lo tiene otro usuario, incluido uno desactivado: `UsersService.update` lo busca con `withDeleted` antes de guardar. Mandar el email que el usuario ya tiene no es un error.
-  - `429 TOO_MANY_REQUESTS` — más de 300 requests por minuto desde la misma IP, sumando todas las rutas. Trae el header `Retry-After` con los segundos que faltan.
+    ## Errors
+    - `401 UNAUTHORIZED` — falta el header `Authorization`, el esquema no es `Bearer`, el token está mal formado, expiró o se firmó con otro secreto, el usuario del token fue desactivado o borrado, o la sesión del token se cerró. Todos los casos responden igual.
+    - `403 FORBIDDEN` — el usuario del token no es admin: `PermissionsGuard` no encuentra el permiso en su rol.
+    - `400 BAD_REQUEST` — `id` no es un UUID válido.
+    - `400 BAD_REQUEST` — el body no es JSON válido; lo rechaza el body parser de Express antes de validar el DTO.
+    - `422 VALIDATION_FAILED` — body inválido según el DTO: `name` vacío o de solo espacios (se recorta antes de validar), de más de 80 caracteres, email con formato incorrecto, `isAdmin` no booleano, algún campo en `null`, o campos extra no permitidos (incluido `password`). Responde `details: [{ field, messages }]` con un solo mensaje en inglés por campo.
+    - `415 UNSUPPORTED_MEDIA_TYPE` — el request trae body y su `Content-Type` no es `application/json` (con o sin `charset`).
+    - `404 USER_NOT_FOUND` — no existe ningún usuario activo con ese id; un usuario desactivado no se puede editar hasta reactivarlo.
+    - `409 LAST_ADMIN` — se manda `"isAdmin": false` para el único admin activo.
+    - `409 EMAIL_ALREADY_IN_USE` — el email nuevo ya lo tiene otro usuario, incluido uno desactivado: `UsersService.update` lo busca con `withDeleted` antes de guardar. Mandar el email que el usuario ya tiene no es un error.
+    - `429 TOO_MANY_REQUESTS` — más de 300 requests por minuto desde la misma IP, sumando todas las rutas. Trae el header `Retry-After` con los segundos que faltan.

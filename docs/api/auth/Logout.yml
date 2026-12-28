@@ -30,7 +30,7 @@ docs: |-
     Set-Cookie: refresh_token=; Path=/api/v1/auth; Expires=Thu, 01 Jan 1970 00:00:00 GMT; HttpOnly; Secure; SameSite=Strict
     ```
 
-    El token se borra de `refresh_tokens` en vez de marcarse como rotado: reenviarlo a `Refresh` responde `401` como un token que no existe, sin cerrar las otras sesiones del usuario. El access token ya emitido sigue sirviendo hasta que vence (`JWT_ACCESS_EXPIRES_IN`, por defecto 15 minutos); el frontend lo descarta.
+    Borra la sesión con todos sus refresh tokens: reenviar uno a `Refresh` responde `401` como un token que no existe, sin cerrar las otras sesiones del usuario. El access token ya emitido deja de servir de inmediato.
 
     Es idempotente: sin cookie, con un token que no existe o repitiendo el logout, responde `204` y limpia la cookie igual. Un usuario desactivado también puede cerrar su sesión.
 

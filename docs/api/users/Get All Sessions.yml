@@ -1,0 +1,44 @@
+info:
+    name: Get All Sessions
+    type: http
+    seq: 4
+
+http:
+    method: GET
+    url: "{{BASE_URL}}/users/me/sessions"
+    auth: inherit
+
+settings:
+    encodeUrl: true
+    timeout: 0
+    followRedirects: true
+    maxRedirects: 5
+    forwardAuthorizationHeader: true
+
+docs: |-
+    # Get All Sessions
+
+    Lista los dispositivos donde el usuario tiene su sesión abierta: la actual primero y el resto por último uso.
+
+    **Auth:** Bearer token
+
+    ## Response 200
+    ```json
+    [
+      {
+        "id": "<uuid>",
+        "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:140.0) Gecko/20100101 Firefox/140.0",
+        "createdAt": "2026-12-20T12:00:00.000Z",
+        "lastUsedAt": "2026-12-28T12:00:00.000Z",
+        "isCurrent": true
+      }
+    ]
+    ```
+
+    - `userAgent` es el del login o el último refresh, o `null` si no se conoce.
+    - `lastUsedAt` cambia con cada refresh, no con cada request.
+    - `isCurrent` marca la sesión del token que hace el request.
+
+    ## Errors
+    - `401 UNAUTHORIZED` — falta el token, no es válido o expiró, su sesión se cerró o el usuario fue desactivado o borrado.
+    - `429 TOO_MANY_REQUESTS` — más de 300 requests por minuto desde la misma IP, sumando todas las rutas.
