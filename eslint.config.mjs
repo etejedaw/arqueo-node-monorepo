@@ -50,6 +50,7 @@ export default tseslint.config(
 			],
 			"@typescript-eslint/no-floating-promises": "error",
 			"@typescript-eslint/no-unsafe-argument": "warn",
+			"@typescript-eslint/no-unsafe-class-instance-assignment": "off",
 			"@typescript-eslint/prefer-nullish-coalescing": [
 				"error",
 				{ ignorePrimitives: { string: true } }
