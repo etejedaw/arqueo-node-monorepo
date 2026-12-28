@@ -1,12 +1,12 @@
 import { html, SafeHtml } from "@nestjs/mail";
 
-import type { BrandedEmail } from "../interfaces/branded-email.interface";
-import type { EmailContent } from "../interfaces/email-content.interface";
 import {
 	EMAIL_COLORS as COLORS,
 	EMAIL_DISPLAY_STACK as DISPLAY_STACK,
 	EMAIL_SANS_STACK as SANS_STACK
-} from "../mail.constants";
+} from "../../common/email-theme/email-theme";
+import type { BrandedEmail } from "../interfaces/branded-email.interface";
+import type { EmailContent } from "../interfaces/email-content.interface";
 
 export function renderBrandedEmail(email: BrandedEmail): EmailContent {
 	return {

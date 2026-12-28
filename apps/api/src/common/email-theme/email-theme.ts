@@ -1,6 +1,7 @@
 export const EMAIL_COLORS = {
 	canvas: "#f6f4ef",
 	surface: "#ffffff",
+	tint: "#f1eee7",
 	line: "#ece9e2",
 	fg: "#18181b",
 	fgSecondary: "#52525b",

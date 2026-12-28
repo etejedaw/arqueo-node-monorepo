@@ -1,5 +1,6 @@
 import { Logger } from "@nestjs/common";
 import {
+	html,
 	InMemoryMailTransport,
 	MailModule as NestMailModule,
 	MailTransport
@@ -25,7 +26,7 @@ describe("MailService", () => {
 	});
 
 	it("sends the rendered email from the default sender", async () => {
-		await service.send("camila@example.com", EMAIL);
+		await service.sendBranded("camila@example.com", EMAIL);
 
 		const mail = mailbox.assertSent({ to: "camila@example.com" });
 		expect(mailbox.mails).toHaveLength(1);
@@ -33,6 +34,17 @@ describe("MailService", () => {
 		expect(mail.subject).toBe(EMAIL.subject);
 		expect(mail.link("/reset").searchParams.get("token")).toBe("abc");
 		expect(mail.text).toContain(EMAIL.footnote);
+	});
+
+	it("sends content that is already rendered, deriving its text part", async () => {
+		await service.send("camila@example.com", {
+			subject: "Resumen",
+			html: html`<p>Total: ${"$810.000"}</p>`
+		});
+
+		const mail = mailbox.assertSent({ to: "camila@example.com" });
+		expect(mail.html).toBe("<p>Total: $810.000</p>");
+		expect(mail.text).toBe("Total: $810.000");
 	});
 
 	it("throws MailSendError and logs the cause when the delivery fails", async () => {
@@ -43,7 +55,7 @@ describe("MailService", () => {
 		mailbox.failNext(cause);
 
 		await expect(
-			service.send("camila@example.com", EMAIL)
+			service.sendBranded("camila@example.com", EMAIL)
 		).rejects.toBeInstanceOf(MailSendError);
 		expect(logError).toHaveBeenCalledWith("Email could not be sent", cause);
 	});
@@ -52,7 +64,7 @@ describe("MailService", () => {
 		jest.spyOn(Logger.prototype, "error").mockImplementation();
 
 		await expect(
-			service.send("camila@example.com, diego@example.com", EMAIL)
+			service.sendBranded("camila@example.com, diego@example.com", EMAIL)
 		).rejects.toBeInstanceOf(MailSendError);
 		mailbox.assertNotSent();
 	});
@@ -72,7 +84,7 @@ describe("MailService", () => {
 			disabled.assertConfigured();
 		}).toThrow(MailDisabledError);
 		await expect(
-			disabled.send("camila@example.com", EMAIL)
+			disabled.sendBranded("camila@example.com", EMAIL)
 		).rejects.toBeInstanceOf(MailDisabledError);
 	});
 });
