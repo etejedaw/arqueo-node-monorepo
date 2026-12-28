@@ -1,6 +1,6 @@
 # Arqueo
 
-App de finanzas personales: API NestJS + TypeORM + PostgreSQL en `apps/api` y frontend Angular en `apps/web`, en un monorepo con npm workspaces. Proyecto privado en su uso, AGPLv3, desarrollo iterativo.
+App de finanzas personales: API NestJS + TypeORM + PostgreSQL en `apps/api`, frontend Angular en `apps/web` y landing en Astro en `apps/landing`, en un monorepo con npm workspaces. Proyecto privado en su uso, AGPLv3, desarrollo iterativo.
 
 ## Fuente de verdad
 
@@ -10,6 +10,7 @@ Cada dato tiene un solo dueño. Si ya está en un documento, se enlaza, no se co
 | -------------------------------------------------- | ------------------------------------------------------------------- |
 | [`docs/architecture.md`](docs/architecture.md)     | Cómo se escribe el backend (`apps/api`) y por qué                   |
 | [`docs/frontend.md`](docs/frontend.md)             | Cómo se escribe el frontend (`apps/web`) y por qué                  |
+| [`docs/landing.md`](docs/landing.md)               | Decisiones de la landing (`apps/landing`) y por qué                 |
 | [`docs/business-rules.md`](docs/business-rules.md) | Reglas del negocio que el código implementa, con su razón           |
 | `docs/api/`                                        | Colección Bruno: request, response, auth y errores de cada endpoint |
 | AFFiNE CONTEXT (`Xu9AhNbcnQM5exzJqi-_p`)           | Visión, roadmap de lo que no está construido y preguntas abiertas   |

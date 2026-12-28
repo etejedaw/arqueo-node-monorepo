@@ -2,13 +2,12 @@
 
 App de finanzas personales que reemplaza una planilla Excel de control mensual: ingresos, egresos por categoría, cuotas `(n/total)`, gastos compartidos, envío de correos y resumen del mes.
 
-> En desarrollo, todavía sin release.
-
 ## Stack
 
 - NestJS 11 + TypeORM + PostgreSQL
 - Angular 22 (zoneless, signals) + Tailwind CSS 4 + ng-primitives
 - Rutas versionadas bajo `/api/v1`
+- Landing en Astro + Tailwind CSS 4, publicada en Cloudflare Workers
 
 ## Estructura
 
@@ -16,9 +15,10 @@ Monorepo con npm workspaces. Cada app vive en `apps/` y tiene su propio `package
 
 ```
 apps/
-├── api/    # @arqueo/api: NestJS + TypeORM
-└── web/    # @arqueo/web: Angular
-docs/       # arquitectura, reglas de negocio y colección Bruno
+├── api/      # @arqueo/api: NestJS + TypeORM
+├── landing/  # @arqueo/landing: Astro
+└── web/      # @arqueo/web: Angular
+docs/         # arquitectura, reglas de negocio y colección Bruno
 ```
 
 ## Desarrollo local
@@ -33,7 +33,7 @@ cp apps/api/.env.example apps/api/.env
 npm run dev
 ```
 
-`npm run dev` levanta la API y el frontend juntos; el frontend queda en `http://localhost:4200` y manda `/api` a la API en `http://localhost:3000` por el proxy de `ng serve`. El frontend espera a que la API acepte conexiones, para que el proxy no reciba peticiones que todavía no puede entregar. Para levantar solo una, `npm run dev:api` o `npm run dev:web`.
+`npm run dev` levanta la API, el frontend y la landing (`http://localhost:4321`) juntos; el frontend queda en `http://localhost:4200` y manda `/api` a la API en `http://localhost:3000` por el proxy de `ng serve`. El frontend espera a que la API acepte conexiones, para que el proxy no reciba peticiones que todavía no puede entregar. Para levantar solo una, `npm run dev:api`, `npm run dev:web` o `npm run dev:landing`.
 
 El `.env` local va en `apps/api/.env`, porque los scripts de la API corren con esa carpeta como directorio de trabajo. El `.env.test.local` de los e2e va en `apps/api/.env.test.local`.
 
@@ -53,22 +53,24 @@ defecto y hace fallar la validación al arrancar.
 
 Se corren desde la raíz.
 
-| Script                                 | Qué hace                                                           |
-| -------------------------------------- | ------------------------------------------------------------------ |
-| `npm run dev`                          | Arranca la API y el frontend en modo watch                         |
-| `npm run dev:api` / `npm run dev:web`  | Arranca solo la API o solo el frontend                             |
-| `npm run build:api`                    | Compila la API a `apps/api/dist`                                   |
-| `npm run build:web`                    | Compila el frontend a `apps/web/dist/arqueo/browser`               |
-| `npm run db` / `npm run db:down`       | Levanta y baja PostgreSQL, pgAdmin y Mailpit                       |
-| `npm run test:api`                     | Tests unitarios de la API                                          |
-| `npm run test:e2e:api`                 | Tests e2e de la API contra la base de test                         |
-| `npm run test:web`                     | Tests del frontend (Vitest)                                        |
-| `npm run lint` / `npm run lint:fix`    | ESLint de todo el monorepo                                         |
-| `npm run format`                       | Prettier sobre el código de la API y del frontend                  |
-| `npm run typecheck`                    | Typecheck de la API (`tsc`) y del frontend (`ngc`, con plantillas) |
-| `npm run migration:generate -- <ruta>` | Genera una migración desde las entidades                           |
-| `npm run migration:create -- <ruta>`   | Crea una migración vacía                                           |
-| `npm run seed:dev`                     | Carga datos ficticios en la base local                             |
+| Script                                 | Qué hace                                                                          |
+| -------------------------------------- | --------------------------------------------------------------------------------- |
+| `npm run dev`                          | Arranca la API, el frontend y la landing en modo watch                            |
+| `npm run dev:api` / `npm run dev:web`  | Arranca solo la API o solo el frontend                                            |
+| `npm run dev:landing`                  | Arranca solo la landing                                                           |
+| `npm run build:api`                    | Compila la API a `apps/api/dist`                                                  |
+| `npm run build:web`                    | Compila el frontend a `apps/web/dist/arqueo/browser`                              |
+| `npm run build:landing`                | Compila la landing a `apps/landing/dist`                                          |
+| `npm run db` / `npm run db:down`       | Levanta y baja PostgreSQL, pgAdmin y Mailpit                                      |
+| `npm run test:api`                     | Tests unitarios de la API                                                         |
+| `npm run test:e2e:api`                 | Tests e2e de la API contra la base de test                                        |
+| `npm run test:web`                     | Tests del frontend (Vitest)                                                       |
+| `npm run lint` / `npm run lint:fix`    | ESLint de todo el monorepo                                                        |
+| `npm run format`                       | Prettier sobre el código de las tres apps                                         |
+| `npm run typecheck`                    | Typecheck de la API (`tsc`), del frontend (`ngc`) y de la landing (`astro check`) |
+| `npm run migration:generate -- <ruta>` | Genera una migración desde las entidades                                          |
+| `npm run migration:create -- <ruta>`   | Crea una migración vacía                                                          |
+| `npm run seed:dev`                     | Carga datos ficticios en la base local                                            |
 
 El resto de los scripts de cada app (`start:debug`, `test:cov`, `typeorm`…) se corren con `npm run <script> -w apps/api` o `-w apps/web`.
 
@@ -87,6 +89,10 @@ docker run -p 3000:3000 --env-file apps/api/.env arqueo
 ```
 
 El contexto de build es la raíz del repositorio, no `apps/api`. La imagen necesita un PostgreSQL accesible con las variables `DB_*`.
+
+## Landing
+
+La página del proyecto se publica en Cloudflare Workers con cada push a `main` que toque `apps/landing`. El repositorio necesita los secrets `CLOUDFLARE_API_TOKEN` y `CLOUDFLARE_ACCOUNT_ID`. Para probar en local los headers y el 404, `npm run preview:worker -w apps/landing` sirve el último build con el runtime de Workers.
 
 ## Correos
 
