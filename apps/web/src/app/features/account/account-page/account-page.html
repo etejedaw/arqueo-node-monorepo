@@ -1,52 +1,55 @@
-<section class="pt-7 pb-8 max-sm:pt-4 max-sm:pb-6">
+<section class="pt-7 pb-8 max-sm:pt-4 max-sm:pb-5">
 	<h1
 		class="m-0 font-display text-[46px] leading-[0.95] font-semibold tracking-[-0.05em] text-fg md:text-[72px]"
 	>
 		Mi cuenta
 	</h1>
-	<p class="m-0 mt-4 max-w-prose text-row text-fg-secondary">
-		Tu nombre, tu contraseña y las apps que entran a tu libro.
-	</p>
 </section>
 
-@if (user()) {
-<div class="grid items-start gap-5 lg:grid-cols-2">
-	<app-profile-form />
-	<app-password-form />
-	<app-connected-apps class="lg:col-span-2" />
-	<section
-		aria-labelledby="releases-heading"
-		class="flex flex-wrap items-center justify-between gap-4 rounded-page border border-line-hover bg-surface p-[18px] shadow-card sm:p-8 lg:col-span-2"
-	>
-		<div>
-			<h2 id="releases-heading" class="m-0 text-2xl text-fg">
-				Novedades
-			</h2>
-			<p class="m-0 mt-2 max-w-prose text-base text-fg-secondary">
-				Lo que trae la versión de Arqueo que estás usando.
-			</p>
-		</div>
-		<a uiButton variant="secondary" routerLink="/releases">
-			Ver novedades
-		</a>
-	</section>
-</div>
-} @else if (missingProfile.error()) {
-<ui-empty-state
-	class="max-w-3xl rounded-page border border-line-hover bg-surface shadow-card"
-	icon="cloud_off"
-	heading="No pudimos cargar tu cuenta"
-	hint="Puede ser la conexión o el servidor. Tus datos no se tocaron."
+<div
+	class="grid items-start gap-x-10 gap-y-5 pb-8 lg:grid-cols-[190px_minmax(0,1fr)]"
 >
-	<button uiButton type="button" (click)="retry()">
-		<span aria-hidden="true" class="material-icons text-lg">refresh</span>
-		Reintentar
-	</button>
-</ui-empty-state>
-} @else {
-<div aria-hidden="true" class="grid items-start gap-5 lg:grid-cols-2">
-	<ui-skeleton class="h-[320px] rounded-page" />
-	<ui-skeleton class="h-[420px] rounded-page" />
+	<nav
+		aria-label="Secciones de Mi cuenta"
+		class="flex max-lg:-mx-1 max-lg:gap-1 max-lg:overflow-x-auto max-lg:p-1 lg:sticky lg:top-5 lg:flex-col lg:gap-1"
+	>
+		@for (section of sections; track section.path) {
+		<a
+			routerLinkActive="!bg-brand-subtle !text-brand"
+			ariaCurrentWhenActive="page"
+			class="flex min-h-[44px] shrink-0 items-center gap-2.5 rounded-full px-4 text-sm font-medium text-fg-secondary no-underline transition-colors outline-none hover:bg-tint hover:text-fg focus-visible:ring-2 focus-visible:ring-brand max-sm:px-2.5"
+			[routerLink]="section.path"
+		>
+			<span
+				aria-hidden="true"
+				class="material-icons text-lg max-sm:hidden"
+				>{{ section.icon }}</span
+			>
+			{{ section.name }}
+		</a>
+		}
+	</nav>
+
+	<div class="min-w-0">
+		@if (user()) {
+		<router-outlet />
+		} @else if (missingProfile.error()) {
+		<ui-empty-state
+			class="rounded-page border border-line-hover bg-surface shadow-card"
+			icon="cloud_off"
+			heading="No pudimos cargar tu cuenta"
+			hint="Puede ser la conexión o el servidor. Tus datos no se tocaron."
+		>
+			<button uiButton type="button" (click)="retry()">
+				<span aria-hidden="true" class="material-icons text-lg"
+					>refresh</span
+				>
+				Reintentar
+			</button>
+		</ui-empty-state>
+		} @else {
+		<ui-skeleton aria-hidden="true" class="h-[320px] rounded-page" />
+		<p class="sr-only" role="status">Cargando tu cuenta</p>
+		}
+	</div>
 </div>
-<p class="sr-only" role="status">Cargando tu cuenta</p>
-}

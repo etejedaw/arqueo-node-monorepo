@@ -59,20 +59,47 @@ export const routes: Routes = [
 			},
 			{
 				path: "account",
-				title: "Mi cuenta · Arqueo",
 				loadComponent: () =>
 					import("./features/account/account-page/account-page").then(
 						m => m.AccountPage
-					)
+					),
+				children: [
+					{ path: "", pathMatch: "full", redirectTo: "profile" },
+					{
+						path: "profile",
+						title: "Mi cuenta · Arqueo",
+						loadComponent: () =>
+							import("./features/account/components/profile-form/profile-form").then(
+								m => m.ProfileForm
+							)
+					},
+					{
+						path: "security",
+						title: "Seguridad · Arqueo",
+						loadComponent: () =>
+							import("./features/account/security-page/security-page").then(
+								m => m.SecurityPage
+							)
+					},
+					{
+						path: "integrations",
+						title: "Integraciones · Arqueo",
+						loadComponent: () =>
+							import("./features/account/components/connected-apps/connected-apps").then(
+								m => m.ConnectedApps
+							)
+					},
+					{
+						path: "releases",
+						title: "Novedades · Arqueo",
+						loadComponent: () =>
+							import("./features/releases/releases-page/releases-page").then(
+								m => m.ReleasesPage
+							)
+					}
+				]
 			},
-			{
-				path: "releases",
-				title: "Novedades · Arqueo",
-				loadComponent: () =>
-					import("./features/releases/releases-page/releases-page").then(
-						m => m.ReleasesPage
-					)
-			},
+			{ path: "releases", redirectTo: "/account/releases" },
 			{
 				path: "months/:year/:month/contacts",
 				canMatch: [isMonthPath],

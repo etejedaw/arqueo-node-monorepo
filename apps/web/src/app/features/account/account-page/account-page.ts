@@ -5,21 +5,25 @@ import {
 	signal
 } from "@angular/core";
 import { rxResource } from "@angular/core/rxjs-interop";
-import { RouterLink } from "@angular/router";
+import { RouterLink, RouterLinkActive, RouterOutlet } from "@angular/router";
 
 import { AuthService } from "../../../core/services/auth";
 import { UiButton, UiEmptyState, UiSkeleton } from "../../../shared/ui";
-import { ConnectedApps } from "../components/connected-apps/connected-apps";
-import { PasswordForm } from "../components/password-form/password-form";
-import { ProfileForm } from "../components/profile-form/profile-form";
+import { type AccountSection } from "./account-page.model";
+
+const SECTIONS: readonly AccountSection[] = [
+	{ path: "profile", name: "Perfil", icon: "person" },
+	{ path: "security", name: "Seguridad", icon: "lock" },
+	{ path: "integrations", name: "Integraciones", icon: "extension" },
+	{ path: "releases", name: "Novedades", icon: "campaign" }
+];
 
 @Component({
 	selector: "app-account-page",
 	imports: [
-		ConnectedApps,
-		PasswordForm,
-		ProfileForm,
 		RouterLink,
+		RouterLinkActive,
+		RouterOutlet,
 		UiButton,
 		UiEmptyState,
 		UiSkeleton
@@ -33,6 +37,7 @@ export class AccountPage {
 		this.auth.user() === null
 	).asReadonly();
 
+	protected readonly sections = SECTIONS;
 	protected readonly user = this.auth.user;
 	protected readonly missingProfile = rxResource({
 		params: () => this.openedWithoutProfile() || undefined,

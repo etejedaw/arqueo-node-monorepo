@@ -5,13 +5,16 @@ import {
 	HttpTestingController,
 	provideHttpClientTesting
 } from "@angular/common/http/testing";
+import { Component } from "@angular/core";
 import { TestBed } from "@angular/core/testing";
-import { provideRouter } from "@angular/router";
-import { render, screen } from "@testing-library/angular";
+import { RouterOutlet, type Routes } from "@angular/router";
+import { render, screen, within } from "@testing-library/angular";
 import userEvent from "@testing-library/user-event";
 
 import { type User } from "../../../core/models";
 import { AuthService } from "../../../core/services/auth";
+import { ConnectedApps } from "../components/connected-apps/connected-apps";
+import { ProfileForm } from "../components/profile-form/profile-form";
 import { AccountPage } from "./account-page";
 
 const CONNECTIONS_URL = "/api/v1/oauth/connections";
@@ -23,16 +26,28 @@ const ada: User = {
 	role: "user"
 };
 
+const routes: Routes = [
+	{
+		path: "account",
+		component: AccountPage,
+		children: [
+			{ path: "profile", component: ProfileForm },
+			{ path: "integrations", component: ConnectedApps }
+		]
+	}
+];
+
+@Component({ imports: [RouterOutlet], template: "<router-outlet />" })
+class TestShell {}
+
 describe("AccountPage", () => {
 	let httpTesting: HttpTestingController;
 
 	async function renderPage(profileLoaded: boolean) {
-		await render(AccountPage, {
-			providers: [
-				provideRouter([]),
-				provideHttpClient(),
-				provideHttpClientTesting()
-			],
+		await render(TestShell, {
+			routes,
+			initialRoute: "/account/profile",
+			providers: [provideHttpClient(), provideHttpClientTesting()],
 			configureTestBed: testBed => {
 				httpTesting = testBed.inject(HttpTestingController);
 				if (profileLoaded) {
@@ -47,24 +62,38 @@ describe("AccountPage", () => {
 		httpTesting.verify();
 	});
 
-	it("shows the profile, the password and the connected apps without asking for the profile again", async () => {
+	it("links to its sections and marks the open one, without asking for the profile again", async () => {
 		await renderPage(true);
+		const sections = within(
+			screen.getByRole("navigation", { name: "Secciones de Mi cuenta" })
+		);
 
 		expect(
-			screen.getByRole("heading", { level: 1, name: "Mi cuenta" })
+			sections.getAllByRole("link").map(link => link.getAttribute("href"))
+		).toEqual([
+			"/account/profile",
+			"/account/security",
+			"/account/integrations",
+			"/account/releases"
+		]);
+		expect(
+			await screen.findByRole("region", { name: "Tus datos" })
+		).toBeInTheDocument();
+		expect(sections.getByRole("link", { name: "Perfil" })).toHaveAttribute(
+			"aria-current",
+			"page"
+		);
+
+		await userEvent
+			.setup()
+			.click(sections.getByRole("link", { name: "Integraciones" }));
+
+		expect(
+			await screen.findByRole("region", { name: "Apps conectadas" })
 		).toBeInTheDocument();
 		expect(
-			screen.getByRole("region", { name: "Tus datos" })
-		).toBeInTheDocument();
-		expect(
-			screen.getByRole("region", { name: "Cambiar la contraseña" })
-		).toBeInTheDocument();
-		expect(
-			screen.getByRole("region", { name: "Apps conectadas" })
-		).toBeInTheDocument();
-		expect(
-			screen.getByRole("link", { name: "Ver novedades" })
-		).toHaveAttribute("href", "/releases");
+			sections.getByRole("link", { name: "Perfil" })
+		).not.toHaveAttribute("aria-current");
 		httpTesting.expectOne(CONNECTIONS_URL).flush([]);
 	});
 
@@ -87,6 +116,5 @@ describe("AccountPage", () => {
 		expect(await screen.findByLabelText("Nombre")).toHaveValue(
 			"Ada Lovelace"
 		);
-		httpTesting.expectOne(CONNECTIONS_URL).flush([]);
 	});
 });

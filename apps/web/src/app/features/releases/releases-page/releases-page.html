@@ -1,26 +1,20 @@
-<section class="pt-7 pb-8 max-sm:pt-4 max-sm:pb-6">
-	<h1
-		class="m-0 font-display text-[46px] leading-[0.95] font-semibold tracking-[-0.05em] text-fg md:text-[72px]"
-	>
-		Novedades
-	</h1>
-	<p class="m-0 mt-4 max-w-prose text-row text-fg-secondary">
-		Lo que trae la versión de Arqueo que estás usando, y las anteriores.
-	</p>
-</section>
+<h2 class="m-0 text-2xl text-fg">Novedades</h2>
+<p class="m-0 mt-2 mb-6 max-w-prose text-base text-fg-secondary">
+	Lo que trae la versión de Arqueo que estás usando, y las anteriores.
+</p>
 
 @if (versions.hasValue()) { @for (group of versions.value(); track
 group.version) {
 <section
 	[attr.aria-labelledby]="'version-' + group.version"
-	class="grid gap-5 border-t border-line-hover py-8 lg:grid-cols-[180px_minmax(0,1fr)] lg:gap-10"
+	class="grid gap-5 border-t border-line-hover py-6 xl:grid-cols-[110px_minmax(0,1fr)] xl:gap-8"
 >
-	<h2
+	<h3
 		class="m-0 font-display text-[32px] leading-none font-semibold tracking-[-0.03em] text-fg tabular-nums"
 		[id]="'version-' + group.version"
 	>
 		{{ group.version }}
-	</h2>
+	</h3>
 	<div class="flex flex-col gap-4">
 		@for (release of group.releases; track release.title) {
 		<article
@@ -37,14 +31,14 @@ group.version) {
 					>{{ dateOf(release.date) }}</time
 				>
 			</p>
-			<h3
+			<h4
 				class="m-0 mt-3 flex items-start gap-2.5 text-2xl leading-tight text-fg"
 			>
 				<span aria-hidden="true" class="material-icons text-brand"
 					>{{ release.icon }}</span
 				>
 				{{ release.title }}
-			</h3>
+			</h4>
 			<p class="m-0 mt-2 max-w-prose text-row text-fg-secondary">
 				{{ release.pitch }}
 			</p>
