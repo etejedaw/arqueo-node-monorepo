@@ -134,6 +134,15 @@ describe("RequestValidationPipe", () => {
 		});
 	});
 
+	it.each([
+		[{ item: { name: "a\u0000" } }, "item.name"],
+		[{ items: [{ name: "a\u0000" }] }, "items.0.name"]
+	])("finds a NUL character inside %j", async (body, field) => {
+		await expect(
+			validationErrorOf(body, { type: "body", metatype: Object })
+		).resolves.toMatchObject({ details: [{ field }] });
+	});
+
 	it("rejects a NUL character in a query value", async () => {
 		await expect(
 			validationErrorOf(

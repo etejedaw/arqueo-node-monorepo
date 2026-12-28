@@ -58,12 +58,18 @@ function assertStorableFields(value: unknown): void {
 
 function unstorableFieldErrors(
 	property: string,
-	value: unknown
+	value: unknown,
+	parentPath = ""
 ): ValidationError[] {
+	const path = `${parentPath}${property}`;
 	if (PROTOTYPE_KEYS.has(property))
-		return [fieldError(property, "whitelistValidation")];
+		return [fieldError(path, "whitelistValidation")];
 	if (typeof value === "string" && value.includes(NULL_CHARACTER))
-		return [fieldError(property, "hasNullCharacter")];
+		return [fieldError(path, "hasNullCharacter")];
+	if (typeof value === "object" && value !== null)
+		return Object.entries(value).flatMap(([child, childValue]) =>
+			unstorableFieldErrors(child, childValue, `${path}.`)
+		);
 
 	return [];
 }
