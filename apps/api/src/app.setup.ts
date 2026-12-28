@@ -7,6 +7,7 @@ import helmet from "helmet";
 
 import appConfig from "./common/config/app.config";
 import corsConfig from "./common/config/cors.config";
+import { OAUTH_METADATA_PATH } from "./oauth/oauth.constants";
 
 export function configureApp(app: NestExpressApplication): void {
 	const config = app.get<ConfigType<typeof appConfig>>(appConfig.KEY);
@@ -17,6 +18,6 @@ export function configureApp(app: NestExpressApplication): void {
 	app.use(compression());
 	app.use(cookieParser());
 	app.enableCors(cors);
-	app.setGlobalPrefix("api");
+	app.setGlobalPrefix("api", { exclude: [OAUTH_METADATA_PATH] });
 	app.enableVersioning({ type: VersioningType.URI, defaultVersion: "1" });
 }

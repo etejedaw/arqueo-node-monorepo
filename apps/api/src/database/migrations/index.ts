@@ -12,6 +12,7 @@ import { RemoveShareTypeFromSections1798416984007 } from "./1798416984007-Remove
 import { AddAutoPaidToSections1798418719232 } from "./1798418719232-AddAutoPaidToSections";
 import { AddDateToTransactions1798421687373 } from "./1798421687373-AddDateToTransactions";
 import { AddAliasToContacts1798423045128 } from "./1798423045128-AddAliasToContacts";
+import { CreateOauthRecords1798428183395 } from "./1798428183395-CreateOauthRecords";
 
 export const migrations: (new () => MigrationInterface)[] = [
 	CreateUsersTable1789444724360,
@@ -25,5 +26,6 @@ export const migrations: (new () => MigrationInterface)[] = [
 	RemoveShareTypeFromSections1798416984007,
 	AddAutoPaidToSections1798418719232,
 	AddDateToTransactions1798421687373,
-	AddAliasToContacts1798423045128
+	AddAliasToContacts1798423045128,
+	CreateOauthRecords1798428183395
 ];

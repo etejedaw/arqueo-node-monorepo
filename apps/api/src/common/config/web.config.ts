@@ -11,6 +11,7 @@ import { webCacheControlOf } from "../web/web-cache-control";
 import { toOptionalString } from "./env.transforms";
 
 const API_ROUTES = "/api/{*path}";
+const DISCOVERY_ROUTES = "/.well-known/{*path}";
 
 class WebConfig {
 	@Expose()
@@ -41,7 +42,7 @@ export default registerAs("web", (): ServeStaticModuleOptions[] => {
 	return [
 		{
 			rootPath,
-			exclude: [API_ROUTES],
+			exclude: [API_ROUTES, DISCOVERY_ROUTES],
 			serveStaticOptions: {
 				setHeaders: (res: ServerResponse, filePath: string) => {
 					const buildFilePath = relative(rootPath, filePath)

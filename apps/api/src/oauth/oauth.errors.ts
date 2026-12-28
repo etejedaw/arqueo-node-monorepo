@@ -1,0 +1,16 @@
+import { HttpStatus } from "@nestjs/common";
+
+import { DomainError } from "../common/errors/domain.error";
+import { createErrorsFilter } from "../common/filters/create-errors-filter";
+
+export class OauthInteractionNotFoundError extends DomainError {
+	readonly code = "OAUTH_INTERACTION_NOT_FOUND";
+
+	constructor() {
+		super("The connection request has expired or is not valid");
+	}
+}
+
+export const OauthErrorsFilter = createErrorsFilter([
+	[OauthInteractionNotFoundError, HttpStatus.NOT_FOUND]
+]);
