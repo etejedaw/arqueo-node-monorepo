@@ -6,8 +6,3 @@ export interface StripMonth {
 	isProjection: boolean;
 	accessibleName: string;
 }
-
-export interface StepMonth {
-	path: string;
-	accessibleName: string;
-}

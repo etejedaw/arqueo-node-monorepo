@@ -19,59 +19,15 @@ import {
 	nextMonth,
 	shortMonthLabel
 } from "../../../../shared/utils/month-calendar";
-import { type StepMonth, type StripMonth } from "./month-strip.model";
-
-const ARROW_CLASS =
-	"grid size-[40px] flex-none place-items-center rounded-full border border-line-hover bg-surface text-fg no-underline transition tap:size-[44px]";
-const ACTIVE_ARROW_CLASS = `${ARROW_CLASS} hover:bg-surface-hover hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand`;
-const INACTIVE_ARROW_CLASS = `${ARROW_CLASS} opacity-40`;
-
-function stepOf(period: Period | undefined, prefix: string): StepMonth | null {
-	return period
-		? {
-				path: monthPath(period),
-				accessibleName: `${prefix}: ${monthLabel(period)}`
-			}
-		: null;
-}
+import { type StripMonth } from "./month-strip.model";
 
 @Component({
 	selector: "app-month-strip",
 	imports: [RouterLink],
 	template: `
-		<nav aria-label="Meses" class="flex min-w-0 items-center gap-1.5">
-			@if (previous(); as step) {
-				<a
-					[class]="activeArrowClass"
-					[routerLink]="step.path"
-					[attr.aria-label]="step.accessibleName"
-				>
-					<span aria-hidden="true" class="material-icons !text-lg"
-						>arrow_back</span
-					>
-				</a>
-			} @else {
-				<span aria-hidden="true" [class]="inactiveArrowClass">
-					<span class="material-icons !text-lg">arrow_back</span>
-				</span>
-			}
-			@if (following(); as step) {
-				<a
-					[class]="activeArrowClass"
-					[routerLink]="step.path"
-					[attr.aria-label]="step.accessibleName"
-				>
-					<span aria-hidden="true" class="material-icons !text-lg"
-						>arrow_forward</span
-					>
-				</a>
-			} @else {
-				<span aria-hidden="true" [class]="inactiveArrowClass">
-					<span class="material-icons !text-lg">arrow_forward</span>
-				</span>
-			}
+		<nav aria-label="Meses">
 			<ul
-				class="m-0 flex min-w-0 flex-1 list-none items-center gap-1 overflow-x-auto py-1 pr-6 pl-1 [scrollbar-width:none] [mask-image:linear-gradient(90deg,#000_calc(100%-24px),transparent)]"
+				class="m-0 flex list-none items-center gap-1 overflow-x-auto py-1 pr-6 pl-1 [scrollbar-width:none] [mask-image:linear-gradient(90deg,#000_calc(100%-24px),transparent)]"
 			>
 				@for (month of months(); track month.path) {
 					<li class="flex-none">
@@ -124,9 +80,6 @@ export class MonthStrip {
 	private readonly links =
 		viewChildren<ElementRef<HTMLAnchorElement>>("monthLink");
 
-	protected readonly activeArrowClass = ACTIVE_ARROW_CLASS;
-	protected readonly inactiveArrowClass = INACTIVE_ARROW_CLASS;
-
 	private readonly sorted = computed(() =>
 		[...this.periods()].sort(compareMonths)
 	);
@@ -144,24 +97,6 @@ export class MonthStrip {
 				accessibleName: isProjection ? `${name}, proyección` : name
 			};
 		})
-	);
-
-	protected readonly previous = computed(() =>
-		stepOf(
-			this.sorted()
-				.filter(period => compareMonths(period, this.current()) < 0)
-				.at(-1),
-			"Mes anterior"
-		)
-	);
-
-	protected readonly following = computed(() =>
-		stepOf(
-			this.sorted().find(
-				period => compareMonths(period, this.current()) > 0
-			),
-			"Mes siguiente"
-		)
 	);
 
 	private readonly next = computed(() => {

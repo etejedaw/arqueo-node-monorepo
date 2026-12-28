@@ -694,9 +694,9 @@ describe("Months interaction", () => {
 		const balance = within(
 			screen.getByRole("group", { name: "Saldo del mes" })
 		);
-		expect(balance.getByText("+$2.450.000 entradas")).toBeInTheDocument();
-		expect(balance.getByText("−$416.510 salidas")).toBeInTheDocument();
-		expect(balance.getByText("$91.510 por pagar")).toBeInTheDocument();
+		expect(balance.getByText("$2.450.000")).toBeInTheDocument();
+		expect(balance.getByText("−$416.510")).toBeInTheDocument();
+		expect(balance.getByText("$91.510")).toBeInTheDocument();
 		expect(
 			screen.getByRole("heading", { level: 1, name: "Diciembre 2026" })
 		).toBeInTheDocument();
@@ -754,7 +754,7 @@ describe("Months interaction", () => {
 		expect(
 			screen.getByRole("checkbox", { name: "Pagado: Internet" })
 		).toHaveAttribute("aria-checked", "true");
-		expect(screen.getByText("$79.015 por pagar")).toBeInTheDocument();
+		expect(screen.getByText("$79.015")).toBeInTheDocument();
 	});
 
 	it("creates an entry in a section with the repetition the section suggests", async () => {
@@ -957,9 +957,11 @@ describe("Months interaction", () => {
 		const user = userEvent.setup();
 		await renderDecember();
 
-		await user.click(screen.getByRole("button", { name: "Nueva sección" }));
+		await user.click(
+			screen.getByRole("button", { name: "Nueva sección de salida" })
+		);
 		answerPending();
-		const editor = dialog("Nueva sección");
+		const editor = dialog("Nueva sección de salida");
 		await user.type(editor.getByLabelText("Nombre"), "mascotas");
 		expect(
 			editor.getByText(/Ya usaste “Mascotas” en otros meses/)
@@ -1037,7 +1039,7 @@ describe("Months interaction", () => {
 				{ name: "Febrero 2027, proyección" }
 			)
 		).toHaveAttribute("aria-current", "page");
-		expect(screen.getByText("Nada por pagar")).toBeInTheDocument();
+		expect(screen.getByText("Nada")).toBeInTheDocument();
 	});
 
 	it("creates the month after the last one from the strip and goes to it", async () => {
@@ -1207,11 +1209,10 @@ describe("Months interaction", () => {
 			await renderDecember();
 
 			await user.click(
-				screen.getByRole("button", { name: "Nueva sección" })
+				screen.getByRole("button", { name: "Nueva sección de entrada" })
 			);
 			answerPending();
-			const editor = dialog("Nueva sección");
-			await user.click(editor.getByRole("radio", { name: "Entrada" }));
+			const editor = dialog("Nueva sección de entrada");
 			await user.type(editor.getByLabelText("Nombre"), "Arriendos");
 			await user.click(
 				editor.getByRole("button", { name: "Crear sección" })

@@ -1,13 +1,12 @@
 <app-month-hero
 	[month]="month()"
+	[periods]="periods.hasValue() ? periods.value() : []"
 	[summary]="data.view()?.summary ?? null"
 	[loading]="data.isLoading()"
-	[canAddRows]="canAddRows()"
-	(rowAdded)="openNewRow()"
-	(sectionAdded)="openNewSection()"
 >
 	@if (periods.hasValue()) {
 	<app-month-strip
+		class="mt-2.5"
 		[periods]="periods.value()"
 		[current]="month()"
 		[today]="today"

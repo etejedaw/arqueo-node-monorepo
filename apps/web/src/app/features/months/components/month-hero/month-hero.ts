@@ -2,13 +2,16 @@ import {
 	ChangeDetectionStrategy,
 	Component,
 	computed,
-	input,
-	output
+	input
 } from "@angular/core";
 import { RouterLink } from "@angular/router";
 
-import { type MonthRef, type MonthSummary } from "../../../../core/models";
-import { UiButton, UiSkeleton } from "../../../../shared/ui";
+import {
+	type MonthRef,
+	type MonthSummary,
+	type Period
+} from "../../../../core/models";
+import { UiSkeleton } from "../../../../shared/ui";
 import {
 	MoneyPipe,
 	SignedMoneyPipe
@@ -17,110 +20,31 @@ import {
 	monthContactsPath,
 	monthName
 } from "../../../../shared/utils/month-calendar";
+import { MonthSteps } from "../month-steps/month-steps";
 
-const PILL_CLASS =
-	"inline-flex min-h-[26px] items-center rounded-full px-2.5 text-compact font-medium tabular-nums whitespace-nowrap";
+const FIGURE_CLASS =
+	"flex items-baseline justify-between gap-4 border-line-hover py-2 not-first:border-t";
 
 @Component({
 	selector: "app-month-hero",
-	imports: [MoneyPipe, RouterLink, SignedMoneyPipe, UiButton, UiSkeleton],
+	imports: [MoneyPipe, MonthSteps, RouterLink, SignedMoneyPipe, UiSkeleton],
 	template: `
-		<section
-			aria-labelledby="month-title"
-			class="flex flex-col gap-5 lg:flex-row lg:flex-wrap lg:items-end lg:justify-between lg:gap-8"
+		<div
+			class="flex flex-col gap-1.5 md:flex-row md:items-center md:justify-between md:gap-5"
 		>
-			<div class="flex min-w-0 flex-col gap-3.5">
-				<ng-content />
+			<app-month-steps [periods]="periods()" [current]="month()">
 				<h1
-					id="month-title"
-					class="m-0 font-display text-[46px] leading-[0.95] font-semibold tracking-[-0.05em] md:text-[64px] lg:text-[88px] lg:leading-[0.9]"
+					class="m-0 text-center font-display text-[28px] leading-none font-semibold tracking-[-0.03em] md:text-[32px]"
 				>
 					{{ name() }}
 					<span class="font-medium text-fg-muted tabular-nums">{{
 						month().year
 					}}</span>
 				</h1>
-			</div>
-			@if (summary(); as summary) {
-				<div
-					role="group"
-					aria-labelledby="month-balance-label"
-					class="flex flex-col gap-3 rounded-page border border-line-hover bg-surface p-5 lg:items-end lg:gap-3.5 lg:rounded-none lg:border-0 lg:bg-transparent lg:p-0"
-				>
-					<p
-						id="month-balance-label"
-						class="m-0 text-compact font-medium text-fg-muted"
-					>
-						Saldo del mes
-					</p>
-					<p
-						class="m-0 font-display text-[52px] leading-[0.9] font-semibold tracking-[-0.045em] tabular-nums lg:text-[64px] lg:tracking-[-0.04em]"
-						[class.text-fg]="summary.balance >= 0"
-						[class.text-expense]="summary.balance < 0"
-					>
-						{{ summary.balance | money }}
-					</p>
-					<ul
-						class="m-0 flex list-none flex-wrap gap-1.5 p-0 lg:justify-end lg:gap-2"
-					>
-						<li
-							[class]="
-								pillClass + ' bg-income-subtle text-income'
-							"
-						>
-							{{ summary.income | signedMoney: "income" }}
-							entradas
-						</li>
-						<li
-							[class]="
-								pillClass + ' bg-expense-subtle text-expense'
-							"
-						>
-							{{ summary.expenses | signedMoney: "expense" }}
-							salidas
-						</li>
-						@if (summary.pendingExpenses !== 0) {
-							<li
-								[class]="
-									pillClass +
-									' bg-warning-subtle text-warning'
-								"
-							>
-								{{ summary.pendingExpenses | money }} por pagar
-							</li>
-						} @else {
-							<li
-								[class]="
-									pillClass + ' bg-tint text-fg-secondary'
-								"
-							>
-								Nada por pagar
-							</li>
-						}
-					</ul>
-				</div>
-			} @else if (loading()) {
-				<div
-					aria-hidden="true"
-					class="flex flex-col gap-3 rounded-page border border-line-hover bg-surface p-5 lg:items-end lg:rounded-none lg:border-0 lg:bg-transparent lg:p-0"
-				>
-					<ui-skeleton variant="text" class="w-24" />
-					<ui-skeleton class="h-[52px] w-60 max-w-full lg:h-[58px]" />
-					<div class="flex gap-2">
-						<ui-skeleton class="h-[26px] w-28 rounded-full" />
-						<ui-skeleton class="h-[26px] w-28 rounded-full" />
-						<ui-skeleton class="h-[26px] w-28 rounded-full" />
-					</div>
-				</div>
-			}
-		</section>
-
-		@if (summary()) {
-			<div
-				class="mt-5 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 lg:mt-6"
-			>
+			</app-month-steps>
+			@if (summary()) {
 				<a
-					class="inline-flex min-h-[44px] items-center gap-1.5 text-compact font-medium text-fg-secondary transition hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+					class="inline-flex min-h-[44px] items-center gap-1.5 self-start text-compact font-medium text-fg-secondary transition hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand md:self-auto"
 					[routerLink]="contactsPath()"
 				>
 					<span aria-hidden="true" class="material-icons !text-base"
@@ -131,30 +55,85 @@ const PILL_CLASS =
 						>arrow_forward</span
 					>
 				</a>
-				<div class="flex flex-wrap gap-2.5">
-					@if (canAddRows()) {
-						<button
-							uiButton
-							type="button"
-							class="max-sm:!hidden"
-							(click)="rowAdded.emit()"
-						>
-							<span
-								aria-hidden="true"
-								class="material-icons text-lg"
-								>add</span
-							>
-							Agregar asiento
-						</button>
-					}
-					<button
-						uiButton
-						variant="secondary"
-						type="button"
-						(click)="sectionAdded.emit()"
+			}
+		</div>
+		<ng-content />
+		@if (summary(); as summary) {
+			<div
+				role="group"
+				aria-labelledby="month-balance-label"
+				class="mt-6 flex flex-col gap-4 lg:mt-8 lg:flex-row lg:items-end lg:justify-between lg:gap-10"
+			>
+				<div>
+					<p
+						id="month-balance-label"
+						class="m-0 text-compact font-medium text-fg-muted"
 					>
-						Nueva sección
-					</button>
+						Saldo del mes
+					</p>
+					<p
+						class="m-0 mt-2.5 font-display text-[clamp(40px,14vw,54px)] leading-[0.95] font-semibold tracking-[-0.05em] whitespace-nowrap tabular-nums md:text-[64px] lg:text-[88px]"
+						[class.text-fg]="summary.balance >= 0"
+						[class.text-expense]="summary.balance < 0"
+					>
+						{{ summary.balance | money }}
+					</p>
+				</div>
+				<dl class="m-0 lg:w-[290px] lg:flex-none">
+					<div [class]="figureClass">
+						<dt class="text-fg-secondary">Entradas</dt>
+						@if (summary.income < 0) {
+							<dd
+								class="m-0 font-semibold text-expense tabular-nums"
+							>
+								{{ summary.income | signedMoney: "income" }}
+							</dd>
+						} @else {
+							<dd
+								class="m-0 font-semibold text-income tabular-nums"
+							>
+								{{ summary.income | money }}
+							</dd>
+						}
+					</div>
+					<div [class]="figureClass">
+						<dt class="text-fg-secondary">Salidas</dt>
+						<dd class="m-0 font-semibold text-expense tabular-nums">
+							{{ summary.expenses | signedMoney: "expense" }}
+						</dd>
+					</div>
+					<div [class]="figureClass">
+						<dt class="text-fg-secondary">Por pagar</dt>
+						@if (summary.pendingExpenses !== 0) {
+							<dd
+								class="m-0 font-semibold text-warning tabular-nums"
+							>
+								{{ summary.pendingExpenses | money }}
+							</dd>
+						} @else {
+							<dd class="m-0 text-fg-muted">Nada</dd>
+						}
+					</div>
+				</dl>
+			</div>
+		} @else if (loading()) {
+			<div
+				aria-hidden="true"
+				class="mt-6 flex flex-col gap-4 lg:mt-8 lg:flex-row lg:items-end lg:justify-between lg:gap-10"
+			>
+				<div>
+					<ui-skeleton variant="text" class="w-24" />
+					<ui-skeleton
+						class="mt-2.5 h-[52px] w-72 max-w-full lg:h-[84px] lg:w-[440px]"
+					/>
+				</div>
+				<div class="lg:w-[290px] lg:flex-none">
+					@for (figure of skeletonFigures; track figure) {
+						<div [class]="figureClass">
+							<ui-skeleton variant="text" class="w-16" />
+							<ui-skeleton variant="text" class="w-24" />
+						</div>
+					}
 				</div>
 			</div>
 		}
@@ -164,13 +143,12 @@ const PILL_CLASS =
 })
 export class MonthHero {
 	readonly month = input.required<MonthRef>();
+	readonly periods = input<readonly Period[]>([]);
 	readonly summary = input<MonthSummary | null>(null);
 	readonly loading = input(false);
-	readonly canAddRows = input(true);
-	readonly rowAdded = output<void>();
-	readonly sectionAdded = output<void>();
 
-	protected readonly pillClass = PILL_CLASS;
+	protected readonly figureClass = FIGURE_CLASS;
+	protected readonly skeletonFigures = [0, 1, 2];
 
 	protected readonly name = computed(() => {
 		const name = monthName(this.month());

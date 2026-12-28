@@ -188,7 +188,7 @@ export class MonthPage {
 			});
 	}
 
-	protected openNewSection(type: SectionType = "expense") {
+	protected openNewSection(type: SectionType) {
 		const view = this.data.view();
 		if (!view) {
 			return;

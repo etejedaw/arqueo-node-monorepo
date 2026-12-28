@@ -2,10 +2,9 @@ import "@testing-library/jest-dom/vitest";
 
 import { provideRouter } from "@angular/router";
 import { render, screen, within } from "@testing-library/angular";
-import userEvent from "@testing-library/user-event";
 
 import { provideAppLocale } from "../../../../core/locale/app-locale";
-import { type MonthSummary } from "../../../../core/models";
+import { type MonthSummary, type Period } from "../../../../core/models";
 import { summaryFixture } from "../../testing/month-fixtures";
 import { MonthHero } from "./month-hero";
 
@@ -14,15 +13,14 @@ describe("MonthHero", () => {
 		inputs: {
 			summary?: MonthSummary | null;
 			loading?: boolean;
-			canAddRows?: boolean;
+			periods?: Period[];
 		} = {}
 	) {
-		const rowAdded = vi.fn();
-		const sectionAdded = vi.fn();
 		const result = await render(MonthHero, {
 			providers: [provideAppLocale(), provideRouter([])],
 			inputs: {
 				month: { year: 2026, month: 12 },
+				periods: inputs.periods ?? [],
 				summary:
 					inputs.summary === undefined
 						? summaryFixture({
@@ -33,12 +31,10 @@ describe("MonthHero", () => {
 								balancePercentOfIncome: 54.2
 							})
 						: inputs.summary,
-				loading: inputs.loading ?? false,
-				canAddRows: inputs.canAddRows ?? true
-			},
-			on: { rowAdded, sectionAdded }
+				loading: inputs.loading ?? false
+			}
 		});
-		return { rowAdded, sectionAdded, container: result.container };
+		return { container: result.container };
 	}
 
 	it("titles the month with its name and its year", async () => {
@@ -57,55 +53,56 @@ describe("MonthHero", () => {
 			screen.getByRole("group", { name: "Saldo del mes" })
 		);
 		expect(balance.getByText("$1.591.030")).toBeInTheDocument();
+		const amounts = balance.getAllByRole("definition");
 		expect(
 			balance
-				.getAllByRole("listitem")
-				.map(item => item.textContent?.trim())
+				.getAllByRole("term")
+				.map((term, index) => [
+					term.textContent?.trim(),
+					amounts[index].textContent?.trim()
+				])
 		).toEqual([
-			"+$2.935.000 entradas",
-			"−$1.343.970 salidas",
-			"$913.700 por pagar"
+			["Entradas", "$2.935.000"],
+			["Salidas", "−$1.343.970"],
+			["Por pagar", "$913.700"]
 		]);
-		expect(balance.getByText("+$2.935.000 entradas")).toHaveClass(
-			"bg-income-subtle"
-		);
-		expect(balance.getByText("$913.700 por pagar")).toHaveClass(
-			"bg-warning-subtle"
-		);
+		expect(amounts[0]).toHaveClass("text-income");
+		expect(amounts[2]).toHaveClass("text-warning");
+	});
+
+	it("steps to the months around the one shown from its title", async () => {
+		await renderHero({
+			periods: [
+				{ id: "p-nov", year: 2026, month: 11 },
+				{ id: "p-dec", year: 2026, month: 12 }
+			]
+		});
+
+		expect(
+			screen.getByRole("link", { name: "Mes anterior: Noviembre 2026" })
+		).toHaveAttribute("href", "/months/2026/11");
+	});
+
+	it("shows a negative income with its sign and as money going out", async () => {
+		await renderHero({ summary: summaryFixture({ income: -15000 }) });
+
+		expect(screen.getByText("−$15.000")).toHaveClass("text-expense");
 	});
 
 	it("paints a negative balance as money going out", async () => {
 		await renderHero({ summary: summaryFixture({ balance: -15000 }) });
 
-		expect(screen.getByText("$-15.000")).toHaveClass("text-expense");
-		expect(screen.getByText("Nada por pagar")).toBeInTheDocument();
+		expect(screen.getByText("−$15.000")).toHaveClass("text-expense");
+		expect(screen.getByText("Nada")).toBeInTheDocument();
 	});
 
-	it("offers adding an entry and a section, and links to the contact summaries", async () => {
-		const user = userEvent.setup();
-		const { rowAdded, sectionAdded } = await renderHero();
+	it("links to the contact summaries without offering to create anything", async () => {
+		await renderHero();
 
-		await user.click(
-			screen.getByRole("button", { name: "Agregar asiento" })
-		);
-		await user.click(screen.getByRole("button", { name: "Nueva sección" }));
-
-		expect(rowAdded).toHaveBeenCalledOnce();
-		expect(sectionAdded).toHaveBeenCalledOnce();
 		expect(
 			screen.getByRole("link", { name: "Resumen por contacto" })
 		).toHaveAttribute("href", "/months/2026/12/contacts");
-	});
-
-	it("only offers a new section while the month has none", async () => {
-		await renderHero({ canAddRows: false });
-
-		expect(
-			screen.queryByRole("button", { name: "Agregar asiento" })
-		).not.toBeInTheDocument();
-		expect(
-			screen.getByRole("button", { name: "Nueva sección" })
-		).toBeInTheDocument();
+		expect(screen.queryByRole("button")).not.toBeInTheDocument();
 	});
 
 	it("keeps only the title while there is no summary", async () => {
