@@ -20,7 +20,7 @@ Cada módulo de negocio nuevo sigue la misma forma.
 
 Reglas:
 
-- **Cada módulo de negocio es autocontenido: se puede copiar a otro proyecto y adaptarlo fácilmente.** Por eso no importa `src/database/` ni archivos internos de otro módulo: depende del framework, de `src/common/` y, si necesita otro módulo, lo declara en los `imports` de su `@Module` y usa solo lo que ese módulo exporta (`admin` importa `UsersModule`). La excepción son `@Auth`, `@CurrentUser` y el tipo `AuthUser`: solo marcan o leen el request, así que cualquier módulo los usa sin que cuente como depender de `auth`. Por eso `JwtModule` es global: el guard funciona en cualquier módulo sin importar `AuthModule`.
+- **Cada módulo de negocio es autocontenido: se puede copiar a otro proyecto y adaptarlo fácilmente.** Por eso no importa `src/database/` ni archivos internos de otro módulo: depende del framework, de `src/common/` y, si necesita otro módulo, lo declara en los `imports` de su `@Module` y usa solo lo que ese módulo exporta (`admin` importa `UsersModule`). La excepción son `@Auth`, `@CurrentUser` y el tipo `AuthUser`: solo marcan o leen el request, así que cualquier módulo los usa sin que cuente como depender de `auth`. La otra es `mcp`, que importa los DTOs, las respuestas y los tipos de los módulos cuyos services usa: es un adaptador de entrada, como los controllers, y duplicarlos haría que las validaciones y los campos que salen dejaran de coincidir. Por eso `JwtModule` es global: el guard funciona en cualquier módulo sin importar `AuthModule`.
 - **Por lo mismo, las dependencias entre módulos van en un solo sentido:** si dos módulos se importan entre sí, no se puede copiar uno sin el otro. `sections` importa de `periods`, nunca al revés; `users` es la base y no depende de ningún módulo. Los DTOs de un módulo viven en el módulo dueño del recurso.
 - **Una operación que necesita varios módulos vive en otro módulo que los importa a todos.** Crear un mes también copia sus secciones, así que necesita `periods` y `sections`. Si viviera en `periods`, los dos módulos se importarían entre sí; por eso vive en `months`, que importa ambos.
 - **Un módulo que necesita reaccionar a cambios de otro del que depende no invierte la dependencia.** No hay eventos ni `forwardRef`: un evento dejaría la reacción fuera de la transacción del cambio. Lo que depende de un servicio externo y necesita reintentos (un correo, un webhook) va a una tarea aparte.
@@ -57,6 +57,7 @@ utils/       → funciones puras sin reglas de negocio que solo usa el módulo; 
 En producción hay una sola imagen: la API sirve también el build del frontend, en el mismo origen. Así el frontend llama a `/api/v1` sin CORS, y la cookie del refresh token, que es `SameSite=Strict`, viaja sin configurar dominios. En desarrollo el frontend corre con su propio servidor y su proxy, y la API no sirve nada fuera de `/api`.
 
 - **Una ruta fuera de `/api` que no es un archivo devuelve `index.html`**, para que el router del frontend la resuelva al recargar. Una ruta de `/api` que no existe responde el `404` JSON, nunca el HTML.
+- **`/.well-known` también es de la API**, porque los estándares de OAuth fijan esas rutas en la raíz del dominio. Es lo único suyo fuera de `/api`.
 - **Los archivos estáticos no pasan por Nest**: no llevan throttling, versionado ni pipes.
 - **Solo se guardan en caché sin revalidar los archivos con hash de contenido en el nombre.** Un `index.html` o un archivo del service worker guardado dejaría a la gente en una versión vieja de la app.
 - **La CSP es la que trae helmet por defecto y no se abre para el frontend:** lo que bloquea se resuelve [en el frontend](frontend.md#producción-y-pwa).
@@ -111,6 +112,20 @@ Los roles y los permisos de cada uno se definen en `src/auth/auth.permissions.ts
 
 - **Cada endpoint declara el permiso que pide** con `@Auth("recurso:acción")`; `@Auth()` sin permisos exige solo sesión. Si el rol no tiene todos los permisos pedidos, responde `403`.
 - **Un rol con `recurso:manage` tiene todas las acciones de ese recurso**, como en CASL, para que pasar a CASL sea cambiar solo el guard.
+
+## MCP y OAuth
+
+`src/mcp` ofrece las finanzas a un asistente como Claude en `/api/mcp`, y `src/oauth` le entrega los tokens con `oidc-provider`. Qué puede hacer un asistente está en [`business-rules.md`](business-rules.md#las-apps-conectadas).
+
+- **Las tools llaman a los services, no a los endpoints**, y cada una declara su `@Serialize`: sin él la respuesta sale vacía, igual que en un controller.
+- **Una clase de tools lleva `@UseFilters(McpErrorsFilter)`.** Los filtros globales escriben una respuesta HTTP, que en una llamada MCP no existe.
+- **Un guard, pipe, interceptor o filtro global también corre en las llamadas MCP**, donde `switchToHttp()` no devuelve el request. El que lo lea revisa antes `context.getType()`.
+- **Un token de OAuth solo sirve en `/api/mcp`, y uno de la sesión no sirve ahí.** Por eso los de OAuth son opacos y no un JWT firmado con el secreto de la sesión.
+- **`PUBLIC_URL` es el origen con que los tokens quedan atados a esta instancia**, y las URLs que publica OAuth salen de ella y no de los headers del request, que un cliente puede inventar. Cambiarla desconecta las apps.
+- **Los clientes se identifican con la URL de su documento (CIMD)**, sin registro previo: un registro abierto dejaría que cualquiera llenara la base. En `oidc-provider` esto es experimental y puede cambiar en una versión menor, por eso va fijado con `~`.
+- **La cookie de sesión de `oidc-provider` se descarta en cada request**, para que siempre se pida permiso y una cuenta no herede la conexión que otra dejó en el mismo navegador.
+- **Las claves de `oidc-provider` se generan al arrancar**: solo firman cookies de una autorización en curso y tokens de identidad, que no se usan. Un reinicio corta las autorizaciones a medias, no las conexiones.
+- **`oauth_records` guarda el hash de cada código y token**, nunca su valor, y una tarea diaria borra los vencidos.
 
 ## Límite de requests
 

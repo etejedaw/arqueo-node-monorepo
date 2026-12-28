@@ -14,6 +14,12 @@ Las decisiones del negocio que no se pueden inferir leyendo el código, con su r
 - **El administrador entrega las contraseñas, no las elige.** Por eso la inicial y la de un reseteo se generan y se le muestran una sola vez, para que se la haga llegar a la persona. A una cuenta desactivada no se le resetea la contraseña: primero se reactiva.
 - **Una contraseña se cambia cuando alguien más pudo conocerla.** Por eso cambiarla, por cuenta propia o con un reseteo, cierra todas las sesiones de la cuenta, también la de quien la cambia.
 
+## Las apps conectadas
+
+- **Una persona puede dejar que un asistente, como Claude, consulte sus finanzas.** Por eso cada app pide permiso en una pantalla que dice quién es y qué podrá hacer, y se le pregunta en cada conexión nueva.
+- **Una app conectada solo ve finanzas, y solo las de quien le dio permiso.** Nunca el perfil, la contraseña ni la administración de cuentas, aunque quien la conecte sea administrador. Por ahora solo consulta: no puede cambiar nada.
+- **Una conexión dura 30 días** y después se vuelve a pedir permiso, para que una app olvidada no conserve el acceso para siempre. Cambiar la contraseña, o que la cuenta se desactive o se borre, la corta antes.
+
 ## Los meses
 
 - **Las finanzas se llevan mes a mes, y cada mes es de una sola persona.** Por eso las secciones, las filas y los ajustes cuelgan del mes. Solo las series, que cruzan meses, y los contactos, que se usan en muchos, son directamente de la persona.

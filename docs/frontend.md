@@ -72,6 +72,7 @@ Los tokens y su rotación están en [`architecture.md`](architecture.md#autentic
 - **Un refresh que empezó antes de cerrarse la sesión no guarda su token**, porque su respuesta puede llegar después y la sesión parecería seguir abierta.
 - **El logout espera la respuesta antes de limpiar el estado local**, y lo limpia igual si la API no responde. Si limpiara antes y el request no llegara, una recarga devolvería la sesión que el usuario creyó cerrar.
 - **El login vuelve al `returnUrl` solo si es una ruta interna**, para que un enlace armado no lo use para mandar a otro sitio.
+- **La página que autoriza una app (`/connect/:uid`) va fuera del shell y pide sesión.** Muestra los dominios de la app y a dónde se vuelve, porque el nombre lo elige la propia app y podría imitar a otra.
 - **Las páginas de error viven dentro del shell autenticado:** un invitado que pide una ruta que no existe pasa primero por el login.
 
 ### Errores
