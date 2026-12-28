@@ -1,5 +1,14 @@
 export const OAUTH_PROVIDER = Symbol("OAUTH_PROVIDER");
 
+export const GRANT_MODEL = "Grant";
+export const REFRESH_TOKEN_MODEL = "RefreshToken";
+export const GRANTED_MODELS: readonly string[] = [
+	"AccessToken",
+	"AuthorizationCode",
+	REFRESH_TOKEN_MODEL
+];
+export const RECORD_OWNER_ENTITY = "User";
+
 export const FINANCES_READ_SCOPE = "finances:read";
 export const FINANCES_WRITE_SCOPE = "finances:write";
 export const OAUTH_SCOPES = [
