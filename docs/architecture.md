@@ -72,6 +72,12 @@ En producción hay una sola imagen: la API sirve también el build del frontend,
 - **Sin interfaz común antes de tiempo.** Con un solo proveedor, el service del padre llama directo al del submódulo. Si dos proveedores llegan a implementar lo mismo, la interfaz común se decide entonces.
 - **Si el servicio externo falla, el submódulo lanza un error propio** y el service del padre decide qué hacer.
 
+## Novedades y versiones
+
+- **Las novedades son las mismas entradas que publica la landing** (`apps/landing/src/content/releases/`), y la imagen lleva una copia. Así cada instancia muestra las suyas sin pedirle nada a otro servidor.
+- **La versión instalada es la de la entrada más reciente con `version`**, no la de un `package.json`: es la misma que cierra el grupo de novedades, así que las dos no pueden contradecirse.
+- **La versión nueva se busca en el último release de GitHub y no en la landing**, porque existe solo cuando la versión se publicó.
+
 ## Errores
 
 Toda respuesta de error tiene la forma `{ statusCode, code, message, details? }`, con `code` estable para que el frontend decida qué hacer y `message` en inglés listo para mostrar. El mensaje va en inglés porque el código, los commits y los `code` también lo están: la API habla un solo idioma.

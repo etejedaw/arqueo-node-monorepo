@@ -104,6 +104,13 @@ Arqueo envía correos por SMTP, así que sirve cualquier servidor. En producció
 
 En desarrollo no hay que configurar nada: los valores por defecto apuntan al Mailpit que levanta `npm run db`, que recibe los correos sin entregarlos y los muestra en `http://localhost:8025`. `SMTP_PORT` es también el puerto en que se publica Mailpit.
 
+## Novedades y versiones nuevas
+
+La página "Novedades" muestra lo que trae la versión instalada. Una vez al día, la API pregunta a GitHub cuál es el último release de Arqueo y, si hay una versión nueva, se lo avisa a quien administra. La consulta no envía ningún dato de la instancia. En desarrollo está apagada.
+
+- `UPDATE_CHECK`: con `false`, no consulta ni avisa.
+- `RELEASES_PATH`: la carpeta con las novedades. La imagen ya la trae configurada.
+
 ## Conectar un asistente (MCP)
 
 Arqueo trae un servidor MCP en `<PUBLIC_URL>/api/mcp`, para que un asistente como Claude consulte y anote tus finanzas. Se agrega como conector personalizado con esa URL; al conectarlo se abre Arqueo para iniciar sesión y dar el permiso.

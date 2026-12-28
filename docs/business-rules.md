@@ -14,6 +14,13 @@ Las decisiones del negocio que no se pueden inferir leyendo el código, con su r
 - **El administrador entrega las contraseñas, no las elige.** Por eso la inicial y la de un reseteo se generan y se le muestran una sola vez, para que se la haga llegar a la persona. A una cuenta desactivada no se le resetea la contraseña: primero se reactiva.
 - **Una contraseña se cambia cuando alguien más pudo conocerla.** Por eso cambiarla, por cuenta propia o con un reseteo, cierra todas las sesiones de la cuenta, también la de quien la cambia.
 
+## Las versiones
+
+- **Cada instancia se actualiza cuando quiere quien la administra.** Por eso sus novedades son las de la versión que tiene instalada y las anteriores: contar algo que todavía no está ahí haría buscarlo en vano.
+- **El aviso de una versión nueva es solo para quien administra**, porque es quien puede actualizar.
+- **Solo avisa cuando cambia X o Y en X.Y.Z.** Una función publicada que aún no es parte de una versión, o un parche, no interrumpe a nadie. Quien cierra el aviso no lo vuelve a ver hasta la versión siguiente.
+- **Buscar una versión nueva no puede contar nada de la instancia**, porque Arqueo no tiene telemetría. Por eso solo se lee el último release público del repositorio, y se puede apagar.
+
 ## Las apps conectadas
 
 - **Una persona puede dejar que un asistente, como Claude, lleve sus finanzas con ella.** Por eso cada app pide permiso en una pantalla que dice quién es y qué podrá hacer, y se le pregunta en cada conexión nueva. Quien la autoriza elige si solo puede ver o también modificar.
