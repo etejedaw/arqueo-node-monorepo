@@ -113,6 +113,22 @@ describe("TransactionsService", () => {
 		]);
 	});
 
+	it("marks a whole section as paid and completes without a value", () => {
+		let emitted: unknown = "nothing";
+		service
+			.markSectionPaid(december, "s-home")
+			.subscribe(value => (emitted = value));
+
+		const request = httpTesting.expectOne(
+			"/api/v1/periods/2026/12/sections/s-home/transactions"
+		);
+		expect(request.request.method).toBe("PATCH");
+		expect(request.request.body).toEqual({ paid: true });
+		request.flush(null, { status: 204, statusText: "No Content" });
+
+		expect(emitted).toBeUndefined();
+	});
+
 	it("deletes a row with its scope and completes without a value", () => {
 		let emitted: unknown = "nothing";
 		service

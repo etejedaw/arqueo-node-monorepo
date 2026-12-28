@@ -47,6 +47,15 @@ export class TransactionsService {
 		);
 	}
 
+	markSectionPaid(month: MonthRef, sectionId: string) {
+		return this.http
+			.patch<null>(
+				`${monthApiUrl(month)}/sections/${sectionId}/transactions`,
+				{ paid: true }
+			)
+			.pipe(map((): void => undefined));
+	}
+
 	remove(month: MonthRef, id: string, scope: TransactionScope = "this") {
 		return this.http
 			.delete<null>(`${monthApiUrl(month)}/transactions/${id}`, {
