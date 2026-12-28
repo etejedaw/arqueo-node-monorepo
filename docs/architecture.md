@@ -178,6 +178,7 @@ Los límites viven en `src/common/throttling/throttling.constants.ts`, uno por t
 - **Las filas se bloquean siempre en el orden usuario → serie → mes → sección → fila → ítem, y las de una misma tabla, ordenadas por `id`.** En otro orden, dos operaciones cruzadas, o una y un borrado en cascada, se esperan entre sí hasta que Postgres aborta una. Si se revisa un conjunto para cambiar una fila de la misma tabla, el conjunto se bloquea primero.
 - **La serie que hay que bloquear se lee primero sin bloqueo y se vuelve a leer con él.** Si entretanto la fila cambió de serie, la transacción se repite desde el principio, para no bloquear fuera de orden. La serie de una cuota y la de su deudor se bloquean juntas.
 - **Una operación que toca varios meses los bloquea a todos con `FOR SHARE`, y también las secciones donde crea o mueve filas**, para que borrar uno espere a que termine.
+- **Todo lo que escribe en un mes comprueba dentro de su transacción que esté abierto, con `PeriodsService.assertOpen` o uno de los `findOpenFor…`**, que lo bloquean. Leer `closedAt` antes, sin bloqueo, dejaría escribir en un mes que se está cerrando.
 - **Crear filas en una serie existente la bloquea con `FOR UPDATE` antes de leer sus filas o listar los meses, y crear una serie bloquea al usuario con `FOR UPDATE`.** Sin eso, dos requests simultáneos dejan un mes con dos filas de la serie, o sin ninguna.
 - **Asignar un contacto bloquea al usuario con `FOR KEY SHARE` y después al contacto con `FOR SHARE`**, para no asignar uno que se está desactivando.
 

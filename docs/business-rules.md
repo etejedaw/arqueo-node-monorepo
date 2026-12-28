@@ -25,7 +25,7 @@ Las decisiones del negocio que no se pueden inferir leyendo el código, con su r
 
 - **Una persona puede dejar que un asistente, como Claude, lleve sus finanzas con ella.** Por eso cada app pide permiso en una pantalla que dice quién es y qué podrá hacer, y se le pregunta en cada conexión nueva. Quien la autoriza elige si solo puede ver o también modificar.
 - **Una app conectada solo ve finanzas, y solo las de quien le dio permiso.** Nunca el perfil, la contraseña ni la administración de cuentas, aunque quien la conecte sea administrador.
-- **Una app conectada anota, corrige y borra lo del día a día, no la estructura del libro.** Por eso borrar meses, secciones o contactos y configurar las secciones se hace solo en la web: un error ahí se lleva mucho más que un asiento.
+- **Una app conectada anota, corrige y borra lo del día a día, no la estructura del libro.** Por eso borrar meses, secciones o contactos y configurar las secciones, y cerrar o abrir un mes, se hace solo en la web: un error ahí se lleva mucho más que un asiento.
 - **Una conexión dura 30 días** y después se vuelve a pedir permiso, para que una app olvidada no conserve el acceso para siempre. Cambiar la contraseña, o que la cuenta se desactive o se borre, la corta antes.
 - **Quien dio el permiso puede quitarlo cuando quiera.** Por eso ve sus apps conectadas en su cuenta y desconectar una rige de inmediato. Lo que la app ya anotó se queda, porque son sus finanzas y no de la app.
 
@@ -35,6 +35,8 @@ Las decisiones del negocio que no se pueden inferir leyendo el código, con su r
 - **Arqueo parte con el estado actual, sin migrar la historia, y sirve también para proyectar.** Por eso se puede crear cualquier mes, pasado o futuro, y no hay que crearlos en orden.
 - **Un mes nuevo parte como el anterior.** Por eso, al crear un mes, se copian las secciones del mes existente más cercano: el anterior más reciente o, si no hay, el siguiente. El primer mes de un usuario parte vacío, sin secciones predefinidas: cada persona arma las suyas.
 - **Cada persona ordena su mes y espera encontrarlo igual en el siguiente.** Por eso crear un mes conserva el orden de las secciones y, dentro de cada sección, el de las filas que se copian, y lo que se agrega sin indicar un orden va al final: una sección al final del mes y una fila al final de su sección, también la que llega a un mes siguiente desde otro.
+- **Un mes que ya se revisó no debe cambiar por accidente.** Por eso se puede cerrar: queda de solo lectura, con sus secciones, asientos, pagos y ajustes, y tampoco se elimina. Se puede abrir de nuevo cuando haga falta, sin perder nada, y se puede cerrar cualquier mes en cualquier orden. Leerlo, copiarlo a un mes nuevo y enviar sus resúmenes sigue igual, porque nada de eso lo cambia.
+- **Un cambio hecho desde otro mes tampoco entra a uno cerrado.** Por eso crear, editar, cortar o borrar una serie en este y los siguientes meses se salta los cerrados, cambia los abiertos y dice cuáles se saltó. Las filas que quedan en un mes cerrado siguen en su serie aunque se haya cortado antes.
 
 ## Las secciones
 
