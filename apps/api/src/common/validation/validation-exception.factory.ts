@@ -15,18 +15,27 @@ export function validationExceptionFactory(
 	return new UnprocessableEntityException({
 		code: "VALIDATION_FAILED",
 		message: VALIDATION_FAILED_MESSAGE,
-		details: errors.map(error => toFieldError(error))
+		details: errors.flatMap(error => toFieldErrors(error))
 	});
 }
 
-function toFieldError(error: ValidationError): FieldError {
+function toFieldErrors(error: ValidationError, parent = ""): FieldError[] {
+	const field = `${parent}${error.property}`;
+	if (error.children?.length)
+		return error.children.flatMap(child =>
+			toFieldErrors(child, `${field}.`)
+		);
+
 	const constraints = Object.keys(error.constraints ?? {});
 
-	return {
-		field: error.property,
-		messages: constraints.map(
-			constraint =>
-				VALIDATION_MESSAGES[constraint] ?? DEFAULT_VALIDATION_MESSAGE
-		)
-	};
+	return [
+		{
+			field,
+			messages: constraints.map(
+				constraint =>
+					VALIDATION_MESSAGES[constraint] ??
+					DEFAULT_VALIDATION_MESSAGE
+			)
+		}
+	];
 }

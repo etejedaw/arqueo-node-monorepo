@@ -51,4 +51,19 @@ describe("validationExceptionFactory", () => {
 			details: [{ field: "code", messages: ["Is not a valid value"] }]
 		});
 	});
+
+	it("names a nested field with its path", () => {
+		const child = Object.assign(new ValidationError(), {
+			property: "amount",
+			constraints: { isInt: "" }
+		});
+		const parent = Object.assign(new ValidationError(), {
+			property: "adjustment",
+			children: [child]
+		});
+
+		expect(
+			validationExceptionFactory([parent]).getResponse()
+		).toMatchObject({ details: [{ field: "adjustment.amount" }] });
+	});
 });
