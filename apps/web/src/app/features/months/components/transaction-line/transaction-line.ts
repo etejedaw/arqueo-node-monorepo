@@ -37,54 +37,66 @@ function spoken({
 					(checkedChange)="paidChange.emit($event)"
 				/>
 			}
-			<button
-				type="button"
-				class="flex min-h-[52px] min-w-0 flex-1 items-center gap-3 py-2 text-left transition hover:bg-surface-hover focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand"
-				[attr.aria-label]="openLabel()"
-				(click)="opened.emit()"
+			<div
+				class="relative flex min-w-0 flex-1 transition hover:bg-surface-hover"
 			>
-				<span
-					class="flex min-w-0 flex-1 flex-col gap-1 lg:flex-row lg:flex-wrap lg:items-center lg:gap-x-2"
+				<button
+					type="button"
+					class="absolute inset-0 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand"
+					[attr.aria-label]="openLabel()"
+					(click)="opened.emit()"
+				></button>
+				<div
+					aria-hidden="true"
+					class="relative flex min-w-0 flex-1 cursor-pointer items-center gap-3 py-2 select-text"
+					(mousedown)="pressedAt = $event"
+					(click)="openUnlessSelecting($event)"
 				>
-					<span class="flex max-w-full min-w-0 items-center gap-1.5">
+					<span
+						class="flex min-w-0 flex-1 flex-col gap-1 lg:flex-row lg:flex-wrap lg:items-center lg:gap-x-2"
+					>
 						<span
-							class="truncate text-row leading-snug"
-							[class.text-fg]="!isDimmed()"
-							[class.text-fg-muted]="isDimmed()"
-							>{{ row().description }}</span
+							class="flex max-w-full min-w-0 items-center gap-1.5"
 						>
-						@for (mark of marks(); track mark.key) {
 							<span
-								aria-hidden="true"
-								class="material-icons flex-none !text-base text-fg-muted"
-								[title]="mark.label"
-								>{{ mark.icon }}</span
+								class="truncate text-row leading-snug"
+								[class.text-fg]="!isDimmed()"
+								[class.text-fg-muted]="isDimmed()"
+								>{{ row().description }}</span
 							>
-						}
-					</span>
-					@if (chips().length > 0) {
-						<span class="flex min-w-0 flex-wrap gap-1">
-							@for (chip of chips(); track chip.key) {
+							@for (mark of marks(); track mark.key) {
 								<span
-									class="max-w-full truncate rounded-full bg-tint px-2 py-0.5 text-caption font-medium text-fg-secondary"
-									>{{ chip.label }}</span
+									aria-hidden="true"
+									class="material-icons flex-none !text-base text-fg-muted select-none"
+									[title]="mark.label"
+									>{{ mark.icon }}</span
 								>
 							}
 						</span>
-					}
-				</span>
-				<span class="flex-none text-right leading-tight">
-					<span
-						class="block text-row font-medium tabular-nums whitespace-nowrap"
-						>{{ shownAmount() | money }}</span
-					>
-					@if (showsMyShare()) {
-						<span class="text-compact tabular-nums text-brand"
-							>mía {{ row().myShare | money }}</span
+						@if (chips().length > 0) {
+							<span class="flex min-w-0 flex-wrap gap-1">
+								@for (chip of chips(); track chip.key) {
+									<span
+										class="max-w-full truncate rounded-full bg-tint px-2 py-0.5 text-caption font-medium text-fg-secondary"
+										>{{ chip.label }}</span
+									>
+								}
+							</span>
+						}
+					</span>
+					<span class="flex-none text-right leading-tight">
+						<span
+							class="block text-row font-medium tabular-nums whitespace-nowrap"
+							>{{ shownAmount() | money }}</span
 						>
-					}
-				</span>
-			</button>
+						@if (showsMyShare()) {
+							<span class="text-compact tabular-nums text-brand"
+								>mía {{ row().myShare | money }}</span
+							>
+						}
+					</span>
+				</div>
+			</div>
 		</div>
 	`,
 	host: { class: "block" },
@@ -100,6 +112,8 @@ export class TransactionLine {
 	readonly contactNames = input<ContactNames>(new Map());
 	readonly paidChange = output<boolean>();
 	readonly opened = output<void>();
+
+	protected pressedAt: MouseEvent | null = null;
 
 	protected readonly isDimmed = computed(
 		() => this.paid() && !this.autoPaid()
@@ -213,4 +227,14 @@ export class TransactionLine {
 		}
 		return chips;
 	});
+
+	protected openUnlessSelecting({ clientX, clientY }: MouseEvent) {
+		const hasMoved =
+			clientX !== this.pressedAt?.clientX ||
+			clientY !== this.pressedAt.clientY;
+		const hasSelection = getSelection()?.isCollapsed === false;
+		if (!hasMoved || !hasSelection) {
+			this.opened.emit();
+		}
+	}
 }

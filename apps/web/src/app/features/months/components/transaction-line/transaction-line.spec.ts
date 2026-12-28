@@ -1,6 +1,6 @@
 import "@testing-library/jest-dom/vitest";
 
-import { render, screen } from "@testing-library/angular";
+import { fireEvent, render, screen } from "@testing-library/angular";
 import userEvent from "@testing-library/user-event";
 
 import { provideAppLocale } from "../../../../core/locale/app-locale";
@@ -41,8 +41,60 @@ describe("TransactionLine", () => {
 		const button = screen.getByRole("button", {
 			name: /^Ver Arriendo, \$650\.000(,|$)/
 		});
-		expect(button).toHaveTextContent("$650.000");
+		expect(screen.getByText("Arriendo")).toBeInTheDocument();
+		expect(screen.getByText("$650.000")).toBeInTheDocument();
 		await user.click(button);
+
+		expect(opened).toHaveBeenCalledOnce();
+	});
+
+	it("opens the detail when its text is clicked", async () => {
+		const user = userEvent.setup();
+		const { opened } = await renderLine(rowFixture());
+
+		await user.click(screen.getByText("$650.000"));
+
+		expect(opened).toHaveBeenCalledOnce();
+	});
+
+	it("does not open the detail when the pointer selects its text", async () => {
+		const user = userEvent.setup();
+		const { opened } = await renderLine(rowFixture());
+		const amount = screen.getByText("$650.000");
+
+		await user.pointer([
+			{
+				target: amount,
+				offset: 0,
+				coords: { clientX: 10 },
+				keys: "[MouseLeft>]"
+			},
+			{ target: amount, offset: 8, coords: { clientX: 70 } },
+			{ keys: "[/MouseLeft]" }
+		]);
+
+		expect(getSelection()?.toString()).toBe("$650.000");
+		expect(opened).not.toHaveBeenCalled();
+	});
+
+	it("opens the detail when text that was already selected is clicked", async () => {
+		const { opened } = await renderLine(rowFixture());
+		const amount = screen.getByText("$650.000");
+		getSelection()?.selectAllChildren(amount);
+
+		fireEvent.mouseDown(amount, { clientX: 10 });
+		fireEvent.click(amount, { clientX: 10 });
+
+		expect(opened).toHaveBeenCalledOnce();
+	});
+
+	it("opens the detail with the keyboard even if its text is selected", async () => {
+		const user = userEvent.setup();
+		const { opened } = await renderLine(rowFixture());
+		getSelection()?.selectAllChildren(screen.getByText("$650.000"));
+
+		screen.getByRole("button", { name: /^Ver Arriendo/ }).focus();
+		await user.keyboard("{Enter}");
 
 		expect(opened).toHaveBeenCalledOnce();
 	});
@@ -282,12 +334,14 @@ describe("TransactionLine", () => {
 				}
 			);
 
-			const button = screen.getByRole("button", {
-				name: /^Ver Deuda, \$686\.245, contacto Pricila/
-			});
-			expect(button).toHaveTextContent("$686.245");
-			expect(button).not.toHaveTextContent("$721.995");
-			expect(button).not.toHaveTextContent("mía");
+			expect(
+				screen.getByRole("button", {
+					name: /^Ver Deuda, \$686\.245, contacto Pricila/
+				})
+			).toBeInTheDocument();
+			expect(screen.getByText("$686.245")).toBeInTheDocument();
+			expect(screen.queryByText(/\$721\.995/)).not.toBeInTheDocument();
+			expect(screen.queryByText(/^mía/)).not.toBeInTheDocument();
 		}
 	);
 
