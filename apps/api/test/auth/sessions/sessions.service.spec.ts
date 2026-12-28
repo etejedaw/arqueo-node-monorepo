@@ -1,5 +1,6 @@
 import { Test } from "@nestjs/testing";
 import { getRepositoryToken } from "@nestjs/typeorm";
+import { LessThanOrEqual } from "typeorm";
 
 import { RefreshToken } from "../../../src/auth/sessions/entities/refresh-token.entity";
 import { hashRefreshToken } from "../../../src/auth/sessions/helpers/refresh-token.helper";
@@ -280,7 +281,7 @@ describe("SessionsService", () => {
 		});
 
 		describe("after a password change", () => {
-			it("throws InvalidRefreshTokenError and closes every session of the user for a token created before the change", async () => {
+			it("throws InvalidRefreshTokenError and closes only the sessions created until the change for a token created before it", async () => {
 				storeRotation(
 					buildRefreshToken(),
 					buildOwner(after(CREATED_AT, 1))
@@ -290,7 +291,8 @@ describe("SessionsService", () => {
 					service.rotate(REFRESH_TOKEN)
 				).rejects.toBeInstanceOf(InvalidRefreshTokenError);
 				expect(manager.delete).toHaveBeenCalledWith(RefreshToken, {
-					userId: USER_ID
+					userId: USER_ID,
+					createdAt: LessThanOrEqual(after(CREATED_AT, 1))
 				});
 				expect(manager.update).not.toHaveBeenCalled();
 				expect(manager.insert).not.toHaveBeenCalled();
@@ -303,7 +305,8 @@ describe("SessionsService", () => {
 					service.rotate(REFRESH_TOKEN)
 				).rejects.toBeInstanceOf(InvalidRefreshTokenError);
 				expect(manager.delete).toHaveBeenCalledWith(RefreshToken, {
-					userId: USER_ID
+					userId: USER_ID,
+					createdAt: LessThanOrEqual(CREATED_AT)
 				});
 			});
 
@@ -329,7 +332,8 @@ describe("SessionsService", () => {
 					service.rotate(REFRESH_TOKEN)
 				).rejects.toBeInstanceOf(InvalidRefreshTokenError);
 				expect(manager.delete).toHaveBeenCalledWith(RefreshToken, {
-					userId: USER_ID
+					userId: USER_ID,
+					createdAt: LessThanOrEqual(after(NOW, -500))
 				});
 			});
 		});

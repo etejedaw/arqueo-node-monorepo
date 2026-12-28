@@ -1079,6 +1079,28 @@ describe("POST /api/v1/auth/refresh with unexpected input", () => {
 			expect((await refreshRequest(theirs.token)).status).toBe(200);
 		});
 
+		it("keeps a session opened after the change when another device refreshes an old one", async () => {
+			const user = await createUserWithPassword();
+			const oldDevice = await createRefreshToken(user.id);
+			await createRefreshToken(user.id);
+			await changePasswordRequest(
+				bearer(await signAccessToken(user.id))
+			).expect(204);
+			const loggedIn = await api()
+				.post(LOGIN_PATH)
+				.send({ email: user.email, password: NEW_PASSWORD })
+				.expect(200);
+
+			expectError(
+				await refreshRequest(oldDevice.token),
+				401,
+				"INVALID_REFRESH_TOKEN"
+			);
+
+			expect(await refreshTokensOf(user.id)).toHaveLength(1);
+			await refreshRequest(refreshCookieOf(loggedIn)?.value).expect(200);
+		});
+
 		it("keeps refreshing a session opened after the password change", async () => {
 			const user = await createUserWithPassword();
 			const { token } = await createRefreshToken(user.id);

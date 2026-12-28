@@ -1,7 +1,7 @@
 import { Inject, Injectable } from "@nestjs/common";
 import type { ConfigType } from "@nestjs/config";
 import { InjectRepository } from "@nestjs/typeorm";
-import { EntityManager, Repository } from "typeorm";
+import { EntityManager, LessThanOrEqual, Repository } from "typeorm";
 
 import { sessionsConfig } from "../../common/config/auth.config";
 import { RefreshToken } from "./entities/refresh-token.entity";
@@ -88,13 +88,19 @@ export class SessionsService {
 		});
 		if (!owner || !refreshToken || this.isOver(refreshToken, now))
 			return null;
+		const { passwordChangedAt } = owner;
 		if (
+			passwordChangedAt &&
 			isIssuedBeforePasswordChange(
 				refreshToken.createdAt,
-				owner.passwordChangedAt
+				passwordChangedAt
 			)
 		)
-			return await this.closeAllSessions(manager, owner.id);
+			return await this.closeSessionsUntil(
+				manager,
+				owner.id,
+				passwordChangedAt
+			);
 		if (refreshToken.rotatedAt)
 			return await this.rejectReuse(
 				manager,
@@ -148,6 +154,19 @@ export class SessionsService {
 		userId: string
 	): Promise<null> {
 		await manager.delete(RefreshToken, { userId });
+
+		return null;
+	}
+
+	private async closeSessionsUntil(
+		manager: EntityManager,
+		userId: string,
+		passwordChangedAt: Date
+	): Promise<null> {
+		await manager.delete(RefreshToken, {
+			userId,
+			createdAt: LessThanOrEqual(passwordChangedAt)
+		});
 
 		return null;
 	}
