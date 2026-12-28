@@ -14,7 +14,8 @@ const TEST_ENV: Record<string, string> = {
 	JWT_ACCESS_EXPIRES_IN: "1h",
 	REFRESH_TOKEN_EXPIRES_IN_DAYS: "7",
 	REFRESH_TOKEN_SESSION_MAX_DAYS: "30",
-	CORS_ORIGINS: ""
+	CORS_ORIGINS: "",
+	PUBLIC_URL: "https://arqueo.test"
 };
 
 function localTestEnv(): Record<string, string> {
