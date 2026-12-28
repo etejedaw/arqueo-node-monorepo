@@ -1,0 +1,35 @@
+<section class="pt-7 pb-8 max-sm:pt-4 max-sm:pb-6">
+	<h1
+		class="m-0 font-display text-[46px] leading-[0.95] font-semibold tracking-[-0.05em] text-fg md:text-[72px]"
+	>
+		Mi cuenta
+	</h1>
+	<p class="m-0 mt-4 max-w-prose text-row text-fg-secondary">
+		Tu nombre y la contraseña con la que entras a tu libro.
+	</p>
+</section>
+
+@if (user()) {
+<div class="grid items-start gap-5 lg:grid-cols-2">
+	<app-profile-form />
+	<app-password-form />
+</div>
+} @else if (missingProfile.error()) {
+<ui-empty-state
+	class="max-w-3xl rounded-page border border-line-hover bg-surface shadow-card"
+	icon="cloud_off"
+	heading="No pudimos cargar tu cuenta"
+	hint="Puede ser la conexión o el servidor. Tus datos no se tocaron."
+>
+	<button uiButton type="button" (click)="retry()">
+		<span aria-hidden="true" class="material-icons text-lg">refresh</span>
+		Reintentar
+	</button>
+</ui-empty-state>
+} @else {
+<div aria-hidden="true" class="grid items-start gap-5 lg:grid-cols-2">
+	<ui-skeleton class="h-[320px] rounded-page" />
+	<ui-skeleton class="h-[420px] rounded-page" />
+</div>
+<p class="sr-only" role="status">Cargando tu cuenta</p>
+}

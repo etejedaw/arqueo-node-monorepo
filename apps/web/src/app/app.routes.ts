@@ -49,6 +49,14 @@ export const routes: Routes = [
 					)
 			},
 			{
+				path: "account",
+				title: "Mi cuenta · Arqueo",
+				loadComponent: () =>
+					import("./features/account/account-page/account-page").then(
+						m => m.AccountPage
+					)
+			},
+			{
 				path: "months/:year/:month/contacts",
 				canMatch: [isMonthPath],
 				title: monthContactsTitle,

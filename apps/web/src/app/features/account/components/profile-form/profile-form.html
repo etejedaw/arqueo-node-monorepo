@@ -1,0 +1,51 @@
+<section
+	aria-labelledby="profile-heading"
+	class="rounded-page border border-line-hover bg-surface p-[18px] shadow-card sm:p-8"
+>
+	<h2 id="profile-heading" class="m-0 mb-6 text-2xl text-fg">Tus datos</h2>
+
+	<form novalidate class="flex flex-col gap-5" (submit)="onSubmit($event)">
+		<div>
+			<label uiFieldLabel for="account-name">Nombre</label>
+			<input
+				#nameInput
+				uiInput
+				id="account-name"
+				autocomplete="name"
+				[formField]="profileForm.name"
+				[attr.aria-invalid]="
+					shownError(profileForm.name()) ? true : null
+				"
+				[attr.aria-describedby]="
+					shownError(profileForm.name())
+						? 'account-name-error'
+						: null
+				"
+			/>
+			@if (shownError(profileForm.name()); as message) {
+			<ui-field-error id="account-name-error"
+				>{{ message }}</ui-field-error
+			>
+			}
+		</div>
+
+		<dl class="m-0">
+			<dt uiFieldLabel>Email</dt>
+			<dd class="m-0 text-row break-words text-fg">
+				{{ user()?.email }}
+			</dd>
+			<dd class="m-0 mt-1.5 text-caption text-fg-muted">
+				Con él entras a Arqueo. Solo lo puede cambiar el administrador.
+			</dd>
+		</dl>
+
+		<button
+			uiButton
+			type="submit"
+			class="self-start max-sm:w-full"
+			[attr.aria-busy]="isSaving() ? true : null"
+		>
+			{{ isSaving() ? "Guardando…" : "Guardar nombre" }}
+		</button>
+	</form>
+</section>
