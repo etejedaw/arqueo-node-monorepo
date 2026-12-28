@@ -21,6 +21,7 @@ import { type ContactSummary } from "../../core/models";
 import { UiToastContainer } from "../../shared/ui";
 import { ContactSummaryPage } from "./contact-summary-page/contact-summary-page";
 import { MonthContactsPage } from "./month-contacts-page/month-contacts-page";
+import { restoreCanvas, stubCanvas } from "./testing/canvas-double";
 import {
 	lineFixture,
 	PRICI_ID,
@@ -46,6 +47,7 @@ describe("Contact summary interaction", () => {
 	let serverDown: boolean;
 	let sentBodies: unknown[];
 	let deletedIds: string[];
+	let writtenTexts: string[];
 
 	beforeEach(() => {
 		stored = summaryFixture();
@@ -53,6 +55,7 @@ describe("Contact summary interaction", () => {
 		serverDown = false;
 		sentBodies = [];
 		deletedIds = [];
+		({ writtenTexts } = stubCanvas());
 		vi.stubGlobal(
 			"matchMedia",
 			vi.fn(() => ({
@@ -66,6 +69,7 @@ describe("Contact summary interaction", () => {
 	afterEach(() => {
 		answerPending();
 		httpTesting.verify();
+		restoreCanvas();
 		vi.unstubAllGlobals();
 	});
 
@@ -352,31 +356,53 @@ describe("Contact summary interaction", () => {
 
 		await user.dblClick(button);
 
-		expect(share).toHaveBeenCalledExactlyOnceWith({
-			text: expect.stringMatching(
-				/^Resumen de diciembre 2026\n[^]*Me debes\n[^]*\$810\.000$/
-			)
-		});
+		await waitFor(() =>
+			expect(share).toHaveBeenCalledExactlyOnceWith({
+				files: [
+					expect.objectContaining({
+						name: "resumen-diciembre-2026.png",
+						type: "image/png"
+					})
+				]
+			})
+		);
+		expect(writtenTexts).toEqual(
+			expect.arrayContaining([
+				"Prici",
+				"Lo que me pagas a mí",
+				"$810.000"
+			])
+		);
 		expect(button).toHaveAttribute("aria-busy", "true");
 
 		closeMenu();
 		await waitFor(() => expect(button).not.toHaveAttribute("aria-busy"));
 		await user.click(button);
-		expect(share).toHaveBeenCalledTimes(2);
+		await waitFor(() => expect(share).toHaveBeenCalledTimes(2));
 		closeMenu();
 	});
 
-	it("copies the summary and says so when the browser cannot share", async () => {
+	it("downloads the image and says so when the browser cannot share", async () => {
 		const user = await openSummary();
+		vi.stubGlobal(
+			"URL",
+			Object.assign(Object.create(URL), {
+				createObjectURL: () => "blob:summary",
+				revokeObjectURL: vi.fn()
+			})
+		);
+		const click = vi
+			.spyOn(HTMLAnchorElement.prototype, "click")
+			.mockImplementation(() => undefined);
 
 		await user.click(
 			screen.getByRole("button", { name: "Compartir resumen" })
 		);
 
-		expect(await screen.findByText(/Resumen copiado/)).toBeInTheDocument();
-		expect(await navigator.clipboard.readText()).toContain(
-			"Resumen de diciembre 2026"
-		);
+		expect(
+			await screen.findByText(/Descargamos la imagen/)
+		).toBeInTheDocument();
+		expect(click).toHaveBeenCalledOnce();
 	});
 
 	it("says nothing when the share menu is closed without sharing", async () => {
@@ -393,7 +419,7 @@ describe("Contact summary interaction", () => {
 		await new Promise(resolve => setTimeout(resolve, 50));
 
 		expect(
-			screen.queryByText(/No se pudo compartir|copiado/)
+			screen.queryByText(/No se pudo compartir|Descargamos/)
 		).not.toBeInTheDocument();
 	});
 

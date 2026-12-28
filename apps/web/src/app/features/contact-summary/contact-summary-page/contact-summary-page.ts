@@ -15,7 +15,8 @@ import { UiButton, UiEyebrow } from "../../../shared/ui";
 import { MoneyPipe, SignedMoneyPipe } from "../../../shared/utils/money-pipe";
 import {
 	monthContactsPath,
-	monthLabel
+	monthLabel,
+	monthName
 } from "../../../shared/utils/month-calendar";
 import { AdjustmentEditor } from "../components/adjustment-editor/adjustment-editor";
 import {
@@ -28,12 +29,14 @@ import { SummaryGroup } from "../components/summary-group/summary-group";
 import { SummaryLine } from "../components/summary-line/summary-line";
 import { SummarySkeleton } from "../components/summary-skeleton/summary-skeleton";
 import { ContactSummaryService } from "../contact-summary";
+import { drawSummaryPicture } from "../draw-summary-picture";
 import { injectRouteMonth } from "../inject-route-month";
 import { loadProblem } from "../load-problem";
-import { shareText } from "../share-text";
-import { summaryText } from "../summary-text";
+import { sharePicture } from "../share-picture";
+import { summaryPicture } from "../summary-picture";
 
-const COPIED_MESSAGE = "Resumen copiado. Pégalo donde quieras enviarlo.";
+const DOWNLOADED_MESSAGE =
+	"Descargamos la imagen del resumen. Adjúntala donde quieras enviarla.";
 const SHARE_FAILED_MESSAGE =
 	"No se pudo compartir el resumen. Inténtalo de nuevo.";
 
@@ -108,11 +111,16 @@ export class ContactSummaryPage {
 		}
 		this.isSharing.set(true);
 		try {
-			const outcome = await shareText(
-				summaryText(this.summary.value(), this.month())
+			const month = this.month();
+			const picture = await drawSummaryPicture(
+				summaryPicture(this.summary.value(), month)
 			);
-			if (outcome === "copied") {
-				this.toast.success(COPIED_MESSAGE);
+			const outcome = await sharePicture(
+				picture,
+				`resumen-${monthName(month)}-${month.year}.png`
+			);
+			if (outcome === "downloaded") {
+				this.toast.success(DOWNLOADED_MESSAGE);
 			}
 		} catch {
 			this.toast.error(SHARE_FAILED_MESSAGE);
