@@ -39,6 +39,18 @@
 		<p class="m-0 text-sm text-fg-secondary">
 			Su parte de lo compartido, lo que me debe y los ajustes.
 		</p>
+		<button
+			uiButton
+			variant="secondary"
+			type="button"
+			class="mt-1 self-start md:self-end"
+			aria-label="Compartir resumen"
+			[attr.aria-busy]="isSharing() || null"
+			(click)="share()"
+		>
+			<span aria-hidden="true" class="material-icons text-lg">share</span>
+			Compartir
+		</button>
 	</div>
 </header>
 

@@ -22,6 +22,9 @@ import { UiSkeleton } from "../../../../shared/ui";
 						class="h-[48px] w-64 max-w-full md:h-[60px] md:w-72"
 					/>
 					<ui-skeleton variant="text" class="w-80 max-w-full" />
+					<ui-skeleton
+						class="mt-1 h-[40px] w-32 rounded-full tap:h-[44px]"
+					/>
 				</div>
 			</div>
 			<div

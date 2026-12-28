@@ -2,14 +2,16 @@ import {
 	ChangeDetectionStrategy,
 	Component,
 	computed,
-	inject
+	inject,
+	signal
 } from "@angular/core";
 import { rxResource, toSignal } from "@angular/core/rxjs-interop";
 import { ActivatedRoute, RouterLink } from "@angular/router";
 
 import { type ContactSummaryAdjustment } from "../../../core/models";
 import { DialogService } from "../../../core/services/dialog";
-import { UiEyebrow } from "../../../shared/ui";
+import { ToastService } from "../../../core/services/toast";
+import { UiButton, UiEyebrow } from "../../../shared/ui";
 import { MoneyPipe, SignedMoneyPipe } from "../../../shared/utils/money-pipe";
 import {
 	monthContactsPath,
@@ -28,6 +30,12 @@ import { SummarySkeleton } from "../components/summary-skeleton/summary-skeleton
 import { ContactSummaryService } from "../contact-summary";
 import { injectRouteMonth } from "../inject-route-month";
 import { loadProblem } from "../load-problem";
+import { shareText } from "../share-text";
+import { summaryText } from "../summary-text";
+
+const COPIED_MESSAGE = "Resumen copiado. Pégalo donde quieras enviarlo.";
+const SHARE_FAILED_MESSAGE =
+	"No se pudo compartir el resumen. Inténtalo de nuevo.";
 
 @Component({
 	selector: "app-contact-summary-page",
@@ -40,6 +48,7 @@ import { loadProblem } from "../load-problem";
 		SummaryGroup,
 		SummaryLine,
 		SummarySkeleton,
+		UiButton,
 		UiEyebrow
 	],
 	templateUrl: "./contact-summary-page.html",
@@ -48,6 +57,7 @@ import { loadProblem } from "../load-problem";
 export class ContactSummaryPage {
 	private readonly dialogs = inject(DialogService);
 	private readonly summaryService = inject(ContactSummaryService);
+	private readonly toast = inject(ToastService);
 	private readonly params = toSignal(inject(ActivatedRoute).paramMap, {
 		requireSync: true
 	});
@@ -68,6 +78,7 @@ export class ContactSummaryPage {
 	protected readonly problem = computed(() =>
 		loadProblem(this.summary.error())
 	);
+	protected readonly isSharing = signal(false);
 
 	protected openAdjustment(adjustment: ContactSummaryAdjustment | null) {
 		if (!this.summary.hasValue()) {
@@ -89,6 +100,25 @@ export class ContactSummaryPage {
 					this.summary.reload();
 				}
 			});
+	}
+
+	protected async share() {
+		if (this.isSharing() || !this.summary.hasValue()) {
+			return;
+		}
+		this.isSharing.set(true);
+		try {
+			const outcome = await shareText(
+				summaryText(this.summary.value(), this.month())
+			);
+			if (outcome === "copied") {
+				this.toast.success(COPIED_MESSAGE);
+			}
+		} catch {
+			this.toast.error(SHARE_FAILED_MESSAGE);
+		} finally {
+			this.isSharing.set(false);
+		}
 	}
 
 	protected retry() {

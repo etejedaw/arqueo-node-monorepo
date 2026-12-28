@@ -294,6 +294,124 @@ describe("Contact summary interaction", () => {
 		).toBeInTheDocument();
 	});
 
+	function stubSharing(share: () => Promise<void>) {
+		const shareMock = vi.fn(share);
+		vi.stubGlobal(
+			"navigator",
+			Object.assign(Object.create(navigator), {
+				share: shareMock,
+				canShare: () => true
+			})
+		);
+		return shareMock;
+	}
+
+	async function openSummary() {
+		const user = await open(SUMMARY_PATH);
+		await untilVisible(() =>
+			expect(
+				screen.getByRole("button", { name: "Compartir resumen" })
+			).toBeInTheDocument()
+		);
+		return user;
+	}
+
+	it("offers to share only once the summary has loaded", async () => {
+		await open(SUMMARY_PATH);
+		expect(
+			screen.queryByRole("button", { name: "Compartir resumen" })
+		).not.toBeInTheDocument();
+
+		serverDown = true;
+		await untilVisible(() =>
+			expect(
+				screen.getByRole("button", { name: "Reintentar" })
+			).toBeInTheDocument()
+		);
+		expect(
+			screen.queryByRole("button", { name: "Compartir resumen" })
+		).not.toBeInTheDocument();
+	});
+
+	it("shares the summary of a deactivated contact once per tap", async () => {
+		stored = summaryFixture({
+			contact: {
+				id: PRICI_ID,
+				name: "Prici",
+				deletedAt: "2026-12-10T12:00:00.000Z"
+			}
+		});
+		const user = await openSummary();
+		let closeMenu: () => void = () => undefined;
+		const share = stubSharing(
+			() => new Promise<void>(resolve => (closeMenu = resolve))
+		);
+		const button = screen.getByRole("button", {
+			name: "Compartir resumen"
+		});
+
+		await user.dblClick(button);
+
+		expect(share).toHaveBeenCalledExactlyOnceWith({
+			text: expect.stringMatching(
+				/^Resumen de diciembre 2026\n[^]*Me debes\n[^]*\$810\.000$/
+			)
+		});
+		expect(button).toHaveAttribute("aria-busy", "true");
+
+		closeMenu();
+		await waitFor(() => expect(button).not.toHaveAttribute("aria-busy"));
+		await user.click(button);
+		expect(share).toHaveBeenCalledTimes(2);
+		closeMenu();
+	});
+
+	it("copies the summary and says so when the browser cannot share", async () => {
+		const user = await openSummary();
+
+		await user.click(
+			screen.getByRole("button", { name: "Compartir resumen" })
+		);
+
+		expect(await screen.findByText(/Resumen copiado/)).toBeInTheDocument();
+		expect(await navigator.clipboard.readText()).toContain(
+			"Resumen de diciembre 2026"
+		);
+	});
+
+	it("says nothing when the share menu is closed without sharing", async () => {
+		const user = await openSummary();
+		stubSharing(() =>
+			Promise.reject(new DOMException("closed", "AbortError"))
+		);
+		const button = screen.getByRole("button", {
+			name: "Compartir resumen"
+		});
+
+		await user.click(button);
+		await waitFor(() => expect(button).not.toHaveAttribute("aria-busy"));
+		await new Promise(resolve => setTimeout(resolve, 50));
+
+		expect(
+			screen.queryByText(/No se pudo compartir|copiado/)
+		).not.toBeInTheDocument();
+	});
+
+	it("warns when sharing fails", async () => {
+		const user = await openSummary();
+		stubSharing(() =>
+			Promise.reject(new DOMException("denied", "NotAllowedError"))
+		);
+
+		await user.click(
+			screen.getByRole("button", { name: "Compartir resumen" })
+		);
+
+		expect(
+			await screen.findByText(/No se pudo compartir el resumen/)
+		).toBeInTheDocument();
+	});
+
 	it("explains the empty groups of a contact without movements", async () => {
 		stored = summaryFixture({
 			shared: { lines: [], subtotal: 0 },
