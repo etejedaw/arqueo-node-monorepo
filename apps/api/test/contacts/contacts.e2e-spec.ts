@@ -7,8 +7,14 @@ import {
 import { Method, send, UNKNOWN_ID } from "../helpers/contacts.helper";
 import {
 	contactById,
+	createAdjustment,
 	createContact,
 	createInactiveContact,
+	createPeriod,
+	createSection,
+	createSeries,
+	createSplit,
+	createTransaction,
 	createUser,
 	usersRepository
 } from "../helpers/factories.helper";
@@ -19,13 +25,27 @@ import {
 	keysOf
 } from "../helpers/http.helper";
 
-const CONTACT_KEYS = ["createdAt", "deletedAt", "id", "name", "updatedAt"];
+const CONTACT_KEYS = [
+	"alias",
+	"createdAt",
+	"deletedAt",
+	"email",
+	"id",
+	"name",
+	"updatedAt"
+];
+const EMAIL = "prici@arqueo.test";
+const EMAIL_IN_USE = "CONTACT_EMAIL_ALREADY_IN_USE";
+const INVALID_ALIASES = ["", "   ", "🌵", 9, ["Pri"], "a".repeat(81)];
+const INVALID_EMAILS = ["", "   ", "sin-arroba", "a@", "@b.cl", 9, [EMAIL]];
 
 useTestApp();
 
 interface ContactBody {
 	id: string;
 	name: string;
+	alias: string | null;
+	email: string | null;
 	deletedAt: string | null;
 }
 
@@ -40,7 +60,8 @@ describe("session on every contacts endpoint", () => {
 		["post", ""],
 		["patch", `/${UNKNOWN_ID}`],
 		["patch", `/${UNKNOWN_ID}/deactivate`],
-		["patch", `/${UNKNOWN_ID}/reactivate`]
+		["patch", `/${UNKNOWN_ID}/reactivate`],
+		["delete", `/${UNKNOWN_ID}`]
 	])(
 		"%s /api/v1/contacts%s answers 401 without a session",
 		async (method, path) => {
@@ -125,10 +146,11 @@ describe("GET /api/v1/contacts", () => {
 });
 
 describe("GET /api/v1/contacts/:id", () => {
-	it("answers a contact with exactly the documented fields, without its email", async () => {
+	it("answers a contact with exactly the documented fields", async () => {
 		const { user, authorization } = await createUserWithSession();
 		const contact = await createContact(user.id, {
-			email: "prici@arqueo.test"
+			alias: "Pri",
+			email: EMAIL
 		});
 
 		const response = await send(
@@ -142,6 +164,8 @@ describe("GET /api/v1/contacts/:id", () => {
 		expect(response.body).toMatchObject({
 			id: contact.id,
 			name: "Prici",
+			alias: "Pri",
+			email: EMAIL,
 			deletedAt: null
 		});
 	});
@@ -167,7 +191,8 @@ describe("contacts that cannot be reached by id", () => {
 		["get", ""],
 		["patch", ""],
 		["patch", "/deactivate"],
-		["patch", "/reactivate"]
+		["patch", "/reactivate"],
+		["delete", ""]
 	])("%s /api/v1/contacts/:id%s", async (method, path) => {
 		const { authorization } = await createUserWithSession();
 		const foreign = await createContact((await createUser()).id);
@@ -209,11 +234,13 @@ describe("POST /api/v1/contacts", () => {
 		expect(keysOf(response.body)).toEqual(CONTACT_KEYS);
 		expect(response.body).toMatchObject({
 			name: "Ñusta Pérez 🌵",
+			alias: null,
+			email: null,
 			deletedAt: null
 		});
 		expect(
 			await contactById((response.body as ContactBody).id)
-		).toMatchObject({ ownerUserId: user.id, email: null });
+		).toMatchObject({ ownerUserId: user.id, alias: null, email: null });
 	});
 
 	it.each([
@@ -247,16 +274,128 @@ describe("POST /api/v1/contacts", () => {
 		expect(responses.map(({ status }) => status)).toEqual([201, 201]);
 	});
 
-	it("rejects the email and the owner", async () => {
+	it("trims the alias and normalizes the email", async () => {
+		const { authorization } = await createUserWithSession();
+
+		const response = await send("post", "/contacts", authorization, {
+			name: "Prici",
+			alias: "  La Pri 🌵 ",
+			email: "  PRICI@Arqueo.TEST \t"
+		});
+
+		expect(response.status).toBe(201);
+		const details = { alias: "La Pri 🌵", email: EMAIL };
+		expect(response.body).toMatchObject(details);
+		expect(
+			await contactById((response.body as ContactBody).id)
+		).toMatchObject(details);
+	});
+
+	it("accepts a null alias and email, and repeats them between contacts", async () => {
+		const { authorization } = await createUserWithSession();
+		const body = { name: "Prici", alias: null, email: null };
+
+		for (let attempt = 0; attempt < 2; attempt++) {
+			const response = await send(
+				"post",
+				"/contacts",
+				authorization,
+				body
+			);
+
+			expect(response.status).toBe(201);
+			expect(response.body).toMatchObject(body);
+		}
+	});
+
+	it("accepts the same alias in two contacts", async () => {
+		const { authorization } = await createUserWithSession();
+		const body = { name: "Prici", alias: "a".repeat(80) };
+
+		for (let attempt = 0; attempt < 2; attempt++)
+			expect(
+				(await send("post", "/contacts", authorization, body)).status
+			).toBe(201);
+	});
+
+	it.each(INVALID_ALIASES)("rejects the alias %p", async alias => {
+		const { authorization } = await createUserWithSession();
+
+		expectValidationError(
+			await send("post", "/contacts", authorization, {
+				name: "Prici",
+				alias
+			}),
+			["alias"]
+		);
+	});
+
+	it.each(INVALID_EMAILS)("rejects the email %p", async email => {
+		const { authorization } = await createUserWithSession();
+
+		expectValidationError(
+			await send("post", "/contacts", authorization, {
+				name: "Prici",
+				email
+			}),
+			["email"]
+		);
+	});
+
+	it("answers 409 for the email of another contact, also deactivated", async () => {
+		const { user, authorization } = await createUserWithSession();
+		await createContact(user.id, { email: EMAIL });
+		await createInactiveContact(user.id, { email: "ana@arqueo.test" });
+
+		for (const email of [EMAIL.toUpperCase(), "ana@arqueo.test"])
+			expectError(
+				await send("post", "/contacts", authorization, {
+					name: "Otra",
+					email
+				}),
+				409,
+				EMAIL_IN_USE
+			);
+	});
+
+	it("accepts an email that another user has in their contacts", async () => {
+		const { authorization } = await createUserWithSession();
+		await createContact((await createUser()).id, { email: EMAIL });
+
+		const response = await send("post", "/contacts", authorization, {
+			name: "Prici",
+			email: EMAIL
+		});
+
+		expect(response.status).toBe(201);
+	});
+
+	it("keeps one contact when the same email is created at once", async () => {
+		const { authorization } = await createUserWithSession();
+		const body = { name: "Prici", email: EMAIL };
+
+		const responses = await Promise.all(
+			[1, 2, 3, 4].map(() =>
+				send("post", "/contacts", authorization, body)
+			)
+		);
+
+		expect(responses.map(({ status }) => status).sort()).toEqual([
+			201, 409, 409, 409
+		]);
+		for (const response of responses.filter(({ status }) => status === 409))
+			expectError(response, 409, EMAIL_IN_USE);
+	});
+
+	it("rejects the owner", async () => {
 		const { authorization } = await createUserWithSession();
 
 		expectUnknownFields(
 			await send("post", "/contacts", authorization, {
 				name: "Prici",
-				email: "prici@arqueo.test",
 				ownerUserId: UNKNOWN_ID
 			}),
-			["email", "ownerUserId"]
+			["ownerUserId"]
 		);
 	});
 });
@@ -285,6 +424,98 @@ describe("PATCH /api/v1/contacts/:id", () => {
 			await send("patch", `/contacts/${id}`, authorization, { name }),
 			["name"]
 		);
+	});
+
+	it("changes only the fields it receives and clears them with null", async () => {
+		const { user, authorization } = await createUserWithSession();
+		const { id } = await createContact(user.id);
+		const path = `/contacts/${id}`;
+
+		const filled = await send("patch", path, authorization, {
+			alias: " Pri ",
+			email: " PRICI@arqueo.test "
+		});
+		const withoutAlias = await send("patch", path, authorization, {
+			alias: null
+		});
+		const withoutEmail = await send("patch", path, authorization, {
+			email: null
+		});
+
+		expect(filled.body).toMatchObject({
+			name: "Prici",
+			alias: "Pri",
+			email: EMAIL
+		});
+		expect(withoutAlias.body).toMatchObject({ alias: null, email: EMAIL });
+		expect(withoutEmail.body).toMatchObject({
+			name: "Prici",
+			alias: null,
+			email: null
+		});
+		expect(await contactById(id)).toMatchObject({
+			name: "Prici",
+			alias: null,
+			email: null
+		});
+	});
+
+	it.each(INVALID_ALIASES)("rejects the alias %p", async alias => {
+		const { user, authorization } = await createUserWithSession();
+		const { id } = await createContact(user.id);
+
+		expectValidationError(
+			await send("patch", `/contacts/${id}`, authorization, { alias }),
+			["alias"]
+		);
+	});
+
+	it.each(INVALID_EMAILS)("rejects the email %p", async email => {
+		const { user, authorization } = await createUserWithSession();
+		const { id } = await createContact(user.id);
+
+		expectValidationError(
+			await send("patch", `/contacts/${id}`, authorization, { email }),
+			["email"]
+		);
+	});
+
+	it("answers 409 for the email of another contact and accepts its own", async () => {
+		const { user, authorization } = await createUserWithSession();
+		const { id } = await createContact(user.id, { email: EMAIL });
+		await createInactiveContact(user.id, { email: "ana@arqueo.test" });
+
+		const own = await send("patch", `/contacts/${id}`, authorization, {
+			email: EMAIL
+		});
+
+		expect(own.status).toBe(200);
+		expectError(
+			await send("patch", `/contacts/${id}`, authorization, {
+				email: "ana@arqueo.test"
+			}),
+			409,
+			EMAIL_IN_USE
+		);
+		expect((await contactById(id))?.email).toBe(EMAIL);
+	});
+
+	it("gives the email to only one of the contacts that ask for it at once", async () => {
+		const { user, authorization } = await createUserWithSession();
+		const juan = await createContact(user.id, { name: "Juan" });
+		const ana = await createContact(user.id, { name: "Ana" });
+		const body = { email: EMAIL };
+
+		const responses = await Promise.all([
+			send("patch", `/contacts/${juan.id}`, authorization, body),
+			send("patch", `/contacts/${ana.id}`, authorization, body),
+			send("post", "/contacts", authorization, { name: "Zoe", ...body })
+		]);
+
+		const rejected = responses.filter(({ status }) => status === 409);
+		expect(rejected).toHaveLength(2);
+		for (const response of rejected)
+			expectError(response, 409, EMAIL_IN_USE);
 	});
 
 	it("answers 404 for a deactivated contact", async () => {
@@ -350,3 +581,128 @@ describe("PATCH /api/v1/contacts/:id/deactivate and /reactivate", () => {
 		]);
 	});
 });
+
+describe("DELETE /api/v1/contacts/:id", () => {
+	it("deletes a deactivated contact for good and frees its email", async () => {
+		const { user, authorization } = await createUserWithSession();
+		const { id } = await createInactiveContact(user.id, { email: EMAIL });
+
+		const response = await send("delete", `/contacts/${id}`, authorization);
+
+		expect(response.status).toBe(204);
+		expect(response.body).toEqual({});
+		expect(await contactById(id)).toBeNull();
+		expectError(
+			await send("delete", `/contacts/${id}`, authorization),
+			404,
+			"CONTACT_NOT_FOUND"
+		);
+		const created = await send("post", "/contacts", authorization, {
+			name: "Prici",
+			email: EMAIL
+		});
+		expect(created.status).toBe(201);
+	});
+
+	it("answers 409 for an active contact, even if it is used", async () => {
+		const { user, authorization } = await createUserWithSession();
+		const { id } = await createContact(user.id);
+		const period = await createPeriod(user.id, 2026, 12);
+		await createSection(period.id, { defaultContactId: id });
+
+		expectError(
+			await send("delete", `/contacts/${id}`, authorization),
+			409,
+			"CONTACT_STILL_ACTIVE"
+		);
+		expect(await contactById(id)).toMatchObject({ deletedAt: null });
+	});
+
+	it.each<[string, (use: ContactUse) => Promise<unknown>]>([
+		[
+			"a section",
+			({ periodId, contactId }) =>
+				createSection(periodId, { defaultContactId: contactId })
+		],
+		[
+			"a transaction",
+			({ sectionId, contactId }) =>
+				createTransaction(sectionId, { contactId })
+		],
+		[
+			"a split",
+			async ({ sectionId, contactId }) =>
+				createSplit((await createTransaction(sectionId)).id, contactId)
+		],
+		[
+			"the debtor of a series",
+			({ userId, contactId }) =>
+				createSeries(userId, {
+					kind: "installment",
+					installmentTotal: 3,
+					debtorContactId: contactId,
+					debtorAmount: 1000
+				})
+		],
+		[
+			"an adjustment",
+			({ periodId, contactId }) => createAdjustment(periodId, contactId)
+		]
+	])("answers 409 and keeps a contact used in %s", async (_place, use) => {
+		const { user, authorization } = await createUserWithSession();
+		const { id } = await createInactiveContact(user.id);
+		const period = await createPeriod(user.id, 2026, 12);
+		const section = await createSection(period.id);
+		await use({
+			userId: user.id,
+			periodId: period.id,
+			sectionId: section.id,
+			contactId: id
+		});
+
+		expectError(
+			await send("delete", `/contacts/${id}`, authorization),
+			409,
+			"CONTACT_IN_USE"
+		);
+		expect((await contactById(id))?.deletedAt).toBeInstanceOf(Date);
+	});
+
+	it("deletes it once when it is clicked twice", async () => {
+		const { user, authorization } = await createUserWithSession();
+		const { id } = await createInactiveContact(user.id);
+
+		const responses = await Promise.all(
+			[1, 2, 3].map(() =>
+				send("delete", `/contacts/${id}`, authorization)
+			)
+		);
+
+		expect(responses.map(({ status }) => status).sort()).toEqual([
+			204, 404, 404
+		]);
+	});
+
+	it("never deletes a contact that was reactivated first", async () => {
+		const { user, authorization } = await createUserWithSession();
+		const { id } = await createInactiveContact(user.id);
+
+		const [reactivated, deleted] = await Promise.all([
+			send("patch", `/contacts/${id}/reactivate`, authorization),
+			send("delete", `/contacts/${id}`, authorization)
+		]);
+
+		expect([
+			[204, 409],
+			[404, 204]
+		]).toContainEqual([reactivated.status, deleted.status]);
+		expect((await contactById(id)) === null).toBe(deleted.status === 204);
+	});
+});
+
+interface ContactUse {
+	userId: string;
+	periodId: string;
+	sectionId: string;
+	contactId: string;
+}

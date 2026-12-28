@@ -24,6 +24,7 @@ export class Contact {
 	ownerUser: unknown;
 
 	@Column() name: string;
+	@Column({ type: "varchar", nullable: true }) alias: string | null;
 	@Column({ type: "varchar", nullable: true }) email: string | null;
 	@CreateDateColumn({ type: "timestamptz" }) createdAt: Date;
 	@UpdateDateColumn({ type: "timestamptz" }) updatedAt: Date;

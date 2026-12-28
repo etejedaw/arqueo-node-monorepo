@@ -1,0 +1,2 @@
+export const FOREIGN_KEY_VIOLATION = "23503";
+export const MAX_CONTACT_TEXT_LENGTH = 80;

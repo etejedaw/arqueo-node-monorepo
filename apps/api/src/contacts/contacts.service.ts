@@ -1,8 +1,14 @@
 import { Injectable } from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
-import { EntityManager, In, Repository } from "typeorm";
+import { EntityManager, In, QueryFailedError, Repository } from "typeorm";
 
-import { ContactNotFoundError } from "./contacts.errors";
+import { FOREIGN_KEY_VIOLATION } from "./contacts.constants";
+import {
+	ContactEmailAlreadyInUseError,
+	ContactInUseError,
+	ContactNotFoundError,
+	ContactStillActiveError
+} from "./contacts.errors";
 import { CreateContactDto } from "./dto/create-contact.dto";
 import { UpdateContactDto } from "./dto/update-contact.dto";
 import { Contact } from "./entities/contact.entity";
@@ -47,12 +53,25 @@ export class ContactsService {
 		userId: string,
 		createContactDto: CreateContactDto
 	): Promise<Contact> {
-		const contact = this.contactsRepository.create({
-			name: createContactDto.name,
-			ownerUserId: userId
-		});
+		const { name, alias = null, email = null } = createContactDto;
 
-		return await this.contactsRepository.save(contact);
+		return await this.contactsRepository.manager.transaction(
+			async manager => {
+				if (email) {
+					await this.lockOwnerEmails(manager, userId);
+					await this.assertEmailIsFree(manager, userId, email);
+				}
+
+				return await manager.save(
+					manager.create(Contact, {
+						name,
+						alias,
+						email,
+						ownerUserId: userId
+					})
+				);
+			}
+		);
 	}
 
 	async update(
@@ -62,12 +81,18 @@ export class ContactsService {
 	): Promise<Contact> {
 		return await this.contactsRepository.manager.transaction(
 			async manager => {
+				const { email } = updateContactDto;
+				if (email) await this.lockOwnerEmails(manager, userId);
+
 				const contact = await this.lockForUpdate(
 					manager,
 					userId,
 					id,
 					"active"
 				);
+				if (email && email !== contact.email)
+					await this.assertEmailIsFree(manager, userId, email);
+
 				manager.merge(Contact, contact, updateContactDto);
 
 				return await manager.save(contact);
@@ -96,6 +121,21 @@ export class ContactsService {
 				"all"
 			);
 			if (contact.deletedAt) await manager.restore(Contact, { id });
+		});
+	}
+
+	async delete(userId: string, id: string): Promise<void> {
+		await this.contactsRepository.manager.transaction(async manager => {
+			const contact = await this.lockForUpdate(
+				manager,
+				userId,
+				id,
+				"all"
+			);
+			if (!contact.deletedAt) throw new ContactStillActiveError(id);
+
+			await manager.delete(Contact, { id });
+			await this.assertUnused(manager, id);
 		});
 	}
 
@@ -128,6 +168,46 @@ export class ContactsService {
 		if (!contact) throw new ContactNotFoundError(id);
 
 		return contact;
+	}
+
+	private async lockOwnerEmails(
+		manager: EntityManager,
+		userId: string
+	): Promise<void> {
+		await manager.findOne("User", {
+			where: { id: userId },
+			lock: { mode: "for_no_key_update" }
+		});
+	}
+
+	private async assertEmailIsFree(
+		manager: EntityManager,
+		userId: string,
+		email: string
+	): Promise<void> {
+		const existing = await manager.findOne(Contact, {
+			where: { ownerUserId: userId, email },
+			withDeleted: true
+		});
+		if (existing) throw new ContactEmailAlreadyInUseError(email);
+	}
+
+	private async assertUnused(
+		manager: EntityManager,
+		id: string
+	): Promise<void> {
+		try {
+			await manager.query("SET CONSTRAINTS ALL IMMEDIATE");
+		} catch (error) {
+			if (
+				error instanceof QueryFailedError &&
+				(error.driverError as { code?: string }).code ===
+					FOREIGN_KEY_VIOLATION
+			)
+				throw new ContactInUseError(id);
+
+			throw error;
+		}
 	}
 
 	private async lockForUpdate(

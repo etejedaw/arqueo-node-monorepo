@@ -11,6 +11,33 @@ export class ContactNotFoundError extends DomainError {
 	}
 }
 
+export class ContactEmailAlreadyInUseError extends DomainError {
+	readonly code = "CONTACT_EMAIL_ALREADY_IN_USE";
+
+	constructor(readonly email: string) {
+		super("Another contact already has that email");
+	}
+}
+
+export class ContactStillActiveError extends DomainError {
+	readonly code = "CONTACT_STILL_ACTIVE";
+
+	constructor(readonly contactId: string) {
+		super("The contact must be deactivated before deleting it");
+	}
+}
+
+export class ContactInUseError extends DomainError {
+	readonly code = "CONTACT_IN_USE";
+
+	constructor(readonly contactId: string) {
+		super("The contact is still used in some month");
+	}
+}
+
 export const ContactsErrorsFilter = createErrorsFilter([
-	[ContactNotFoundError, HttpStatus.NOT_FOUND]
+	[ContactNotFoundError, HttpStatus.NOT_FOUND],
+	[ContactEmailAlreadyInUseError, HttpStatus.CONFLICT],
+	[ContactStillActiveError, HttpStatus.CONFLICT],
+	[ContactInUseError, HttpStatus.CONFLICT]
 ]);
