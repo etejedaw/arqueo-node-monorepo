@@ -2,6 +2,7 @@
 
 Las decisiones de `apps/landing` que no se ven en el código, con su razón. Es la página del proyecto de código abierto, no la de una instancia: una instancia no tiene a quién hablarle, porque no hay registro.
 
+- **Se publica aparte de la imagen de la app**, para que cada instalación no cargue con la página promocional.
 - **Está solo en español y sin analítica ni telemetría.** La página promete que nadie sigue a quien usa Arqueo, y eso la incluye.
 - **La demo del hero tiene que verse como la app.** Es una copia hecha a mano en `render-ledger.ts`, no la app: si cambia el diseño del mes o del resumen de un contacto en `apps/web`, cambia también aquí. Lo mismo vale para el correo de `ContactEmail.astro`.
 - **La demo no muestra controles que no hacen nada**, porque se presenta como algo que se puede tocar.
