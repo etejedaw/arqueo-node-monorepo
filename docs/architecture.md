@@ -119,6 +119,8 @@ Los roles y los permisos de cada uno se definen en `src/auth/auth.permissions.ts
 
 - **Las tools llaman a los services, no a los endpoints**, y cada una declara su `@Serialize`: sin él la respuesta sale vacía, igual que en un controller.
 - **Una clase de tools lleva `@UseFilters(McpErrorsFilter)`.** Los filtros globales escriben una respuesta HTTP, que en una llamada MCP no existe.
+- **Una tool que edita o borra lleva `DESTRUCTIVE_TOOL`, y una que solo agrega, `WRITE_TOOL`**, que es lo que la especificación entiende por destructivo: el cliente puede pedir confirmación según eso.
+- **El schema de una tool describe la entrada y el DTO la valida**, para que las reglas vivan en un solo lugar y el error diga qué campo falla.
 - **Un guard, pipe, interceptor o filtro global también corre en las llamadas MCP**, donde `switchToHttp()` no devuelve el request. El que lo lea revisa antes `context.getType()`.
 - **Un token de OAuth solo sirve en `/api/mcp`, y uno de la sesión no sirve ahí.** Por eso los de OAuth son opacos y no un JWT firmado con el secreto de la sesión.
 - **`PUBLIC_URL` es el origen con que los tokens quedan atados a esta instancia**, y las URLs que publica OAuth salen de ella y no de los headers del request, que un cliente puede inventar. Cambiarla desconecta las apps.
@@ -126,6 +128,7 @@ Los roles y los permisos de cada uno se definen en `src/auth/auth.permissions.ts
 - **La cookie de sesión de `oidc-provider` se descarta en cada request**, para que siempre se pida permiso y una cuenta no herede la conexión que otra dejó en el mismo navegador.
 - **Las claves de `oidc-provider` se generan al arrancar**: solo firman cookies de una autorización en curso y tokens de identidad, que no se usan. Un reinicio corta las autorizaciones a medias, no las conexiones.
 - **`oauth_records` guarda el hash de cada código y token**, nunca su valor, y una tarea diaria borra los vencidos.
+- **Guardar un token bloquea su permiso, y desconectar una app también, siempre en el orden usuario → permiso.** `oidc-provider` gasta el refresh token y guarda el nuevo por separado: sin el bloqueo, desconectar en medio deja un token vivo.
 
 ## Límite de requests
 

@@ -20,6 +20,7 @@ Las decisiones del negocio que no se pueden inferir leyendo el código, con su r
 - **Una app conectada solo ve finanzas, y solo las de quien le dio permiso.** Nunca el perfil, la contraseña ni la administración de cuentas, aunque quien la conecte sea administrador.
 - **Una app conectada anota, corrige y borra lo del día a día, no la estructura del libro.** Por eso borrar meses, secciones o contactos y configurar las secciones se hace solo en la web: un error ahí se lleva mucho más que un asiento.
 - **Una conexión dura 30 días** y después se vuelve a pedir permiso, para que una app olvidada no conserve el acceso para siempre. Cambiar la contraseña, o que la cuenta se desactive o se borre, la corta antes.
+- **Quien dio el permiso puede quitarlo cuando quiera.** Por eso ve sus apps conectadas en su cuenta y desconectar una rige de inmediato. Lo que la app ya anotó se queda, porque son sus finanzas y no de la app.
 
 ## Los meses
 
