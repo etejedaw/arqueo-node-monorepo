@@ -413,6 +413,7 @@ textarea.ui-input {
 
 @media (pointer: coarse), (max-width: 767px) {
 	.ui-button,
+	.ui-button[data-size="sm"],
 	.ui-icon-button {
 		min-height: 44px;
 	}

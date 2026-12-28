@@ -132,7 +132,6 @@
 			uiButton
 			variant="ghost"
 			size="sm"
-			class="tap:!min-h-[44px]"
 			type="button"
 			(click)="keepItem()"
 		>
@@ -143,7 +142,6 @@
 			uiButton
 			variant="danger"
 			size="sm"
-			class="tap:!min-h-[44px]"
 			type="button"
 			[attr.aria-busy]="busy() || null"
 			(click)="remove()"
@@ -156,7 +154,6 @@
 			uiButton
 			variant="danger-ghost"
 			size="sm"
-			class="tap:!min-h-[44px]"
 			type="button"
 			(click)="askRemove()"
 		>
@@ -171,7 +168,6 @@
 				uiButton
 				variant="ghost"
 				size="sm"
-				class="tap:!min-h-[44px]"
 				type="button"
 				(click)="cancelled.emit()"
 			>
@@ -181,7 +177,6 @@
 				uiButton
 				variant="secondary"
 				size="sm"
-				class="tap:!min-h-[44px]"
 				type="button"
 				[attr.aria-busy]="busy() || null"
 				(click)="save()"
