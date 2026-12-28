@@ -10,7 +10,14 @@ const PERCENT_FORMAT = new Intl.NumberFormat(APP_LOCALE, {
 });
 
 export function formatMoney(value: number): string {
-	return formatCurrency(value, APP_LOCALE, "$", APP_CURRENCY, "1.0-0");
+	const amount = formatCurrency(
+		Math.abs(value),
+		APP_LOCALE,
+		"$",
+		APP_CURRENCY,
+		"1.0-0"
+	);
+	return value < 0 ? `${MINUS_SIGN}${amount}` : amount;
 }
 
 export function formatSignedMoney(value: number, type: SectionType): string {

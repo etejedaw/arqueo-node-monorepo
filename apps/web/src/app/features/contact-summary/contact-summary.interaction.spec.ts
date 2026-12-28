@@ -400,7 +400,7 @@ describe("Contact summary interaction", () => {
 			expect(group("Compartido").getByText("Freelance")).toBeVisible()
 		);
 		const shared = group("Compartido");
-		expect(shared.getByText("$-160.000")).toBeInTheDocument();
+		expect(shared.getByText("−$160.000")).toBeInTheDocument();
 		expect(
 			shared.getAllByText("su parte de una entrada que recibí")
 		).toHaveLength(1);

@@ -11,6 +11,10 @@ describe("money formatting", () => {
 		expect(formatMoney(0)).toBe("$0");
 	});
 
+	it("puts the minus sign before the currency", () => {
+		expect(formatMoney(-12999370)).toBe("−$12.999.370");
+	});
+
 	it("signs income as entering and expenses as leaving", () => {
 		expect(formatSignedMoney(2935000, "income")).toBe("+$2.935.000");
 		expect(formatSignedMoney(1343970, "expense")).toBe("−$1.343.970");
