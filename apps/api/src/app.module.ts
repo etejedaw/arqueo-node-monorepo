@@ -41,6 +41,7 @@ import { McpModule } from "./mcp/mcp.module";
 import { MonthsModule } from "./months/months.module";
 import { OauthModule } from "./oauth/oauth.module";
 import { PeriodsModule } from "./periods/periods.module";
+import { ReleasesModule } from "./releases/releases.module";
 import { SectionsModule } from "./sections/sections.module";
 import { TransactionsModule } from "./transactions/transactions.module";
 import { UsersModule } from "./users/users.module";
@@ -76,7 +77,8 @@ import { UsersModule } from "./users/users.module";
 		AdjustmentsModule,
 		OauthModule,
 		McpModule,
-		MailModule
+		MailModule,
+		ReleasesModule
 	],
 	controllers: [],
 	providers: [

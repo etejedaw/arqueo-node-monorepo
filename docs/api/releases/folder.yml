@@ -1,0 +1,8 @@
+info:
+    name: Releases
+    seq: 11
+
+request:
+    auth:
+        type: bearer
+        token: "{{TOKEN}}"

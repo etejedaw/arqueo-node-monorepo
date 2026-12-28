@@ -29,10 +29,11 @@ describe("auth permissions", () => {
 			]);
 		});
 
-		it("gives an admin everything a user has plus managing users", () => {
+		it("gives an admin everything a user has plus managing users and knowing about updates", () => {
 			expect(ROLE_PERMISSIONS.admin).toEqual([
 				...ROLE_PERMISSIONS.user,
-				"users:manage"
+				"users:manage",
+				"updates:read"
 			]);
 		});
 	});
