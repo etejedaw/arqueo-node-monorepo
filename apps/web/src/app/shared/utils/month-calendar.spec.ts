@@ -1,4 +1,6 @@
 import {
+	closestFreeMonth,
+	closestMonth,
 	compareMonths,
 	currentMonth,
 	defaultDayIn,
@@ -9,6 +11,7 @@ import {
 	monthPath,
 	nextMonth,
 	parseMonth,
+	previousMonth,
 	shortMonthLabel,
 	todayInSantiago
 } from "./month-calendar";
@@ -95,5 +98,53 @@ describe("month calendar", () => {
 		expect(monthContactsPath({ year: 2026, month: 12 })).toBe(
 			"/months/2026/12/contacts"
 		);
+	});
+
+	it("steps back over the start of a year", () => {
+		expect(previousMonth({ year: 2027, month: 1 })).toEqual({
+			year: 2026,
+			month: 12
+		});
+		expect(previousMonth({ year: 2026, month: 12 })).toEqual({
+			year: 2026,
+			month: 11
+		});
+	});
+
+	it("finds the latest earlier month and, without one, the first later month", () => {
+		const months = [
+			{ year: 2027, month: 1 },
+			{ year: 2026, month: 3 },
+			{ year: 2026, month: 10 },
+			{ year: 2026, month: 12 }
+		];
+
+		expect(closestMonth(months, { year: 2026, month: 12 })).toEqual({
+			year: 2026,
+			month: 10
+		});
+		expect(closestMonth(months, { year: 2025, month: 1 })).toEqual({
+			year: 2026,
+			month: 3
+		});
+		expect(closestMonth([], { year: 2026, month: 12 })).toBeNull();
+	});
+
+	it("finds the closest free month going back and, at the first year, going forward", () => {
+		expect(
+			closestFreeMonth(
+				[
+					{ year: 2027, month: 1 },
+					{ year: 2026, month: 12 }
+				],
+				{ year: 2027, month: 1 }
+			)
+		).toEqual({ year: 2026, month: 11 });
+		expect(
+			closestFreeMonth([{ year: 2000, month: 1 }], {
+				year: 2000,
+				month: 1
+			})
+		).toEqual({ year: 2000, month: 2 });
 	});
 });

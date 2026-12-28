@@ -71,12 +71,62 @@ export function nextMonth({ year, month }: MonthRef): MonthRef {
 		: { year, month: month + 1 };
 }
 
+export function previousMonth({ year, month }: MonthRef): MonthRef {
+	return month === 1
+		? { year: year - 1, month: MONTHS_PER_YEAR }
+		: { year, month: month - 1 };
+}
+
 export function compareMonths(a: MonthRef, b: MonthRef): number {
 	return a.year - b.year || a.month - b.month;
 }
 
 export function isSameMonth(a: MonthRef, b: MonthRef): boolean {
 	return compareMonths(a, b) === 0;
+}
+
+export function includesMonth(
+	months: readonly MonthRef[],
+	target: MonthRef
+): boolean {
+	return months.some(month => isSameMonth(month, target));
+}
+
+export function closestMonth(
+	months: readonly MonthRef[],
+	target: MonthRef
+): MonthRef | null {
+	const sorted = [...months].sort(compareMonths);
+	return (
+		sorted.filter(month => compareMonths(month, target) < 0).at(-1) ??
+		sorted.find(month => compareMonths(month, target) > 0) ??
+		null
+	);
+}
+
+export function closestFreeMonth(
+	taken: readonly MonthRef[],
+	target: MonthRef
+): MonthRef | null {
+	for (
+		let month = target;
+		month.year >= FIRST_YEAR;
+		month = previousMonth(month)
+	) {
+		if (!includesMonth(taken, month)) {
+			return month;
+		}
+	}
+	for (
+		let month = nextMonth(target);
+		month.year <= LAST_YEAR;
+		month = nextMonth(month)
+	) {
+		if (!includesMonth(taken, month)) {
+			return month;
+		}
+	}
+	return null;
 }
 
 export function monthPath({ year, month }: MonthRef): string {
