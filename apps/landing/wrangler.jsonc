@@ -1,0 +1,10 @@
+{
+	"$schema": "../../node_modules/wrangler/config-schema.json",
+	"name": "arqueo-landing",
+	"compatibility_date": "2026-12-26",
+	"assets": {
+		"directory": "./dist",
+		"not_found_handling": "404-page"
+	},
+	"routes": [{ "pattern": "arqueo.web.etejeda.dev", "custom_domain": true }]
+}

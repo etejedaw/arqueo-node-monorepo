@@ -1,0 +1,35 @@
+---
+import { REPO_URL } from "../utils/site";
+
+const links = [
+	{ href: "/changelog/", label: "Novedades" },
+	{ href: REPO_URL, label: "GitHub" }
+];
+---
+
+<footer class="mt-24 border-t border-line">
+	<div class="container-page flex min-h-24 flex-wrap items-center justify-between gap-x-5 gap-y-2 py-6 text-sm text-fg-muted">
+		<span class="font-medium text-fg">Arqueo</span>
+		<nav class="flex flex-wrap" aria-label="Pie de página">
+			{links.map(link => (
+				<a
+					href={link.href}
+					class="flex min-h-11 items-center rounded-full px-3 text-fg-secondary transition-colors hover:bg-tint hover:text-fg"
+				>
+					{link.label}
+				</a>
+			))}
+		</nav>
+		<p>
+			Hecho con <span class="text-brand">♥</span> por{" "}
+			<a
+				href="https://www.etejeda.dev"
+				target="_blank"
+				rel="noopener noreferrer"
+				class="inline-flex min-h-11 items-center text-fg-secondary transition-colors hover:text-brand"
+			>
+				Esteban Tejeda
+			</a>
+		</p>
+	</div>
+</footer>
