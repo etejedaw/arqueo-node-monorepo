@@ -1,4 +1,5 @@
 import { INestApplication } from "@nestjs/common";
+import { InMemoryMailTransport, MailTransport } from "@nestjs/mail";
 import { NestExpressApplication } from "@nestjs/platform-express";
 import { AbstractLoader, ExpressLoader } from "@nestjs/serve-static";
 import { Test } from "@nestjs/testing";
@@ -38,6 +39,8 @@ export async function createTestApp({
 		.useValue(throttlerStorage)
 		.overrideProvider(AbstractLoader)
 		.useClass(ExpressLoader)
+		.overrideProvider(MailTransport)
+		.useValue(new InMemoryMailTransport())
 		.compile();
 
 	const app = moduleRef.createNestApplication<NestExpressApplication>({
@@ -57,6 +60,7 @@ export function useTestApp(options: TestAppOptions = {}): void {
 	beforeEach(async () => {
 		await truncateAllTables(testApp().get(DataSource));
 		forgetLoginAttempts();
+		testMailbox().clear();
 	});
 
 	afterAll(async () => {
@@ -74,6 +78,10 @@ export function testApp(): INestApplication<App> {
 		throw new Error("Call useTestApp() at the top of the test file");
 
 	return currentApp;
+}
+
+export function testMailbox(): InMemoryMailTransport {
+	return testApp().get(MailTransport, { strict: false });
 }
 
 export function api() {

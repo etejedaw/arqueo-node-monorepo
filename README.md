@@ -88,6 +88,16 @@ docker run -p 3000:3000 --env-file apps/api/.env arqueo
 
 El contexto de build es la raíz del repositorio, no `apps/api`. La imagen necesita un PostgreSQL accesible con las variables `DB_*`.
 
+## Correos
+
+Arqueo envía correos por SMTP, así que sirve cualquier servidor. En producción, sin `SMTP_HOST` la app funciona igual, pero lo que necesita enviar un correo responde un error.
+
+- `SMTP_HOST` y `SMTP_PORT`: el servidor. En producción el puerto por defecto es `587`, que exige STARTTLS; con `465` la conexión va cifrada desde el inicio.
+- `SMTP_USER` y `SMTP_PASSWORD`: van las dos o ninguna.
+- `MAIL_FROM`: el remitente, como `Arqueo <arqueo@example.com>`. En producción es obligatorio si hay `SMTP_HOST`.
+
+En desarrollo no hay que configurar nada: los valores por defecto apuntan al Mailpit que levanta `npm run db`, que recibe los correos sin entregarlos y los muestra en `http://localhost:8025`. `SMTP_PORT` es también el puerto en que se publica Mailpit.
+
 ## Conectar un asistente (MCP)
 
 Arqueo trae un servidor MCP en `<PUBLIC_URL>/api/mcp`, para que un asistente como Claude consulte y anote tus finanzas. Se agrega como conector personalizado con esa URL; al conectarlo se abre Arqueo para iniciar sesión y dar el permiso.
