@@ -88,7 +88,7 @@ export class LedgerTools {
 		description:
 			"Changes the name, alias or email of a contact, in every month where it appears. A deactivated contact cannot be edited and answers CONTACT_NOT_FOUND: the user has to reactivate it on the web first.",
 		inputSchema: updateContactInput,
-		annotations: WRITE_TOOL,
+		annotations: DESTRUCTIVE_TOOL,
 		scopes: [FINANCES_WRITE_SCOPE]
 	})
 	async updateContact(
@@ -129,7 +129,7 @@ export class LedgerTools {
 		description:
 			"Changes the description, amount or order of an adjustment. Only get_contact_summary shows the adjustments of a month with their ids, one contact at a time: get_month does not include them. An adjustment cannot move to another contact or month: delete it and create it there.",
 		inputSchema: updateAdjustmentInput,
-		annotations: WRITE_TOOL,
+		annotations: DESTRUCTIVE_TOOL,
 		scopes: [FINANCES_WRITE_SCOPE]
 	})
 	async updateAdjustment(

@@ -57,7 +57,7 @@ describe("tools/list", () => {
 			update_transaction: true,
 			delete_transaction: true,
 			add_item: false,
-			update_item: false,
+			update_item: true,
 			delete_item: true,
 			pay_section: false
 		});
@@ -222,7 +222,11 @@ describe("create_transaction", () => {
 	it.each([
 		["description", { description: "---" }],
 		["date", { date: "2026-02-30" }],
-		["recurring", { recurring: true, installment: { number: 1, total: 2 } }]
+		[
+			"recurring",
+			{ recurring: true, installment: { number: 1, total: 2 } }
+		],
+		["description", { description: "ab\u0000cd" }]
 	])(
 		"tells which nested field breaks the rules of the endpoint: %s",
 		async (field, invalid) => {
@@ -245,8 +249,7 @@ describe("create_transaction", () => {
 
 	it.each([
 		["an unknown field", { myShare: 500 }],
-		["a decimal amount", { amount: 10.5 }],
-		["a character that cannot be saved", { description: "ab\u0000cd" }]
+		["a decimal amount", { amount: 10.5 }]
 	])("rejects %s", async (_case, invalid) => {
 		const { period, section } = await setupMonth();
 

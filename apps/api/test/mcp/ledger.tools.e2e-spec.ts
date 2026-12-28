@@ -33,9 +33,9 @@ describe("the ledger tools an assistant sees", () => {
 	it.each([
 		["create_month", false],
 		["create_contact", false],
-		["update_contact", false],
+		["update_contact", true],
 		["create_adjustment", false],
-		["update_adjustment", false],
+		["update_adjustment", true],
 		["delete_adjustment", true]
 	])("%s writes, destructive: %p", async (name, destructiveHint) => {
 		const { assistant } = await connectUser();

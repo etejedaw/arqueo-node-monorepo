@@ -147,7 +147,7 @@ export class TransactionTools {
 		description:
 			"Changes only the given fields of an item, and answers the whole transaction with its amount recalculated.",
 		inputSchema: updateItemInput,
-		annotations: WRITE_TOOL,
+		annotations: DESTRUCTIVE_TOOL,
 		scopes: [FINANCES_WRITE_SCOPE]
 	})
 	async updateItem(

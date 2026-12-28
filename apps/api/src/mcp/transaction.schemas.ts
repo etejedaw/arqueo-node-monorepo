@@ -4,13 +4,6 @@ import { SERIES_SCOPES } from "../transactions/types/series-scope.type";
 import { SHARE_TYPES } from "../transactions/types/share-type.type";
 import { monthInput } from "./mcp.schemas";
 
-const NULL_CHARACTER = "\u0000";
-
-const storableText = () =>
-	z.string().refine(text => !text.includes(NULL_CHARACTER), {
-		error: "Contains a character that cannot be saved"
-	});
-
 const seriesScope = z
 	.enum(SERIES_SCOPES)
 	.optional()
@@ -48,9 +41,11 @@ const transactionFields = z.strictObject({
 		.describe(
 			"The section it goes in, from the sections of that same month in get_month"
 		),
-	description: storableText().describe(
-		"Short name, up to 200 characters. For an installment write only the name of the purchase, without its number"
-	),
+	description: z
+		.string()
+		.describe(
+			"Short name, up to 200 characters. For an installment write only the name of the purchase, without its number"
+		),
 	amount: z
 		.int()
 		.describe(
@@ -71,7 +66,8 @@ const transactionFields = z.strictObject({
 		.describe(
 			"Optional day, as YYYY-MM-DD. It can be outside of the month. Null for no date"
 		),
-	notes: storableText()
+	notes: z
+		.string()
 		.nullable()
 		.optional()
 		.describe("Free text, up to 2000 characters. Null for no notes"),
@@ -136,9 +132,7 @@ const transactionFields = z.strictObject({
 });
 
 const itemFields = z.strictObject({
-	description: storableText().describe(
-		"What was bought, up to 200 characters"
-	),
+	description: z.string().describe("What was bought, up to 200 characters"),
 	amount: z
 		.int()
 		.describe(
