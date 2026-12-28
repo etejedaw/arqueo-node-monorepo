@@ -46,8 +46,14 @@ utils/       → funciones puras sin reglas de negocio que solo usa el módulo; 
 ```
 
 - **Un controller puede inyectar el service de un módulo que el suyo importa** para resolver el recurso padre (el período del usuario) y pasarle su id al service propio; la regla de negocio queda en los services.
-- **Los correos los envía el controller, después de que el service termina, y nunca un service.** Una tool de MCP usa los mismos services, así que un correo enviado desde uno saldría sin que nadie lo pidiera. Cada punto de entrada decide si lo envía; una tarea programada también lo es.
+- **Los correos los envía el controller, después de que el service termina, y nunca un service.** Una tool de MCP usa los mismos services, así que un correo enviado desde uno saldría sin que nadie lo pidiera. Cada punto de entrada decide si lo envía; una tarea programada también lo es. Los avisos de una sección sí nacen de un service, pero solo quedan anotados en `section_notices`, dentro de la transacción del cambio: el correo lo envía la tarea.
 - **El service puede recibir el DTO de entrada** (`create(userId, periodId, createSectionDto)`).
+
+## Avisos de una sección
+
+- **Todo método que escriba asientos o ítems corre dentro de `TransactionsService.trackNotices`.** Compara la sección antes y después, así que una escritura que quede fuera cambia lo que ve el contacto sin avisarle.
+- **Un aviso guarda cómo estaba la sección antes del primer cambio, no la lista de cambios.** El correo sale de comparar eso con lo que hay al enviarlo, y por eso lo que se deshace antes de enviar no se cuenta.
+- **El correo se envía sin mantener bloqueado el aviso**, para que un servidor de correo lento no frene a quien anota. Quien lo toma suma un intento y un cambio nuevo lo vuelve a 0: si al terminar no coincide, el aviso no se borra y parte de lo que ya se envió.
 
 ## API HTTP
 
@@ -169,14 +175,14 @@ Los límites viven en `src/common/throttling/throttling.constants.ts`, uno por t
 - **Montos en `bigint`**, nunca `numeric` ni `float`. El driver los lee como `number`, porque ningún monto se acerca a `Number.MAX_SAFE_INTEGER`.
 - **Softdelete donde un recurso se desactiva.** Desactivar llena `deleted_at` y las consultas de TypeORM lo excluyen solas; `withDeleted` es explícito en el código (`scope=all`). El borrado físico es un endpoint aparte. Un recurso sin softdelete es una decisión explícita, no un olvido.
 - **De los datos financieros, solo `periods`, `transaction_series` y `contacts` tienen una FK al usuario** ([por qué](business-rules.md#los-meses)). Lo demás valida su dueño a través de su padre y se borra en cascada con él. La excepción es la fila que referencia su serie con `ON DELETE SET NULL`, porque es de su mes y no de la serie. El cliente nunca manda el id de una serie; el de un contacto sí, así que asignarlo valida el dueño.
-- **Las FK hacia `contacts` son `NO ACTION` y `DEFERRABLE INITIALLY DEFERRED`.** Impiden borrar un contacto con historial, y van diferidas porque si no Postgres las revisa antes de que termine la cascada y borrar un usuario falla.
+- **Las FK hacia `contacts` son `NO ACTION` y `DEFERRABLE INITIALLY DEFERRED`.** Impiden borrar un contacto con historial, y van diferidas porque si no Postgres las revisa antes de que termine la cascada y borrar un usuario falla. La excepción es `section_notices`, que se borra en cascada: un aviso pendiente no es historial y no debe impedir borrar a su contacto.
 - **Lo ajeno responde como lo que no existe.** Un recurso de otro usuario pedido por id responde el mismo `404` que uno inexistente: un `403` confirmaría que el id existe.
 - **Relaciones con `Relation<>`.** Toda propiedad de relación dentro de un módulo se tipa como `Relation<Entidad>` (`transaction: Relation<Transaction>`). La metadata de los decoradores usaría la clase relacionada mientras el archivo se carga, y dos entidades que se importan entre sí harían fallar el arranque.
 - **Una relación hacia la entidad de otro módulo se declara con su nombre como texto** (`@ManyToOne("Section")`) y la propiedad se tipa `unknown`, sin importar la clase. TypeORM conoce la FK y `migration:generate` la genera. Una columna plana con la FK escrita a mano en la migración no sirve: TypeORM propone borrar en cada `migration:generate` las FK que no ve en las entidades.
 - **Las entidades no declaran `name` en sus columnas:** `SnakeNamingStrategy` las pasa a snake_case.
 - **Los nombres de constraints e índices los genera `SnakeNamingStrategy`, y una migración escrita a mano usa los mismos:** `pk_<tabla>`, `uq_<tabla>_<columnas>`, `fk_<tabla>_<columnas>` e `idx_<tabla>_<columnas>`. Uno de más de 63 caracteres, el límite de Postgres, lleva un nombre explícito.
 - **Leer y luego escribir filas compartidas va en una transacción con `SELECT ... FOR UPDATE`**, por ejemplo para que dos requests simultáneos no dejen la instancia sin administrador.
-- **Las filas se bloquean siempre en el orden usuario → serie → mes → sección → fila → ítem, y las de una misma tabla, ordenadas por `id`.** En otro orden, dos operaciones cruzadas, o una y un borrado en cascada, se esperan entre sí hasta que Postgres aborta una. Si se revisa un conjunto para cambiar una fila de la misma tabla, el conjunto se bloquea primero.
+- **Las filas se bloquean siempre en el orden usuario → serie → mes → sección → fila → ítem → aviso, y las de una misma tabla, ordenadas por `id`.** En otro orden, dos operaciones cruzadas, o una y un borrado en cascada, se esperan entre sí hasta que Postgres aborta una. Si se revisa un conjunto para cambiar una fila de la misma tabla, el conjunto se bloquea primero.
 - **La serie que hay que bloquear se lee primero sin bloqueo y se vuelve a leer con él.** Si entretanto la fila cambió de serie, la transacción se repite desde el principio, para no bloquear fuera de orden. La serie de una cuota y la de su deudor se bloquean juntas.
 - **Una operación que toca varios meses los bloquea a todos con `FOR SHARE`, y también las secciones donde crea o mueve filas**, para que borrar uno espere a que termine.
 - **Todo lo que escribe en un mes comprueba dentro de su transacción que esté abierto, con `PeriodsService.assertOpen` o uno de los `findOpenFor…`**, que lo bloquean. Leer `closedAt` antes, sin bloqueo, dejaría escribir en un mes que se está cerrando.
