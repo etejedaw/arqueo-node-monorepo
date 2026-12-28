@@ -26,6 +26,11 @@
 		>
 			@if (visibleServerError(); as message) {
 			<ui-alert class="mb-5">{{ message }}</ui-alert>
+			} @else if (closedByPasswordChange()) {
+			<ui-alert tone="success" class="mb-5"
+				>Cambiaste tu contraseña y cerramos todas tus sesiones. Entra
+				con la contraseña nueva.</ui-alert
+			>
 			}
 
 			<form
