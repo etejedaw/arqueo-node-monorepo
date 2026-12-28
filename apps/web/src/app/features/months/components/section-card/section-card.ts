@@ -8,9 +8,14 @@ import {
 	output,
 	viewChild
 } from "@angular/core";
+import { NgpTooltipTrigger } from "ng-primitives/tooltip";
 
 import { type Transaction } from "../../../../core/models";
-import { UiActionMenu, type UiActionMenuItem } from "../../../../shared/ui";
+import {
+	UiActionMenu,
+	type UiActionMenuItem,
+	UiTooltip
+} from "../../../../shared/ui";
 import { formatPercentOfIncome } from "../../../../shared/utils/money";
 import { MoneyPipe } from "../../../../shared/utils/money-pipe";
 import { debtorLabel, restLabel } from "../../contact-label";
@@ -48,7 +53,14 @@ const DELETE_ACTION: UiActionMenuItem = {
 
 @Component({
 	selector: "app-section-card",
-	imports: [CdkDragHandle, MoneyPipe, TransactionLine, UiActionMenu],
+	imports: [
+		CdkDragHandle,
+		MoneyPipe,
+		NgpTooltipTrigger,
+		TransactionLine,
+		UiActionMenu,
+		UiTooltip
+	],
 	template: `
 		<article [attr.aria-labelledby]="headingId()">
 			<header #header class="pb-2.5">
@@ -114,6 +126,24 @@ const DELETE_ACTION: UiActionMenuItem = {
 							>
 						</button>
 					</div>
+					@if (notifyLabel(); as label) {
+						<span
+							role="img"
+							class="inline-flex flex-none text-fg-muted"
+							[attr.aria-label]="label"
+							[ngpTooltipTrigger]="notifyTooltip"
+							[ngpTooltipTriggerOffset]="6"
+						>
+							<span
+								aria-hidden="true"
+								class="material-icons !text-lg"
+								>mail</span
+							>
+						</span>
+						<ng-template #notifyTooltip>
+							<ui-tooltip>{{ label }}</ui-tooltip>
+						</ng-template>
+					}
 					@if (editable()) {
 						<ui-action-menu
 							[label]="'Acciones de ' + card().section.name"
@@ -315,6 +345,15 @@ export class SectionCard {
 		return section.defaultContactId
 			? restLabel(contactNames, section.defaultContactId)
 			: null;
+	});
+
+	protected readonly notifyLabel = computed(() => {
+		const { section, contactNames } = this.card();
+		if (!section.notifyContact || !section.defaultContactId) {
+			return null;
+		}
+		const name = contactNames.get(section.defaultContactId);
+		return `Avisa los cambios por correo a ${name ?? "su contacto"}`;
 	});
 
 	private readonly paidLabel = computed(() => {

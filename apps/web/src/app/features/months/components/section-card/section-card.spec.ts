@@ -313,6 +313,35 @@ describe("SectionCard", () => {
 		expect(article.getByText("Arriendo")).toHaveClass("text-fg");
 	});
 
+	it("shows a mail icon that says who gets the emails of its changes", async () => {
+		const user = userEvent.setup();
+		const label = "Avisa los cambios por correo a Prici";
+		const { article } = await renderCard(
+			cardData({
+				section: sectionFixture({
+					defaultContactId: "c-prici",
+					notifyContact: true
+				})
+			})
+		);
+
+		await user.hover(article.getByRole("img", { name: label }));
+
+		expect(await screen.findByRole("tooltip")).toHaveTextContent(label);
+	});
+
+	it("has no mail icon when the section does not email its contact", async () => {
+		const { article } = await renderCard(
+			cardData({
+				section: sectionFixture({ defaultContactId: "c-prici" })
+			})
+		);
+
+		expect(
+			article.queryByRole("img", { name: /por correo/ })
+		).not.toBeInTheDocument();
+	});
+
 	it("says who gets the rest and passes the names on to its rows", async () => {
 		const { article } = await renderCard(
 			cardData({
