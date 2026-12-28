@@ -1,0 +1,35 @@
+info:
+    name: Disconnect App
+    type: http
+    seq: 10
+
+http:
+    method: DELETE
+    url: "{{BASE_URL}}/oauth/connections/{{CONNECTION_ID}}"
+    auth: inherit
+
+settings:
+    encodeUrl: true
+    timeout: 0
+    followRedirects: true
+    maxRedirects: 5
+    forwardAuthorizationHeader: true
+
+docs: |-
+    # Disconnect App
+
+    Corta una conexión y borra todos sus tokens. El access token deja de servir de inmediato, aunque la app se esté renovando en ese momento. Lo que la app anotó no se borra.
+
+    **Auth:** Bearer token
+
+    ## Path params
+    - `CONNECTION_ID` (uuid) — id de la conexión
+
+    ## Response 204
+    Sin body.
+
+    ## Errors
+    - `400 BAD_REQUEST` — el id no es un UUID.
+    - `401 UNAUTHORIZED` — falta el token de sesión, venció o el usuario fue desactivado.
+    - `404 OAUTH_CONNECTION_NOT_FOUND` — la conexión no existe, ya se cortó o es de otro usuario.
+    - `429 TOO_MANY_REQUESTS` — más de 300 requests por minuto desde la misma IP, sumando todas las rutas.

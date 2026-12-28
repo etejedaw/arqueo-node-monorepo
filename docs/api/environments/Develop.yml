@@ -9,3 +9,6 @@ variables:
     - name: INTERACTION_UID
       value: ""
       description: "Id de una solicitud de conexión, sale de la redirección de Authorize"
+    - name: CONNECTION_ID
+      value: ""
+      description: "Id de una app conectada, sale de Get All Connections"

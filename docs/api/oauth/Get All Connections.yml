@@ -1,0 +1,43 @@
+info:
+    name: Get All Connections
+    type: http
+    seq: 9
+
+http:
+    method: GET
+    url: "{{BASE_URL}}/oauth/connections"
+    auth: inherit
+
+settings:
+    encodeUrl: true
+    timeout: 0
+    followRedirects: true
+    maxRedirects: 5
+    forwardAuthorizationHeader: true
+
+docs: |-
+    # Get All Connections
+
+    Lista las apps conectadas a la cuenta del usuario de la sesión, de la más nueva a la más antigua. No trae las conexiones vencidas, las anteriores al último cambio de contraseña ni los permisos que la app nunca canjeó.
+
+    **Auth:** Bearer token
+
+    ## Response 200
+    ```json
+    [
+      {
+        "id": "<uuid>",
+        "clientName": "Claude",
+        "clientHost": "claude.ai",
+        "scopes": ["finances:read", "finances:write"],
+        "createdAt": "2026-12-01T15:04:05.000Z",
+        "expiresAt": "2026-12-31T15:04:05.000Z"
+      }
+    ]
+    ```
+
+    `clientName` lo elige la app y se lee de su documento; si no se puede descargar, trae el dominio. Sin `finances:write`, la app solo puede consultar.
+
+    ## Errors
+    - `401 UNAUTHORIZED` — falta el token de sesión, venció o el usuario fue desactivado.
+    - `429 TOO_MANY_REQUESTS` — más de 300 requests por minuto desde la misma IP, sumando todas las rutas.
