@@ -17,6 +17,9 @@ export const ERROR_MESSAGES: Readonly<Record<string, string>> = {
 	INTERNAL_ERROR:
 		"Ocurrió un error inesperado. Inténtalo de nuevo más tarde.",
 	VALIDATION_FAILED: "Revisa los datos: hay campos con valores no válidos.",
+	MAIL_DISABLED: "Esta instancia no tiene configurado el envío de correos.",
+	MAIL_SEND_ERROR:
+		"No pudimos enviar el correo. Inténtalo de nuevo más tarde.",
 	INVALID_CREDENTIALS: "El email o la contraseña no son correctos.",
 	INVALID_REFRESH_TOKEN: "Tu sesión expiró. Vuelve a iniciar sesión.",
 	REFRESH_TOKEN_ALREADY_ROTATED:
