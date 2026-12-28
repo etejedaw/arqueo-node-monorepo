@@ -3,6 +3,7 @@ import { join } from "node:path";
 
 import eslint from "@eslint/js";
 import angular from "angular-eslint";
+import eslintPluginAstro from "eslint-plugin-astro";
 import eslintPluginPrettierRecommended from "eslint-plugin-prettier/recommended";
 import simpleImportSort from "eslint-plugin-simple-import-sort";
 import globals from "globals";
@@ -16,6 +17,8 @@ export default tseslint.config(
 			"**/node_modules",
 			"**/.angular",
 			"**/out-tsc",
+			"**/.astro",
+			"**/.wrangler",
 			".worktree",
 			"tmp"
 		]
@@ -138,5 +141,25 @@ export default tseslint.config(
 			...angular.configs.templateRecommended,
 			...angular.configs.templateAccessibility
 		]
-	}
+	},
+	{
+		files: ["apps/landing/**/*.{ts,mjs,astro}"],
+		extends: [
+			eslint.configs.recommended,
+			...tseslint.configs.strict,
+			...tseslint.configs.stylistic
+		],
+		plugins: {
+			"simple-import-sort": simpleImportSort
+		},
+		rules: {
+			"@typescript-eslint/no-non-null-assertion": "off",
+			"simple-import-sort/imports": "error",
+			"simple-import-sort/exports": "error",
+			curly: ["error", "all"],
+			eqeqeq: ["error", "always"],
+			"no-console": ["error", { allow: ["warn", "error"] }]
+		}
+	},
+	...eslintPluginAstro.configs.recommended
 );

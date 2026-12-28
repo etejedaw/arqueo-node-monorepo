@@ -1,6 +1,6 @@
 {
 	"name": "arqueo",
-	"version": "0.0.1",
+	"version": "1.0.0",
 	"private": true,
 	"author": "Esteban Tejeda <contacto@etejeda.dev> (https://www.etejeda.dev)",
 	"license": "AGPL-3.0-only",
@@ -9,11 +9,13 @@
 		"apps/*"
 	],
 	"scripts": {
-		"dev": "concurrently -k -n api,web -c blue,magenta \"npm run start:dev -w apps/api\" \"node scripts/wait-for-api.mjs && npm start -w apps/web\"",
+		"dev": "concurrently -k -n api,web,landing -c blue,magenta,green \"npm run start:dev -w apps/api\" \"node scripts/wait-for-api.mjs && npm start -w apps/web\" \"npm run dev -w apps/landing\"",
 		"dev:api": "npm run start:dev -w apps/api",
 		"dev:web": "npm start -w apps/web",
+		"dev:landing": "npm run dev -w apps/landing",
 		"build:api": "npm run build -w apps/api",
 		"build:web": "npm run build -w apps/web",
+		"build:landing": "npm run build -w apps/landing",
 		"db": "docker compose -f apps/api/docker-compose.yml up -d",
 		"db:down": "docker compose -f apps/api/docker-compose.yml down",
 		"test:api": "npm run test -w apps/api",
@@ -26,12 +28,12 @@
 		"seed:dev": "npm run seed:dev -w apps/api",
 		"lint": "eslint .",
 		"lint:fix": "eslint . --fix",
-		"format": "prettier --write \"apps/api/{src,test}/**/*.ts\" \"apps/web/src/**/*.{ts,html,css}\"",
-		"typecheck": "npm run typecheck -w apps/api -w apps/web",
+		"format": "prettier --write \"apps/api/{src,test}/**/*.ts\" \"apps/web/src/**/*.{ts,html,css}\" \"apps/landing/src/**/*.{astro,ts,css}\"",
+		"typecheck": "npm run typecheck -w apps/api -w apps/web -w apps/landing",
 		"prepare": "husky"
 	},
 	"lint-staged": {
-		"*.{ts,js,mjs,html}": [
+		"*.{ts,js,mjs,html,astro}": [
 			"eslint --fix",
 			"prettier --write"
 		],
@@ -45,12 +47,14 @@
 		"concurrently": "^10.1.0",
 		"eslint": "^9.18.0",
 		"eslint-config-prettier": "^10.0.1",
+		"eslint-plugin-astro": "^1.7.0",
 		"eslint-plugin-prettier": "^5.2.2",
 		"eslint-plugin-simple-import-sort": "^14.0.0",
 		"globals": "^17.0.0",
 		"husky": "^9.1.7",
 		"lint-staged": "^17.2.0",
 		"prettier": "^3.4.2",
+		"prettier-plugin-astro": "^1.1.2",
 		"typescript": "^6.0.3",
 		"typescript-eslint": "^8.71.0"
 	},
@@ -66,6 +70,7 @@
 		"esbuild": false,
 		"fsevents": false,
 		"lmdb": false,
-		"msgpackr-extract": false
+		"msgpackr-extract": false,
+		"workerd": false
 	}
 }
