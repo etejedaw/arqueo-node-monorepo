@@ -102,7 +102,7 @@ Toda respuesta de error tiene la forma `{ statusCode, code, message, details? }`
 - **La sesión tiene un vencimiento absoluto desde el login**, que la rotación hereda y no extiende. Sin él, un token robado se podría rotar para siempre.
 - **La rotación bloquea la fila del usuario antes que la del token, siempre en ese orden**, el mismo del borrado en cascada. Sin ese bloqueo, una rotación simultánea puede dejar viva una sesión que se estaba cerrando.
 - **Reusar un refresh token ya rotado cierra todas las sesiones del usuario**, porque indica que alguien más tiene una copia. La excepción es una ventana de gracia corta: ahí se toma como otra pestaña del mismo navegador y responde `409`, para que reintente con la cookie nueva.
-- **Un token anterior al último cambio de contraseña se rechaza por su fecha**, para [cerrar las sesiones](business-rules.md#la-instancia-y-sus-cuentas) sin que `users` dependa de `auth`: `users` guarda el momento del cambio, y el guard y el refresh lo comparan. Lo pone el reloj de la base, el mismo que fecha los refresh tokens.
+- **Un token anterior al último cambio de contraseña se rechaza por su fecha**, para [cerrar las sesiones](business-rules.md#la-instancia-y-sus-cuentas) sin que `users` dependa de `auth`: `users` guarda el momento del cambio, y el guard y el refresh lo comparan. Lo pone el reloj de la base, el mismo que fecha los refresh tokens. Al rechazarlo se borran solo los tokens anteriores al cambio, para que un dispositivo con la sesión vieja no cierre la que se abrió con la contraseña nueva.
 - **El refresh valida al usuario igual que el guard.** Desactivar a alguien no borra sus refresh tokens, así que al reactivarlo vuelven las sesiones que no hayan vencido.
 
 ### Roles y permisos
