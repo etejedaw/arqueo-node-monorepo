@@ -54,7 +54,7 @@ Las reglas generales de [`architecture.md`](architecture.md#código) también va
 
 ### Datos
 
-- **El frontend no calcula derivados.** Si un diseño necesita un total o un saldo que el endpoint no envía, se amplía la API: las reglas del negocio viven ahí y no se duplican en la vista. La excepción es la vista previa de lo que todavía no se guarda: la suma de los ítems de un asiento nuevo, su reparto (`previewShare`), que repite el redondeo y el tope de la API, y quién le debe a quién en una entrada (`IncomeOutcome`), que repite lo que cobra el [resumen del contacto](business-rules.md#las-cuentas-con-un-contacto). Si cambia uno, tiene que cambiar el otro.
+- **El frontend no calcula derivados.** Si un diseño necesita un total o un saldo que el endpoint no envía, se amplía la API: las reglas del negocio viven ahí y no se duplican en la vista. La excepción es la vista previa de lo que todavía no se guarda: la suma de los ítems de un asiento nuevo, su reparto (`previewShare`), que repite el redondeo y el tope de la API, y quién le debe a quién en una entrada (`IncomeOutcome`) o en una salida (`expenseOutcome`), que repite lo que cobra el [resumen del contacto](business-rules.md#las-cuentas-con-un-contacto). Si cambia uno, tiene que cambiar el otro.
 - **Un `PATCH` lleva solo los campos que cambiaron.** Con `scope=following` la API pasa a los meses siguientes todo lo que llega, así que un campo sin cambios pisaría lo que se editó a mano en ellos.
 - **Un dato secundario que falla no bloquea la pantalla.** Si no se pueden cargar los nombres de los contactos, el mes se muestra igual y la fila dice que tiene un contacto, sin nombre.
 - **Un contacto desactivado se muestra, marcado como tal, donde ya estaba asignado**, para que la fila no parezca no tener contacto.
@@ -86,14 +86,14 @@ Los tokens y su rotación están en [`architecture.md`](architecture.md#autentic
 
 - **Lo que lee el usuario va en español; el código y los nombres de los tests, en inglés.**
 - **La interfaz habla como un libro contable:** "asiento" en vez de "fila", "entrada" y "salida" en vez de "ingreso" y "egreso", "Debe" y "Haber" en las páginas del libro, y "Libro" en la navegación. En el código siguen siendo `transaction`, `income` y `expense`.
-- **Los montos se formatean con el locale `es-CL` y van con `tabular-nums`**, para que las cifras de una columna queden alineadas.
+- **Los montos se formatean con el locale `es-CL` y van con `tabular-nums`**, para que las cifras de una columna queden alineadas. Siempre con `money` o `signedMoney`, nunca con el pipe `currency`, que escribe los negativos como "$-15.000" en vez de "−$15.000".
 - **Una cuota se escribe "cuota 3 de 8"**, no "(3/8)", para que se lea igual en pantalla y en un lector.
 
 ### Estilo
 
 - **El estilo es un libro contable moderno ("Libro abierto editorial"):** papel cálido, páginas blancas, tinta casi negra y mucho aire. Sin renglones de relleno, serifas, ornamentos, degradados ni resplandores: lo clásico se leía anticuado y lo genérico no se leía como libro.
 - **Colores, sombras, radios y tamaños de texto fuera de la escala salen de los tokens** de `styles.css` y `styles/themes/`, nunca de valores sueltos ni de blanco o negro con alfa, para que un tema cambie la app entera desde un solo archivo.
-- **Un color que identifica un rol no se usa para otro.** `income` y `expense` son solo para montos, y `success` y `danger` para estados: un gasto no es un error. `brand` es para lo que se toca o se marca, y `primary` para la acción principal y el saldo.
+- **Un color que identifica un rol no se usa para otro.** `income` y `expense` son solo para montos, y `success` y `danger` para estados: un gasto no es un error. `brand` es para lo que se toca o se marca, y `primary` para la acción principal. Los tokens `balance-*` son solo para el saldo que cierra el libro: cifra amarilla sobre negro en los dos temas, porque en contabilidad el saldo final va en amarillo, y más limpia que el ocre de `warning` para no confundirla con lo que falta pagar.
 - **Nunca solo color.** Un monto lleva también su signo o su etiqueta, y un estado, su texto o su ícono: una persona con daltonismo no los distingue por el tono.
 - **Todo texto cumple un contraste de 4.5:1 en los dos temas, y el borde de un control, 3:1.** Al tocar un color se recalculan los dos. Sobre `primary` o `brand-solid` se usa su token `on-*`, nunca `text-white`, que de noche no contrasta.
 - **El tema por defecto es el de día y no se sigue `prefers-color-scheme`:** la noche es una elección explícita que se recuerda. `ThemeService` es el único que lo cambia.
@@ -106,7 +106,8 @@ Los tokens y su rotación están en [`architecture.md`](architecture.md#autentic
 - **La pantalla del mes es un libro de dos páginas enfrentadas, entradas a la izquierda y salidas a la derecha.** En celular se ve una sola, elegida con un control, porque dos columnas aprietan los montos.
 - **Tocar un asiento muestra su detalle, sin campos; editarlo es un paso aparte, con su botón.** Se abre mucho más para consultarlo que para cambiarlo, y así no se modifica por accidente.
 - **Cada pantalla tiene un solo `h1`, visible en todos sus estados**, y la navegación queda siempre a mano para salir de un mes que no existe.
-- **El lugar de un control lo decide si cambia datos o solo la vista.** Lo que crea o cambia datos va en la cabecera, con una acción primaria y una secundaria como máximo, y el resto en un menú `⋯`. Lo que solo cambia la vista va en la barra de herramientas. En celular el control se adapta, pero no cambia de zona.
+- **El lugar de un control lo decide si cambia datos o solo la vista.** Lo que crea o cambia datos va en la cabecera de lo que lo contiene, con una acción primaria y una secundaria como máximo, y el resto en un menú `⋯`. Lo que solo cambia la vista va en la barra de herramientas. En celular el control se adapta, pero no cambia de zona.
+- **En el mes, una sección se crea desde el título de su página y un asiento, al pie de su sección**, porque ahí ya se sabe de qué tipo es o a dónde va. En celular hay además un botón flotante para anotar un asiento, porque llegar al pie de la sección exige mucho scroll.
 - **Los estados son completos.** El de carga tiene la forma del contenido, el vacío explica qué falta y ofrece una acción solo si existe, y el de error dice qué pasó y cómo salir.
 - **La navegación usa enlaces (`routerLink`) y los botones quedan para acciones**, para que funcionen abrir en otra pestaña y el lector de pantalla.
 
