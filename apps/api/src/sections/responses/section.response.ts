@@ -14,4 +14,5 @@ export class SectionResponse {
 	@Expose() readonly autoPaid: boolean;
 	@Expose() readonly shareValue: number;
 	@Expose() readonly defaultContactId: string | null;
+	@Expose() readonly notifyContact: boolean;
 }

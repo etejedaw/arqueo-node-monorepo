@@ -8,6 +8,7 @@ const nonNullableFields = [
 	"countsInTotal",
 	"recurringByDefault",
 	"autoPaid",
+	"notifyContact",
 	"shareValue",
 	"name"
 ];

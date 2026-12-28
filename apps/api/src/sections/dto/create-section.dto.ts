@@ -60,6 +60,8 @@ export class CreateSectionDto {
 
 	@IsUUID() @IsOptional() readonly defaultContactId?: string | null;
 
+	@IsBoolean() @ValidateIf(isDefined) readonly notifyContact?: boolean;
+
 	@Matches(SECTION_CODE_PATTERN)
 	@MaxLength(80)
 	@IsString()

@@ -19,6 +19,7 @@ import { pickFreeCode, toSectionCode } from "./helpers/to-section-code.helper";
 import { SectionCode } from "./interfaces/section-code.interface";
 import { MAX_SORT_ORDER } from "./sections.constants";
 import {
+	InvalidNotifyContactError,
 	SectionCodeAlreadyInUseError,
 	SectionNotEmptyError,
 	SectionNotFoundError,
@@ -68,12 +69,16 @@ export class SectionsService {
 	): Promise<Section> {
 		return await this.sectionsRepository.manager.transaction(
 			async manager => {
-				if (createSectionDto.defaultContactId)
-					await this.contactsService.lockAssignable(
-						manager,
-						userId,
-						createSectionDto.defaultContactId
-					);
+				const { defaultContactId, notifyContact } = createSectionDto;
+				const contact = defaultContactId
+					? await this.contactsService.lockAssignable(
+							manager,
+							userId,
+							defaultContactId
+						)
+					: null;
+				if (notifyContact && !contact?.email)
+					throw new InvalidNotifyContactError();
 				const period = await this.periodsService.findOpenForShare(
 					userId,
 					year,
@@ -100,7 +105,14 @@ export class SectionsService {
 		const { defaultContactId } = updateSectionDto;
 		const assignsContact =
 			!!defaultContactId && defaultContactId !== section.defaultContactId;
-		this.sectionsRepository.merge(section, updateSectionDto);
+		const changesContact =
+			defaultContactId !== undefined &&
+			defaultContactId !== section.defaultContactId;
+		this.sectionsRepository.merge(section, updateSectionDto, {
+			...(changesContact && {
+				notifyContact: updateSectionDto.notifyContact ?? false
+			})
+		});
 
 		return await this.sectionsRepository.manager.transaction(
 			async manager => {
@@ -109,6 +121,12 @@ export class SectionsService {
 						manager,
 						userId,
 						defaultContactId
+					);
+				if (updateSectionDto.notifyContact)
+					await this.assertCanBeNotified(
+						manager,
+						userId,
+						section.defaultContactId
 					);
 				await this.periodsService.assertOpen(periodId, manager);
 
@@ -202,8 +220,12 @@ export class SectionsService {
 			sections.flatMap(({ defaultContactId }) => defaultContactId ?? [])
 		);
 		const activeContactIds = new Set(activeContacts.map(({ id }) => id));
-		const copies = sections.map((section, sortOrder) =>
-			repository.create({
+		const copies = sections.map((section, sortOrder) => {
+			const keepsContact =
+				section.defaultContactId !== null &&
+				activeContactIds.has(section.defaultContactId);
+
+			return repository.create({
 				periodId: toPeriodId,
 				code: section.code,
 				name: section.name,
@@ -214,13 +236,12 @@ export class SectionsService {
 				recurringByDefault: section.recurringByDefault,
 				autoPaid: section.autoPaid,
 				shareValue: section.shareValue,
-				defaultContactId:
-					section.defaultContactId !== null &&
-					activeContactIds.has(section.defaultContactId)
-						? section.defaultContactId
-						: null
-			})
-		);
+				defaultContactId: keepsContact
+					? section.defaultContactId
+					: null,
+				notifyContact: keepsContact && section.notifyContact
+			});
+		});
 
 		await repository.save(copies);
 	}
@@ -348,6 +369,18 @@ export class SectionsService {
 			.getMany();
 
 		return new Set(sections.map(section => section.code));
+	}
+
+	private async assertCanBeNotified(
+		manager: EntityManager,
+		userId: string,
+		contactId: string | null
+	): Promise<void> {
+		const contact = contactId
+			? await this.contactsService.findOne(userId, contactId, manager)
+			: null;
+		if (!contact?.email || contact.deletedAt)
+			throw new InvalidNotifyContactError();
 	}
 
 	private async assertEmpty(

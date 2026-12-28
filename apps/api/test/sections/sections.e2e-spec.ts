@@ -48,6 +48,7 @@ const SECTION_RESPONSE_KEYS = [
 	"description",
 	"id",
 	"name",
+	"notifyContact",
 	"recurringByDefault",
 	"shareValue",
 	"sortOrder",
@@ -75,6 +76,7 @@ const CONTRACT_INVALID_VALUES: Record<string, unknown[]> = {
 	countsInTotal: ["true"],
 	recurringByDefault: ["true"],
 	autoPaid: ["true"],
+	notifyContact: ["true"],
 	shareValue: [9.5, -1],
 	code: [9],
 	connect: ["false"]
@@ -98,6 +100,7 @@ const WRONG_SHAPE_VALUES: Record<string, unknown[]> = {
 	countsInTotal: ["false", 0, 1, null, [], {}, "sí"],
 	recurringByDefault: ["true", "false", 0, 1, null, [], {}, "sí"],
 	autoPaid: ["true", "false", 0, 1, null, [], {}, "sí"],
+	notifyContact: ["true", "false", 0, 1, null, [], {}, "sí"],
 	shareValue: ["9", null, true, [], {}, "abc", 1e20, "50%"],
 	code: [true, [], {}, " mi-codigo ", "mi-código", "Mi-Codigo"],
 	connect: ["true", 0, 1, [], {}, "no"]
@@ -115,7 +118,8 @@ const NULLABLE_PATCH_FIELDS = [
 	"countsInTotal",
 	"recurringByDefault",
 	"autoPaid",
-	"shareValue"
+	"shareValue",
+	"notifyContact"
 ];
 const FORBIDDEN_PATCH_FIELDS: [string, unknown][] = [
 	["code", "otro-codigo"],
@@ -475,7 +479,8 @@ describe("GET /api/v1/periods/:year/:month/sections", () => {
 			recurringByDefault: true,
 			autoPaid: true,
 			shareValue: 45,
-			defaultContactId: null
+			defaultContactId: null,
+			notifyContact: false
 		});
 	});
 
@@ -677,7 +682,8 @@ describe("POST /api/v1/periods/:year/:month/sections", () => {
 				recurringByDefault: false,
 				autoPaid: false,
 				shareValue: 100,
-				defaultContactId: null
+				defaultContactId: null,
+				notifyContact: false
 			});
 			const [stored] = await sectionsOf(periodId);
 			expect(stored).toMatchObject({
@@ -721,7 +727,8 @@ describe("POST /api/v1/periods/:year/:month/sections", () => {
 				recurringByDefault: true,
 				autoPaid: true,
 				shareValue: 45,
-				defaultContactId: null
+				defaultContactId: null,
+				notifyContact: false
 			});
 			const [stored] = await sectionsOf(periodId);
 			expect(stored).toMatchObject({
@@ -1903,6 +1910,7 @@ describe("PATCH /api/v1/periods/:year/:month/sections/:id", () => {
 				autoPaid: false,
 				shareValue: 100,
 				defaultContactId: null,
+				notifyContact: false,
 				[field]: value
 			});
 			const [stored] = await sectionsOf(periodId);
@@ -1934,7 +1942,8 @@ describe("PATCH /api/v1/periods/:year/:month/sections/:id", () => {
 				recurringByDefault: true,
 				autoPaid: true,
 				shareValue: 45,
-				defaultContactId: null
+				defaultContactId: null,
+				notifyContact: false
 			});
 		});
 
@@ -1968,7 +1977,8 @@ describe("PATCH /api/v1/periods/:year/:month/sections/:id", () => {
 				recurringByDefault: false,
 				autoPaid: false,
 				shareValue: 100,
-				defaultContactId: null
+				defaultContactId: null,
+				notifyContact: false
 			});
 			expect(await sectionsOf(periodId)).toEqual(before);
 		});

@@ -3,6 +3,7 @@ import { FILTER_CATCH_EXCEPTIONS } from "@nestjs/common/constants";
 
 import { DomainError } from "../../src/common/errors/domain.error";
 import {
+	InvalidNotifyContactError,
 	SectionCodeAlreadyInUseError,
 	SectionNotEmptyError,
 	SectionNotFoundError,
@@ -56,6 +57,28 @@ describe("sections errors", () => {
 		}
 	);
 
+	it("tells which field fails when the contact cannot be notified", () => {
+		const { status, json } = catchWith(
+			new SectionsErrorsFilter(),
+			new InvalidNotifyContactError()
+		);
+
+		expect(status).toHaveBeenCalledWith(422);
+		expect(json).toHaveBeenCalledWith(
+			expect.objectContaining({
+				code: "VALIDATION_FAILED",
+				details: [
+					{
+						field: "notifyContact",
+						messages: [
+							"Needs an active default contact with an email"
+						]
+					}
+				]
+			})
+		);
+	});
+
 	it("catches exactly the errors of the sections module", () => {
 		expect(
 			Reflect.getMetadata(FILTER_CATCH_EXCEPTIONS, SectionsErrorsFilter)
@@ -63,7 +86,8 @@ describe("sections errors", () => {
 			SectionNotFoundError,
 			SectionCodeAlreadyInUseError,
 			SectionNotEmptyError,
-			SectionOrderOutdatedError
+			SectionOrderOutdatedError,
+			InvalidNotifyContactError
 		]);
 	});
 });

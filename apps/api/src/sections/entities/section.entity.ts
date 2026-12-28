@@ -42,6 +42,7 @@ export class Section {
 	@JoinColumn()
 	defaultContact: unknown;
 
+	@Column({ type: "boolean", default: false }) notifyContact: boolean;
 	@CreateDateColumn({ type: "timestamptz" }) createdAt: Date;
 	@UpdateDateColumn({ type: "timestamptz" }) updatedAt: Date;
 }

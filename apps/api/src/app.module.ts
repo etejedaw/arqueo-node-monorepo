@@ -42,6 +42,7 @@ import { MonthsModule } from "./months/months.module";
 import { OauthModule } from "./oauth/oauth.module";
 import { PeriodsModule } from "./periods/periods.module";
 import { ReleasesModule } from "./releases/releases.module";
+import { SectionNoticesModule } from "./section-notices/section-notices.module";
 import { SectionsModule } from "./sections/sections.module";
 import { TransactionsModule } from "./transactions/transactions.module";
 import { UsersModule } from "./users/users.module";
@@ -78,7 +79,8 @@ import { UsersModule } from "./users/users.module";
 		OauthModule,
 		McpModule,
 		MailModule,
-		ReleasesModule
+		ReleasesModule,
+		SectionNoticesModule
 	],
 	controllers: [],
 	providers: [

@@ -2,6 +2,8 @@ import { HttpStatus } from "@nestjs/common";
 
 import { DomainError } from "../common/errors/domain.error";
 import { createErrorsFilter } from "../common/filters/create-errors-filter";
+import type { FieldError } from "../common/validation/field-error.interface";
+import { VALIDATION_FAILED_MESSAGE } from "../common/validation/validation-exception.factory";
 
 export class SectionNotFoundError extends DomainError {
 	readonly code = "SECTION_NOT_FOUND";
@@ -35,9 +37,24 @@ export class SectionOrderOutdatedError extends DomainError {
 	}
 }
 
+export class InvalidNotifyContactError extends DomainError {
+	readonly code = "VALIDATION_FAILED";
+	readonly details: FieldError[] = [
+		{
+			field: "notifyContact",
+			messages: ["Needs an active default contact with an email"]
+		}
+	];
+
+	constructor() {
+		super(VALIDATION_FAILED_MESSAGE);
+	}
+}
+
 export const SectionsErrorsFilter = createErrorsFilter([
 	[SectionNotFoundError, HttpStatus.NOT_FOUND],
 	[SectionCodeAlreadyInUseError, HttpStatus.CONFLICT],
 	[SectionNotEmptyError, HttpStatus.CONFLICT],
-	[SectionOrderOutdatedError, HttpStatus.CONFLICT]
+	[SectionOrderOutdatedError, HttpStatus.CONFLICT],
+	[InvalidNotifyContactError, HttpStatus.UNPROCESSABLE_ENTITY]
 ]);
