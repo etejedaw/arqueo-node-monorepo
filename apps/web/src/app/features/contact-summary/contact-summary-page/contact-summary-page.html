@@ -146,12 +146,17 @@
 				<li class="border-t border-line">
 					<app-adjustment-line
 						[adjustment]="adjustment"
+						[editable]="!current.closedAt"
 						(opened)="openAdjustment(adjustment)"
 					/>
 				</li>
 				}
 			</ul>
-			} @if (current.contact.deletedAt) {
+			} @if (current.closedAt) {
+			<p class="m-0 border-t border-line py-4 text-row text-fg-secondary">
+				El mes está cerrado: para cambiar los ajustes hay que abrirlo.
+			</p>
+			} @else if (current.contact.deletedAt) {
 			<p class="m-0 border-t border-line py-4 text-row text-fg-secondary">
 				Está desactivado: para agregarle ajustes hay que reactivarlo.
 			</p>

@@ -105,7 +105,8 @@ describe("TransactionsService", () => {
 			amount: 700000,
 			propagation: {
 				applied: [{ year: 2027, month: 1 }],
-				skipped: [{ year: 2027, month: 2 }]
+				skipped: [{ year: 2027, month: 2 }],
+				closed: []
 			}
 		});
 
@@ -130,7 +131,7 @@ describe("TransactionsService", () => {
 		expect(emitted).toBeUndefined();
 	});
 
-	it("deletes a row with its scope and completes without a value", () => {
+	it("deletes a row with its scope and answers the months it reached", () => {
 		let emitted: unknown = "nothing";
 		service
 			.remove(december, "t-rent", "following")
@@ -140,8 +141,13 @@ describe("TransactionsService", () => {
 			"/api/v1/periods/2026/12/transactions/t-rent?scope=following"
 		);
 		expect(request.request.method).toBe("DELETE");
-		request.flush(null, { status: 204, statusText: "No Content" });
+		const propagation = {
+			applied: [{ year: 2027, month: 1 }],
+			skipped: [],
+			closed: [{ year: 2027, month: 2 }]
+		};
+		request.flush({ propagation });
 
-		expect(emitted).toBeUndefined();
+		expect(emitted).toEqual(propagation);
 	});
 });

@@ -6,7 +6,8 @@ describe("propagationNotice", () => {
 		expect(
 			propagationNotice({
 				applied: [{ year: 2027, month: 1 }],
-				skipped: []
+				skipped: [],
+				closed: []
 			})
 		).toBeNull();
 	});
@@ -15,7 +16,8 @@ describe("propagationNotice", () => {
 		expect(
 			propagationNotice({
 				applied: [],
-				skipped: [{ year: 2027, month: 2 }]
+				skipped: [{ year: 2027, month: 2 }],
+				closed: []
 			})
 		).toBe("No se aplicó en febrero 2027: ese mes no tiene la sección.");
 	});
@@ -27,10 +29,26 @@ describe("propagationNotice", () => {
 				skipped: [
 					{ year: 2027, month: 1 },
 					{ year: 2027, month: 3 }
-				]
+				],
+				closed: []
 			})
 		).toBe(
 			"No se aplicó en enero 2027 y marzo 2027: esos meses no tienen la sección."
+		);
+	});
+
+	it("tells apart the months that were closed", () => {
+		expect(
+			propagationNotice({
+				applied: [],
+				skipped: [{ year: 2027, month: 1 }],
+				closed: [
+					{ year: 2027, month: 2 },
+					{ year: 2027, month: 3 }
+				]
+			})
+		).toBe(
+			"No se aplicó en enero 2027: ese mes no tiene la sección. No se aplicó en febrero 2027 y marzo 2027: esos meses están cerrados."
 		);
 	});
 });

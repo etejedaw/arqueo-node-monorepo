@@ -8,9 +8,9 @@ import { type Period } from "../../../../core/models";
 import { MonthStrip } from "./month-strip";
 
 const periods: Period[] = [
-	{ id: "p-jan", year: 2027, month: 1 },
-	{ id: "p-nov", year: 2026, month: 11 },
-	{ id: "p-dec", year: 2026, month: 12 }
+	{ id: "p-jan", year: 2027, month: 1, closedAt: null },
+	{ id: "p-nov", year: 2026, month: 11, closedAt: null },
+	{ id: "p-dec", year: 2026, month: 12, closedAt: null }
 ];
 
 describe("MonthStrip", () => {
@@ -61,6 +61,23 @@ describe("MonthStrip", () => {
 		).toHaveClass("italic");
 	});
 
+	it("marks the closed months with a lock and says it", async () => {
+		const { strip } = await renderStrip({
+			periods: periods.map(period => ({
+				...period,
+				closedAt:
+					period.month === 11 ? "2026-12-01T12:00:00.000Z" : null
+			}))
+		});
+
+		expect(
+			strip.getByRole("link", { name: "Noviembre 2026, cerrado" })
+		).toHaveTextContent("lock");
+		expect(
+			strip.getByRole("link", { name: "Diciembre 2026" })
+		).not.toHaveTextContent("lock");
+	});
+
 	it("creates the month after the last one", async () => {
 		const user = userEvent.setup();
 		const { strip, create } = await renderStrip();
@@ -106,7 +123,7 @@ describe("MonthStrip", () => {
 
 	it("stops offering the next month after the last one allowed", async () => {
 		const { strip } = await renderStrip({
-			periods: [{ id: "p-last", year: 2100, month: 12 }]
+			periods: [{ id: "p-last", year: 2100, month: 12, closedAt: null }]
 		});
 
 		expect(

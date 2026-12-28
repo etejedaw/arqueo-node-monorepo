@@ -36,6 +36,7 @@ const PAGE_COPY = {
 		side: "Debe",
 		total: "Total entradas",
 		empty: "Todavía no hay secciones de entrada.",
+		closedEmpty: "Este mes se cerró sin secciones de entrada.",
 		hint: "Crea una, como “Trabajo”, y anota dentro tu sueldo.",
 		add: "Nueva sección de entrada"
 	},
@@ -44,6 +45,7 @@ const PAGE_COPY = {
 		side: "Haber",
 		total: "Total salidas",
 		empty: "Todavía no hay secciones de salida.",
+		closedEmpty: "Este mes se cerró sin secciones de salida.",
 		hint: "Crea una, como “Hogar”, y anota dentro tu arriendo.",
 		add: "Nueva sección de salida"
 	}
@@ -75,7 +77,7 @@ const PAGE_COPY = {
 					class="inline-flex min-h-[24px] items-center rounded-full bg-tint px-2.5 text-compact font-medium text-fg-secondary"
 					>{{ copy().side }}</span
 				>
-				@if (column().cards.length > 0) {
+				@if (editable() && column().cards.length > 0) {
 					<button
 						uiButton
 						variant="secondary"
@@ -109,7 +111,10 @@ const PAGE_COPY = {
 							cdkDrag
 							(cdkDragStarted)="startDrag()"
 							class="[&.cdk-drag-placeholder]:opacity-40 motion-safe:[.cdk-drop-list-dragging_&]:transition-transform"
-							[cdkDragDisabled]="column().cards.length === 1"
+							[cdkDragDisabled]="
+								!editable() || column().cards.length === 1
+							"
+							[editable]="editable()"
 							[card]="card"
 							[paid]="paid()"
 							[collapsed]="folding().isCollapsed(card.section)"
@@ -142,25 +147,27 @@ const PAGE_COPY = {
 					class="flex flex-col items-start gap-2 rounded-card border border-dashed border-line-hover px-5 py-6"
 				>
 					<p class="m-0 text-compact font-medium">
-						{{ copy().empty }}
+						{{ editable() ? copy().empty : copy().closedEmpty }}
 					</p>
-					<p class="m-0 text-compact text-fg-secondary">
-						{{ copy().hint }}
-					</p>
-					<button
-						uiButton
-						variant="secondary"
-						size="sm"
-						type="button"
-						(click)="sectionAdded.emit(column().type)"
-					>
-						<span
-							aria-hidden="true"
-							class="material-icons text-base"
-							>add</span
+					@if (editable()) {
+						<p class="m-0 text-compact text-fg-secondary">
+							{{ copy().hint }}
+						</p>
+						<button
+							uiButton
+							variant="secondary"
+							size="sm"
+							type="button"
+							(click)="sectionAdded.emit(column().type)"
 						>
-						{{ copy().add }}
-					</button>
+							<span
+								aria-hidden="true"
+								class="material-icons text-base"
+								>add</span
+							>
+							{{ copy().add }}
+						</button>
+					}
 				</div>
 			}
 
@@ -206,6 +213,7 @@ export class LedgerPage {
 	readonly column = input.required<MonthColumn>();
 	readonly total = input.required<number>();
 	readonly balance = input<number | null>(null);
+	readonly editable = input(true);
 	readonly paid = input.required<PaidToggle>();
 	readonly folding = input.required<SectionFolding>();
 	readonly rowOpened = output<Transaction>();

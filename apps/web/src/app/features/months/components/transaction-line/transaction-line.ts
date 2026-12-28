@@ -34,6 +34,7 @@ function spoken({
 					[ariaLabel]="'Pagado: ' + row().description"
 					[checked]="paid()"
 					[busy]="saving()"
+					[disabled]="!editable()"
 					(checkedChange)="paidChange.emit($event)"
 				/>
 			}
@@ -106,6 +107,7 @@ export class TransactionLine {
 	readonly row = input.required<Transaction>();
 	readonly paid = input.required<boolean>();
 	readonly saving = input(false);
+	readonly editable = input(true);
 	readonly payable = input(true);
 	readonly autoPaid = input(false);
 	readonly sectionDebtorId = input<string | null>(null);

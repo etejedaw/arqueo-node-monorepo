@@ -7,9 +7,9 @@ import { type Period } from "../../../../core/models";
 import { MonthSteps } from "./month-steps";
 
 const periods: Period[] = [
-	{ id: "p-jan", year: 2027, month: 1 },
-	{ id: "p-nov", year: 2026, month: 11 },
-	{ id: "p-dec", year: 2026, month: 12 }
+	{ id: "p-jan", year: 2027, month: 1, closedAt: null },
+	{ id: "p-nov", year: 2026, month: 11, closedAt: null },
+	{ id: "p-dec", year: 2026, month: 12, closedAt: null }
 ];
 
 describe("MonthSteps", () => {
@@ -35,7 +35,9 @@ describe("MonthSteps", () => {
 	});
 
 	it("drops the step when there is no month on that side", async () => {
-		await renderSteps([{ id: "p-dec", year: 2026, month: 12 }]);
+		await renderSteps([
+			{ id: "p-dec", year: 2026, month: 12, closedAt: null }
+		]);
 
 		expect(
 			screen.queryByRole("link", { name: /^Mes anterior/ })

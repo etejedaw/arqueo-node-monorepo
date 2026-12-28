@@ -26,6 +26,7 @@ export function summaryFixture(
 	extra: Partial<ContactSummary> = {}
 ): ContactSummary {
 	return {
+		closedAt: null,
 		contact: {
 			id: PRICI_ID,
 			name: "Prici",

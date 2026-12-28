@@ -63,6 +63,11 @@ export interface Transaction {
 export interface Propagation {
 	applied: MonthRef[];
 	skipped: MonthRef[];
+	closed: MonthRef[];
+}
+
+export interface RemovedTransaction {
+	propagation: Propagation | null;
 }
 
 export interface PropagatedTransaction extends Transaction {

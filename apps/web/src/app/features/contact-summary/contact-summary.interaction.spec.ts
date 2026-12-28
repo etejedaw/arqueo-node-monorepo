@@ -308,6 +308,22 @@ describe("Contact summary interaction", () => {
 		).toBeInTheDocument();
 	});
 
+	it("shows the adjustments of a closed month without offering to change them", async () => {
+		stored = summaryFixture({ closedAt: "2027-01-02T12:00:00.000Z" });
+		await open(SUMMARY_PATH);
+
+		await untilVisible(() =>
+			expect(screen.getByText(/^Remanente/)).toBeInTheDocument()
+		);
+		expect(screen.getByText(/El mes está cerrado/)).toBeInTheDocument();
+		expect(
+			screen.queryByRole("button", { name: /ajuste/ })
+		).not.toBeInTheDocument();
+		expect(
+			screen.getByRole("button", { name: "Compartir resumen" })
+		).toBeInTheDocument();
+	});
+
 	function stubSharing(share: () => Promise<void>) {
 		const shareMock = vi.fn(share);
 		vi.stubGlobal(

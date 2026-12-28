@@ -74,9 +74,11 @@
 		<button uiButton variant="ghost" type="button" (click)="dismiss()">
 			Cerrar
 		</button>
+		@if (editable) {
 		<button uiButton type="button" (click)="edit()">
 			<span aria-hidden="true" class="material-icons text-lg">edit</span>
 			Editar
 		</button>
+		}
 	</ng-container>
 </ui-dialog>

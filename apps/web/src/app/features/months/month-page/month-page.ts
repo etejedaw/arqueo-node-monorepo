@@ -11,6 +11,7 @@ import {
 } from "@angular/core";
 import { rxResource, toSignal } from "@angular/core/rxjs-interop";
 import { ActivatedRoute, Router } from "@angular/router";
+import { type Observable } from "rxjs";
 
 import {
 	type MonthRef,
@@ -35,6 +36,7 @@ import {
 	monthPath,
 	parseMonth
 } from "../../../shared/utils/month-calendar";
+import { isClosedMonth } from "../closed-month";
 import { CollapsedSectionsService } from "../collapsed-sections";
 import { CreateMonthDialog } from "../components/create-month-dialog/create-month-dialog";
 import {
@@ -87,6 +89,10 @@ const PAGE_OPTIONS: readonly UiSegmentedOption<SectionType>[] = [
 	{ value: "income", label: "Entradas" },
 	{ value: "expense", label: "Salidas" }
 ];
+const CLOSE_MONTH_FAILED_MESSAGE =
+	"No se pudo cerrar el mes. Inténtalo de nuevo.";
+const REOPEN_MONTH_FAILED_MESSAGE =
+	"No se pudo abrir el mes. Inténtalo de nuevo.";
 const CREATE_MONTH_FAILED_MESSAGE =
 	"No se pudo crear el mes. Inténtalo de nuevo.";
 
@@ -140,8 +146,12 @@ export class MonthPage {
 		const creating = this.creatingMonth();
 		return creating !== null && isSameMonth(creating, this.month());
 	});
+	protected readonly isClosed = computed(() =>
+		isClosedMonth(this.knownPeriods(), this.month())
+	);
+	private readonly isChangingClosure = signal(false);
 	protected readonly canAddRows = computed(
-		() => (this.data.view()?.sections.length ?? 0) > 0
+		() => !this.isClosed() && (this.data.view()?.sections.length ?? 0) > 0
 	);
 
 	protected pageClass(type: SectionType): string {
@@ -202,6 +212,22 @@ export class MonthPage {
 			});
 	}
 
+	protected closeMonth() {
+		this.changeClosure(
+			this.periodsService.close(this.month()),
+			`Cerraste ${this.label().toLowerCase()}. Para cambiarlo, ábrelo desde sus acciones.`,
+			CLOSE_MONTH_FAILED_MESSAGE
+		);
+	}
+
+	protected reopenMonth() {
+		this.changeClosure(
+			this.periodsService.reopen(this.month()),
+			`Abriste ${this.label().toLowerCase()}. Ya puedes cambiarlo.`,
+			REOPEN_MONTH_FAILED_MESSAGE
+		);
+	}
+
 	protected openNewRow(sectionId: string | null = null) {
 		this.openRowEditor(null, sectionId);
 	}
@@ -222,7 +248,8 @@ export class MonthPage {
 					section: card.section,
 					row,
 					paid: this.paid.isPaid(row),
-					contactNames: card.contactNames
+					contactNames: card.contactNames,
+					editable: !this.isClosed()
 				}
 			})
 			.afterClosed.subscribe(result => {
@@ -289,6 +316,32 @@ export class MonthPage {
 
 	protected retry() {
 		this.data.reload();
+	}
+
+	private changeClosure(
+		request: Observable<Period>,
+		doneMessage: string,
+		failedMessage: string
+	) {
+		if (this.isChangingClosure()) {
+			return;
+		}
+		this.isChangingClosure.set(true);
+		request.subscribe({
+			next: saved => {
+				this.isChangingClosure.set(false);
+				this.periods.set(
+					this.knownPeriods().map(period =>
+						isSameMonth(period, saved) ? saved : period
+					)
+				);
+				this.toast.success(doneMessage);
+			},
+			error: (error: unknown) => {
+				this.isChangingClosure.set(false);
+				reportHttpFailure(this.toast, error, failedMessage);
+			}
+		});
 	}
 
 	private openRowEditor(row: Transaction | null, sectionId: string | null) {

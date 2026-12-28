@@ -40,6 +40,7 @@ export const ERROR_MESSAGES: Readonly<Record<string, string>> = {
 		"El contacto sigue en algún mes, así que no se puede eliminar.",
 	PERIOD_NOT_FOUND: "El mes no existe.",
 	PERIOD_ALREADY_EXISTS: "Ese mes ya existe.",
+	PERIOD_CLOSED: "El mes está cerrado. Ábrelo para poder cambiarlo.",
 	INVALID_PERIOD: "El mes está fuera del rango permitido.",
 	SECTION_NOT_FOUND: "La sección no existe.",
 	SECTION_CODE_ALREADY_IN_USE:

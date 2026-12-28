@@ -9,7 +9,9 @@ import { MissingMonth } from "./missing-month";
 describe("MissingMonth", () => {
 	async function renderMissing(
 		creating = false,
-		periods: Period[] = [{ id: "p-nov", year: 2026, month: 11 }]
+		periods: Period[] = [
+			{ id: "p-nov", year: 2026, month: 11, closedAt: null }
+		]
 	) {
 		const create = vi.fn();
 		await render(MissingMonth, {
@@ -39,7 +41,9 @@ describe("MissingMonth", () => {
 	});
 
 	it("says a month before all the others has no entries", async () => {
-		await renderMissing(false, [{ id: "p-jan", year: 2027, month: 1 }]);
+		await renderMissing(false, [
+			{ id: "p-jan", year: 2027, month: 1, closedAt: null }
+		]);
 
 		expect(
 			screen.getByText(

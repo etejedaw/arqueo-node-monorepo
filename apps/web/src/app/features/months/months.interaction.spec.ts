@@ -255,7 +255,7 @@ describe("Months interaction", () => {
 				.at(-1);
 			const source = previous ? months.get(key(previous)) : undefined;
 			const created: StoredMonth = {
-				period: { id: newId("p"), ...ref },
+				period: { id: newId("p"), ...ref, closedAt: null },
 				sections: (source?.sections ?? []).map(owner => ({
 					...owner,
 					id: newId("s")
@@ -275,7 +275,7 @@ describe("Months interaction", () => {
 			return req.flush(contacts);
 		}
 		const match = url.match(
-			/^\/api\/v1\/periods\/(\d+)\/(\d+)(?:\/(summary|sections|transactions))?(?:\/([^/]+))?(?:\/items)?(?:\/([^/]+))?$/
+			/^\/api\/v1\/periods\/(\d+)\/(\d+)(?:\/(summary|sections|transactions|close|reopen))?(?:\/([^/]+))?(?:\/items)?(?:\/([^/]+))?$/
 		);
 		if (!match) {
 			throw new Error(`Unexpected request: ${method} ${url}`);
@@ -294,6 +294,14 @@ describe("Months interaction", () => {
 			deletedPeriods.push(key(month.period));
 			months.delete(key(month.period));
 			return req.flush(null, { status: 204, statusText: "No Content" });
+		}
+		if (resource === "close" || resource === "reopen") {
+			month.period = {
+				...month.period,
+				closedAt:
+					resource === "close" ? "2026-12-08T13:00:00.000Z" : null
+			};
+			return req.flush(month.period);
 		}
 		if (resource === "summary") {
 			return req.flush(summarize(month));
@@ -403,8 +411,13 @@ describe("Months interaction", () => {
 			month: number
 		});
 		return {
-			applied: later.filter(hasSection).map(strip),
-			skipped: later.filter(period => !hasSection(period)).map(strip)
+			applied: later
+				.filter(period => !period.closedAt && hasSection(period))
+				.map(strip),
+			skipped: later
+				.filter(period => !period.closedAt && !hasSection(period))
+				.map(strip),
+			closed: later.filter(({ closedAt }) => closedAt).map(strip)
 		};
 	}
 
@@ -482,7 +495,10 @@ describe("Months interaction", () => {
 		}
 		if (method === "DELETE") {
 			month.rows = month.rows.filter(candidate => candidate.id !== id);
-			return req.flush(null, { status: 204, statusText: "No Content" });
+			return req.flush({
+				propagation:
+					scope === "following" ? propagationFor(month, target) : null
+			});
 		}
 		throw new Error(`Unexpected transaction request: ${method}`);
 	}
@@ -641,7 +657,7 @@ describe("Months interaction", () => {
 			{ code: "mascotas", name: "Mascotas" }
 		];
 		const december: StoredMonth = {
-			period: { id: "p-dec", year: 2026, month: 12 },
+			period: { id: "p-dec", year: 2026, month: 12, closedAt: null },
 			sections: [
 				section("s-work", "Trabajo", "income", {
 					recurringByDefault: true
@@ -685,7 +701,12 @@ describe("Months interaction", () => {
 			[
 				"2026-11",
 				{
-					period: { id: "p-nov", year: 2026, month: 11 },
+					period: {
+						id: "p-nov",
+						year: 2026,
+						month: 11,
+						closedAt: null
+					},
 					sections: [],
 					rows: []
 				}
@@ -694,7 +715,12 @@ describe("Months interaction", () => {
 			[
 				"2027-1",
 				{
-					period: { id: "p-jan", year: 2027, month: 1 },
+					period: {
+						id: "p-jan",
+						year: 2027,
+						month: 1,
+						closedAt: null
+					},
 					sections: [section("s-work-jan", "Trabajo", "income")],
 					rows: []
 				}
@@ -861,6 +887,85 @@ describe("Months interaction", () => {
 				"No se aplicó en enero 2027: ese mes no tiene la sección."
 			)
 		).toBeInTheDocument();
+	});
+
+	it("closes the month, leaves it as read only and opens it again", async () => {
+		const user = userEvent.setup();
+		await renderDecember();
+		const chooseMonthAction = async (name: string) => {
+			await user.click(
+				screen.getByRole("button", {
+					name: "Acciones de diciembre 2026"
+				})
+			);
+			await user.click(await screen.findByRole("menuitem", { name }));
+		};
+
+		await chooseMonthAction("Cerrar mes");
+
+		await untilVisible(() =>
+			expect(
+				screen.getByRole("link", { name: "Diciembre 2026, cerrado" })
+			).toBeInTheDocument()
+		);
+		expect(
+			screen.queryByRole("button", {
+				name: /^(Agregar asiento|Nueva sección|Mover|Acciones de Hogar)/
+			})
+		).not.toBeInTheDocument();
+		for (const checkbox of screen.getAllByRole("checkbox")) {
+			expect(checkbox).toHaveAttribute("aria-disabled", "true");
+		}
+		await user.click(
+			screen.getByRole("button", {
+				name: /^Ver Arriendo, \$650\.000(,|$)/
+			})
+		);
+		const detail = within(await screen.findByRole("dialog"));
+		expect(
+			detail.queryByRole("button", { name: "Editar" })
+		).not.toBeInTheDocument();
+		await user.click(
+			detail.getAllByRole("button", { name: "Cerrar" }).at(-1)!
+		);
+
+		await chooseMonthAction("Abrir mes");
+
+		await untilVisible(() =>
+			expect(
+				screen.getByRole("link", { name: "Diciembre 2026" })
+			).toBeInTheDocument()
+		);
+		expect(
+			card("Hogar").getByRole("button", {
+				name: "Agregar asiento en Hogar"
+			})
+		).toBeInTheDocument();
+	});
+
+	it("warns about the closed months a deletion left as they were", async () => {
+		const user = userEvent.setup();
+		months.get("2027-1")!.period.closedAt = "2026-12-08T13:00:00.000Z";
+		await renderDecember();
+
+		const editor = await openEditor(user, /^Ver Arriendo, \$650\.000(,|$)/);
+		await user.click(
+			editor.getByRole("radio", { name: "Este y los siguientes" })
+		);
+		await user.click(editor.getByRole("button", { name: /^Eliminar/ }));
+		await user.click(
+			await screen.findByRole("button", {
+				name: /^(Sí, eliminar|Eliminar)/
+			})
+		);
+
+		await untilVisible(() =>
+			expect(
+				screen.getByText(
+					"No se aplicó en enero 2027: ese mes está cerrado."
+				)
+			).toBeInTheDocument()
+		);
 	});
 
 	it("sends the rest of a section to a contact and changes it in one entry", async () => {

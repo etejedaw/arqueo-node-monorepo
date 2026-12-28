@@ -52,7 +52,7 @@ describe("MonthPage", () => {
 	function answerPeriods() {
 		httpTesting
 			.expectOne("/api/v1/periods")
-			.flush([{ id: "p-dec", year: 2026, month: 12 }]);
+			.flush([{ id: "p-dec", year: 2026, month: 12, closedAt: null }]);
 	}
 
 	function answerMonth(summaryStatus = 200) {

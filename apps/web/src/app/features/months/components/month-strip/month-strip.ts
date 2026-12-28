@@ -46,6 +46,14 @@ import { type NextMonth, type StripMonth } from "./month-strip.model";
 							<span class="text-fg-muted tabular-nums">{{
 								month.year
 							}}</span>
+							@if (month.isClosed) {
+								<span
+									aria-hidden="true"
+									class="material-icons !text-sm text-fg-muted"
+									title="Mes cerrado"
+									>lock</span
+								>
+							}
 						</a>
 					</li>
 				}
@@ -106,14 +114,19 @@ export class MonthStrip {
 	protected readonly months = computed(() =>
 		this.sorted().map((period): StripMonth => {
 			const isProjection = compareMonths(period, this.today()) > 0;
-			const name = monthLabel(period);
+			const isClosed = period.closedAt !== null;
 			return {
 				path: monthPath(period),
 				short: shortMonthLabel(period),
 				year: period.year,
 				isCurrent: isSameMonth(period, this.current()),
 				isProjection,
-				accessibleName: isProjection ? `${name}, proyección` : name
+				isClosed,
+				accessibleName: [
+					monthLabel(period),
+					...(isProjection ? ["proyección"] : []),
+					...(isClosed ? ["cerrado"] : [])
+				].join(", ")
 			};
 		})
 	);

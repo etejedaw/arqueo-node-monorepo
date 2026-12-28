@@ -11,6 +11,7 @@ export interface RowDetailData {
 	row: Transaction;
 	paid: boolean;
 	contactNames: ContactNames;
+	editable: boolean;
 }
 
 export interface RowDetailResult {

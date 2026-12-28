@@ -8,7 +8,7 @@ import { TestBed } from "@angular/core/testing";
 import { type Period } from "../../core/models";
 import { PeriodsService } from "./periods";
 
-const december: Period = { id: "p-12", year: 2026, month: 12 };
+const december: Period = { id: "p-12", year: 2026, month: 12, closedAt: null };
 
 describe("PeriodsService", () => {
 	let service: PeriodsService;
@@ -60,5 +60,18 @@ describe("PeriodsService", () => {
 		request.flush(null, { status: 204, statusText: "No Content" });
 
 		expect(deleted).toHaveBeenCalledOnce();
+	});
+
+	it.each(["close", "reopen"] as const)("asks to %s a month", action => {
+		const saved = vi.fn();
+		service[action]({ year: 2026, month: 12 }).subscribe(saved);
+
+		const request = httpTesting.expectOne(
+			`/api/v1/periods/2026/12/${action}`
+		);
+		expect(request.request.method).toBe("PATCH");
+		request.flush(december);
+
+		expect(saved).toHaveBeenCalledExactlyOnceWith(december);
 	});
 });

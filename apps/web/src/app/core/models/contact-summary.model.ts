@@ -44,6 +44,7 @@ export interface ContactSummary {
 	owed: ContactSummaryGroup<ContactSummaryLine>;
 	adjustments: ContactSummaryGroup<ContactSummaryAdjustment>;
 	total: number;
+	closedAt: string | null;
 }
 
 export interface ContactSummaryTotal {

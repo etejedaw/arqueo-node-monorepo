@@ -22,6 +22,7 @@ export class RowDetail {
 	>();
 
 	protected readonly row = this.dialogRef.data.row;
+	protected readonly editable = this.dialogRef.data.editable;
 	protected readonly section = this.dialogRef.data.section;
 	protected readonly monthLabel = monthLabel(this.dialogRef.data.month);
 	protected readonly facts = rowFacts(this.dialogRef.data);

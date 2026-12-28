@@ -18,6 +18,14 @@ export class PeriodsService {
 		return this.http.post<Period>(this.baseUrl, { year, month });
 	}
 
+	close(month: MonthRef) {
+		return this.http.patch<Period>(`${monthApiUrl(month)}/close`, null);
+	}
+
+	reopen(month: MonthRef) {
+		return this.http.patch<Period>(`${monthApiUrl(month)}/reopen`, null);
+	}
+
 	remove(month: MonthRef) {
 		return this.http.delete<void>(monthApiUrl(month));
 	}

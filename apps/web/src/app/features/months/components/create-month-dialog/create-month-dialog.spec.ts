@@ -17,8 +17,8 @@ import { type CreateMonthData } from "./create-month-dialog.model";
 const PERIODS_URL = "/api/v1/periods";
 
 const periods = [
-	{ id: "p-oct", year: 2026, month: 10 },
-	{ id: "p-dec", year: 2026, month: 12 }
+	{ id: "p-oct", year: 2026, month: 10, closedAt: null },
+	{ id: "p-dec", year: 2026, month: 12, closedAt: null }
 ];
 
 describe("CreateMonthDialog", () => {
@@ -124,7 +124,7 @@ describe("CreateMonthDialog", () => {
 		const request = httpTesting.expectOne(PERIODS_URL);
 		expect(request.request.body).toEqual({ year: 2025, month: 3 });
 		request.flush(
-			{ id: "p-mar", year: 2025, month: 3 },
+			{ id: "p-mar", year: 2025, month: 3, closedAt: null },
 			{ status: 201, statusText: "Created" }
 		);
 		expect(close).toHaveBeenCalledExactlyOnceWith({
@@ -135,7 +135,10 @@ describe("CreateMonthDialog", () => {
 	it("asks for another month when the year chosen already has that one", async () => {
 		const user = userEvent.setup();
 		await renderDialog({
-			periods: [...periods, { id: "p-nov-25", year: 2025, month: 11 }]
+			periods: [
+				...periods,
+				{ id: "p-nov-25", year: 2025, month: 11, closedAt: null }
+			]
 		});
 
 		await user.click(years().getByRole("button", { name: "2025" }));

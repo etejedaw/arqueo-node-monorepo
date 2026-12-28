@@ -27,10 +27,21 @@ import {
 	monthLabel,
 	monthName
 } from "../../../../shared/utils/month-calendar";
+import { isClosedMonth } from "../../closed-month";
 import { MonthSteps } from "../month-steps/month-steps";
 
-const MONTH_ACTIONS: readonly UiActionMenuItem[] = [
-	{ id: "delete", label: "Eliminar mes", icon: "delete", tone: "danger" }
+const OPEN_MONTH_ACTIONS: readonly UiActionMenuItem[] = [
+	{ id: "close", label: "Cerrar mes", icon: "lock" },
+	{
+		id: "delete",
+		label: "Eliminar mes",
+		icon: "delete",
+		tone: "danger",
+		separated: true
+	}
+];
+const CLOSED_MONTH_ACTIONS: readonly UiActionMenuItem[] = [
+	{ id: "reopen", label: "Abrir mes", icon: "lock_open" }
 ];
 
 const FIGURE_CLASS =
@@ -64,6 +75,17 @@ const FIGURE_CLASS =
 			</app-month-steps>
 			@if (summary()) {
 				<div class="flex items-center justify-between gap-2">
+					@if (isClosed()) {
+						<span
+							class="inline-flex h-[26px] flex-none items-center gap-1 rounded-full bg-tint px-2.5 text-xs font-medium text-fg-secondary"
+						>
+							<span
+								aria-hidden="true"
+								class="material-icons !text-sm"
+								>lock</span
+							>Cerrado
+						</span>
+					}
 					<a
 						uiButton
 						variant="secondary"
@@ -79,8 +101,8 @@ const FIGURE_CLASS =
 						<ui-action-menu
 							[label]="'Acciones de ' + label().toLowerCase()"
 							[heading]="label()"
-							[items]="actions"
-							(selected)="deleteRequested.emit()"
+							[items]="actions()"
+							(selected)="onAction($event)"
 						/>
 					}
 				</div>
@@ -170,14 +192,22 @@ export class MonthHero {
 	readonly summary = input<MonthSummary | null>(null);
 	readonly loading = input(false);
 	readonly deleteRequested = output<void>();
+	readonly closeRequested = output<void>();
+	readonly reopenRequested = output<void>();
 
 	private readonly title =
 		viewChild.required<ElementRef<HTMLHeadingElement>>("title");
 
-	protected readonly actions = MONTH_ACTIONS;
 	protected readonly label = computed(() => monthLabel(this.month()));
 	protected readonly exists = computed(() =>
 		includesMonth(this.periods(), this.month())
+	);
+
+	protected readonly isClosed = computed(() =>
+		isClosedMonth(this.periods(), this.month())
+	);
+	protected readonly actions = computed(() =>
+		this.isClosed() ? CLOSED_MONTH_ACTIONS : OPEN_MONTH_ACTIONS
 	);
 
 	protected readonly figureClass = FIGURE_CLASS;
@@ -190,6 +220,16 @@ export class MonthHero {
 	protected readonly contactsPath = computed(() =>
 		monthContactsPath(this.month())
 	);
+
+	protected onAction(id: string) {
+		if (id === "close") {
+			this.closeRequested.emit();
+		} else if (id === "reopen") {
+			this.reopenRequested.emit();
+		} else if (id === "delete") {
+			this.deleteRequested.emit();
+		}
+	}
 
 	focusTitle() {
 		this.title().nativeElement.focus({ preventScroll: true });

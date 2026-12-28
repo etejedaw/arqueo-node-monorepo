@@ -6,6 +6,7 @@ export interface StripMonth {
 	year: number;
 	isCurrent: boolean;
 	isProjection: boolean;
+	isClosed: boolean;
 	accessibleName: string;
 }
 

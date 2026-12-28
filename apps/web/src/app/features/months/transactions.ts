@@ -6,6 +6,7 @@ import {
 	type CreateTransactionBody,
 	type MonthRef,
 	type PropagatedTransaction,
+	type RemovedTransaction,
 	type Transaction,
 	type TransactionScope,
 	type UpdateTransactionBody
@@ -58,9 +59,10 @@ export class TransactionsService {
 
 	remove(month: MonthRef, id: string, scope: TransactionScope = "this") {
 		return this.http
-			.delete<null>(`${monthApiUrl(month)}/transactions/${id}`, {
-				params: { scope }
-			})
-			.pipe(map((): void => undefined));
+			.delete<RemovedTransaction>(
+				`${monthApiUrl(month)}/transactions/${id}`,
+				{ params: { scope } }
+			)
+			.pipe(map(({ propagation }) => propagation));
 	}
 }

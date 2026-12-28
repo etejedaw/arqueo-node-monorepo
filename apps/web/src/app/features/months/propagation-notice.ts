@@ -1,4 +1,4 @@
-import { type Propagation } from "../../core/models";
+import { type MonthRef, type Propagation } from "../../core/models";
 import { monthName } from "../../shared/utils/month-calendar";
 
 const MONTH_LIST = new Intl.ListFormat("es", {
@@ -6,17 +6,38 @@ const MONTH_LIST = new Intl.ListFormat("es", {
 	type: "conjunction"
 });
 
+function unchangedMonths(
+	months: readonly MonthRef[],
+	reasonForOne: string,
+	reasonForMany: string
+): string[] {
+	if (months.length === 0) {
+		return [];
+	}
+	const names = MONTH_LIST.format(
+		months.map(month => `${monthName(month)} ${month.year}`)
+	);
+	const reason = months.length === 1 ? reasonForOne : reasonForMany;
+	return [`No se aplicó en ${names}: ${reason}.`];
+}
+
 export function propagationNotice(
 	propagation: Propagation | null
 ): string | null {
-	const skipped = propagation?.skipped ?? [];
-	if (skipped.length === 0) {
+	if (!propagation) {
 		return null;
 	}
-	const months = MONTH_LIST.format(
-		skipped.map(month => `${monthName(month)} ${month.year}`)
-	);
-	return skipped.length === 1
-		? `No se aplicó en ${months}: ese mes no tiene la sección.`
-		: `No se aplicó en ${months}: esos meses no tienen la sección.`;
+	const notices = [
+		...unchangedMonths(
+			propagation.skipped,
+			"ese mes no tiene la sección",
+			"esos meses no tienen la sección"
+		),
+		...unchangedMonths(
+			propagation.closed,
+			"ese mes está cerrado",
+			"esos meses están cerrados"
+		)
+	];
+	return notices.length === 0 ? null : notices.join(" ");
 }

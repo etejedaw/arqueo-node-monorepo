@@ -114,12 +114,14 @@ const DELETE_ACTION: UiActionMenuItem = {
 							>
 						</button>
 					</div>
-					<ui-action-menu
-						[label]="'Acciones de ' + card().section.name"
-						[heading]="card().section.name"
-						[items]="actions()"
-						(selected)="onAction($event)"
-					/>
+					@if (editable()) {
+						<ui-action-menu
+							[label]="'Acciones de ' + card().section.name"
+							[heading]="card().section.name"
+							[items]="actions()"
+							(selected)="onAction($event)"
+						/>
+					}
 					<span
 						class="flex-none text-right text-compact font-medium tabular-nums whitespace-nowrap"
 						[class.text-fg-secondary]="countsInTotal()"
@@ -169,6 +171,7 @@ const DELETE_ACTION: UiActionMenuItem = {
 									[autoPaid]="isAutoPaid()"
 									[paid]="paid().isPaid(row)"
 									[saving]="paid().isSaving(row)"
+									[editable]="editable()"
 									(paidChange)="paid().toggle(row, $event)"
 									(opened)="rowOpened.emit(row)"
 								/>
@@ -176,16 +179,24 @@ const DELETE_ACTION: UiActionMenuItem = {
 						}
 					</ul>
 				}
-				<button
-					type="button"
-					class="flex min-h-[44px] w-full items-center gap-2 border-t border-line text-compact text-fg-muted transition hover:text-fg focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand"
-					(click)="rowAdded.emit()"
-				>
-					<span aria-hidden="true" class="material-icons !text-lg"
-						>add</span
+				@if (editable()) {
+					<button
+						type="button"
+						class="flex min-h-[44px] w-full items-center gap-2 border-t border-line text-compact text-fg-muted transition hover:text-fg focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand"
+						(click)="rowAdded.emit()"
 					>
-					Agregar asiento en {{ card().section.name }}
-				</button>
+						<span aria-hidden="true" class="material-icons !text-lg"
+							>add</span
+						>
+						Agregar asiento en {{ card().section.name }}
+					</button>
+				} @else if (card().rows.length === 0) {
+					<p
+						class="m-0 border-t border-line py-3 text-compact text-fg-muted"
+					>
+						Sin asientos.
+					</p>
+				}
 			</div>
 		</article>
 	`,
@@ -196,6 +207,7 @@ export class SectionCard {
 	readonly card = input.required<SectionCardData>();
 	readonly paid = input.required<PaidToggle>();
 	readonly collapsed = input(false);
+	readonly editable = input(true);
 	readonly canMoveUp = input(false);
 	readonly canMoveDown = input(false);
 	readonly rowOpened = output<Transaction>();
@@ -208,11 +220,11 @@ export class SectionCard {
 		viewChild.required<ElementRef<HTMLElement>>("header");
 	private readonly handle =
 		viewChild<ElementRef<HTMLButtonElement>>("handle");
-	private readonly menu = viewChild.required(UiActionMenu);
+	private readonly menu = viewChild(UiActionMenu);
 
 	protected readonly handleHint = HANDLE_HINT;
 	protected readonly isMovable = computed(
-		() => this.canMoveUp() || this.canMoveDown()
+		() => this.editable() && (this.canMoveUp() || this.canMoveDown())
 	);
 	private readonly payActions = computed<readonly UiActionMenuItem[]>(() => {
 		const { rows } = this.card();
@@ -346,7 +358,7 @@ export class SectionCard {
 		if (control === "handle") {
 			this.handle()?.nativeElement.focus({ preventScroll: true });
 		} else {
-			this.menu().focusTrigger();
+			this.menu()?.focusTrigger();
 		}
 		this.header().nativeElement.scrollIntoView({ block: "nearest" });
 	}

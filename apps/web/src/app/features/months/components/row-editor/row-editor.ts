@@ -24,6 +24,7 @@ import { concatMap, from, type Observable, tap } from "rxjs";
 import {
 	type CreateTransactionItemBody,
 	type PropagatedTransaction,
+	type Propagation,
 	type Section,
 	type SectionType,
 	type ShareType,
@@ -780,7 +781,8 @@ export class RowEditor {
 		this.transactions
 			.remove(this.data.month, row.id, this.scope())
 			.subscribe({
-				next: () => {
+				next: propagation => {
+					this.warnUnchangedMonths(propagation);
 					this.changed = true;
 					this.close();
 				},
@@ -885,10 +887,7 @@ export class RowEditor {
 		this.isSaving.set(true);
 		request.subscribe({
 			next: saved => {
-				const notice = propagationNotice(saved.propagation);
-				if (notice) {
-					this.toast.warning(notice);
-				}
+				this.warnUnchangedMonths(saved.propagation);
 				this.changed = true;
 				if (!this.data.row) {
 					this.addedToSectionId = saved.sectionId;
@@ -905,6 +904,13 @@ export class RowEditor {
 			},
 			error: (error: unknown) => this.failSaving(error)
 		});
+	}
+
+	private warnUnchangedMonths(propagation: Propagation | null) {
+		const notice = propagationNotice(propagation);
+		if (notice) {
+			this.toast.warning(notice);
+		}
 	}
 
 	private savePendingItems(row: Transaction) {

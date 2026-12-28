@@ -5,4 +5,5 @@ export interface MonthRef {
 
 export interface Period extends MonthRef {
 	id: string;
+	closedAt: string | null;
 }

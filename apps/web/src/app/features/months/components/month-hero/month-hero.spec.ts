@@ -33,8 +33,10 @@ describe("MonthHero", () => {
 		} = {}
 	) {
 		const deleteRequested = vi.fn();
+		const closeRequested = vi.fn();
+		const reopenRequested = vi.fn();
 		const result = await render(MonthHero, {
-			on: { deleteRequested },
+			on: { deleteRequested, closeRequested, reopenRequested },
 			providers: [provideAppLocale(), provideRouter([])],
 			inputs: {
 				month: { year: 2026, month: 12 },
@@ -52,7 +54,12 @@ describe("MonthHero", () => {
 				loading: inputs.loading ?? false
 			}
 		});
-		return { container: result.container, deleteRequested };
+		return {
+			container: result.container,
+			deleteRequested,
+			closeRequested,
+			reopenRequested
+		};
 	}
 
 	it("titles the month with its name and its year", async () => {
@@ -91,8 +98,8 @@ describe("MonthHero", () => {
 	it("steps to the months around the one shown from its title", async () => {
 		await renderHero({
 			periods: [
-				{ id: "p-nov", year: 2026, month: 11 },
-				{ id: "p-dec", year: 2026, month: 12 }
+				{ id: "p-nov", year: 2026, month: 11, closedAt: null },
+				{ id: "p-dec", year: 2026, month: 12, closedAt: null }
 			]
 		});
 
@@ -132,7 +139,7 @@ describe("MonthHero", () => {
 	it("asks to delete a month that exists from its menu", async () => {
 		const user = userEvent.setup();
 		const { deleteRequested } = await renderHero({
-			periods: [{ id: "p-dec", year: 2026, month: 12 }]
+			periods: [{ id: "p-dec", year: 2026, month: 12, closedAt: null }]
 		});
 
 		await user.click(
@@ -145,10 +152,53 @@ describe("MonthHero", () => {
 		expect(deleteRequested).toHaveBeenCalledOnce();
 	});
 
+	it("asks to close an open month from its menu", async () => {
+		const user = userEvent.setup();
+		const { closeRequested } = await renderHero({
+			periods: [{ id: "p-dec", year: 2026, month: 12, closedAt: null }]
+		});
+		expect(screen.queryByText("Cerrado")).not.toBeInTheDocument();
+
+		await user.click(
+			screen.getByRole("button", { name: "Acciones de diciembre 2026" })
+		);
+		await user.click(
+			await screen.findByRole("menuitem", { name: "Cerrar mes" })
+		);
+
+		expect(closeRequested).toHaveBeenCalledOnce();
+	});
+
+	it("marks a closed month and only offers to open it", async () => {
+		const user = userEvent.setup();
+		const { reopenRequested } = await renderHero({
+			periods: [
+				{
+					id: "p-dec",
+					year: 2026,
+					month: 12,
+					closedAt: "2027-01-02T12:00:00.000Z"
+				}
+			]
+		});
+		expect(screen.getByText("Cerrado")).toBeInTheDocument();
+
+		await user.click(
+			screen.getByRole("button", { name: "Acciones de diciembre 2026" })
+		);
+		const reopen = await screen.findByRole("menuitem", {
+			name: "Abrir mes"
+		});
+		expect(screen.getAllByRole("menuitem")).toEqual([reopen]);
+		await user.click(reopen);
+
+		expect(reopenRequested).toHaveBeenCalledOnce();
+	});
+
 	it("has no menu for a month that does not exist", async () => {
 		await renderHero({
 			summary: null,
-			periods: [{ id: "p-nov", year: 2026, month: 11 }]
+			periods: [{ id: "p-nov", year: 2026, month: 11, closedAt: null }]
 		});
 
 		expect(screen.queryByRole("button")).not.toBeInTheDocument();

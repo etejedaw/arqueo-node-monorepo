@@ -36,6 +36,7 @@ describe("RowDetail", () => {
 	async function renderDetail(extra: Partial<RowDetailData> = {}) {
 		close = vi.fn();
 		const data: RowDetailData = {
+			editable: true,
 			month: { year: 2026, month: 12 },
 			section: sectionFixture(),
 			row: rowFixture(),

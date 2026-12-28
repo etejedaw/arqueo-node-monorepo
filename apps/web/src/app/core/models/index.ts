@@ -48,6 +48,7 @@ export type {
 	Installment,
 	PropagatedTransaction,
 	Propagation,
+	RemovedTransaction,
 	SeriesKind,
 	Transaction,
 	TransactionDebtor,

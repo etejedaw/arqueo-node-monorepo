@@ -569,7 +569,7 @@ describe("RowEditor", () => {
 			"/api/v1/periods/2026/12/transactions/t-rent?scope=following"
 		);
 		expect(request.request.method).toBe("DELETE");
-		request.flush(null, { status: 204, statusText: "No Content" });
+		request.flush({ propagation: null });
 
 		expect(close).toHaveBeenCalledExactlyOnceWith({ changed: true });
 	});
