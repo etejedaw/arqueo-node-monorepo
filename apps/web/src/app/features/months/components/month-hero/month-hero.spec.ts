@@ -2,6 +2,7 @@ import "@testing-library/jest-dom/vitest";
 
 import { provideRouter } from "@angular/router";
 import { render, screen, within } from "@testing-library/angular";
+import userEvent from "@testing-library/user-event";
 
 import { provideAppLocale } from "../../../../core/locale/app-locale";
 import { type MonthSummary, type Period } from "../../../../core/models";
@@ -9,6 +10,21 @@ import { summaryFixture } from "../../testing/month-fixtures";
 import { MonthHero } from "./month-hero";
 
 describe("MonthHero", () => {
+	beforeEach(() => {
+		vi.stubGlobal(
+			"matchMedia",
+			vi.fn(() => ({
+				matches: false,
+				addEventListener: vi.fn(),
+				removeEventListener: vi.fn()
+			}))
+		);
+	});
+
+	afterEach(() => {
+		vi.unstubAllGlobals();
+	});
+
 	async function renderHero(
 		inputs: {
 			summary?: MonthSummary | null;
@@ -16,7 +32,9 @@ describe("MonthHero", () => {
 			periods?: Period[];
 		} = {}
 	) {
+		const deleteRequested = vi.fn();
 		const result = await render(MonthHero, {
+			on: { deleteRequested },
 			providers: [provideAppLocale(), provideRouter([])],
 			inputs: {
 				month: { year: 2026, month: 12 },
@@ -34,7 +52,7 @@ describe("MonthHero", () => {
 				loading: inputs.loading ?? false
 			}
 		});
-		return { container: result.container };
+		return { container: result.container, deleteRequested };
 	}
 
 	it("titles the month with its name and its year", async () => {
@@ -108,6 +126,31 @@ describe("MonthHero", () => {
 		expect(
 			screen.getByRole("link", { name: "Resumen por contacto" })
 		).toHaveAttribute("href", "/months/2026/12/contacts");
+		expect(screen.queryByRole("button")).not.toBeInTheDocument();
+	});
+
+	it("asks to delete a month that exists from its menu", async () => {
+		const user = userEvent.setup();
+		const { deleteRequested } = await renderHero({
+			periods: [{ id: "p-dec", year: 2026, month: 12 }]
+		});
+
+		await user.click(
+			screen.getByRole("button", { name: "Acciones de diciembre 2026" })
+		);
+		await user.click(
+			await screen.findByRole("menuitem", { name: "Eliminar mes" })
+		);
+
+		expect(deleteRequested).toHaveBeenCalledOnce();
+	});
+
+	it("has no menu for a month that does not exist", async () => {
+		await renderHero({
+			summary: null,
+			periods: [{ id: "p-nov", year: 2026, month: 11 }]
+		});
+
 		expect(screen.queryByRole("button")).not.toBeInTheDocument();
 	});
 

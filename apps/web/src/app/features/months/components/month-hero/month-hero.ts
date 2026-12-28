@@ -2,7 +2,10 @@ import {
 	ChangeDetectionStrategy,
 	Component,
 	computed,
-	input
+	type ElementRef,
+	input,
+	output,
+	viewChild
 } from "@angular/core";
 import { RouterLink } from "@angular/router";
 
@@ -11,27 +14,39 @@ import {
 	type MonthSummary,
 	type Period
 } from "../../../../core/models";
-import { UiSkeleton } from "../../../../shared/ui";
+import {
+	UiActionMenu,
+	type UiActionMenuItem,
+	UiSkeleton
+} from "../../../../shared/ui";
 import { MoneyPipe } from "../../../../shared/utils/money-pipe";
 import {
+	includesMonth,
 	monthContactsPath,
+	monthLabel,
 	monthName
 } from "../../../../shared/utils/month-calendar";
 import { MonthSteps } from "../month-steps/month-steps";
+
+const MONTH_ACTIONS: readonly UiActionMenuItem[] = [
+	{ id: "delete", label: "Eliminar mes", icon: "delete", tone: "danger" }
+];
 
 const FIGURE_CLASS =
 	"flex items-baseline justify-between gap-4 border-line-hover py-2 not-first:border-t";
 
 @Component({
 	selector: "app-month-hero",
-	imports: [MoneyPipe, MonthSteps, RouterLink, UiSkeleton],
+	imports: [MoneyPipe, MonthSteps, RouterLink, UiActionMenu, UiSkeleton],
 	template: `
 		<div
 			class="flex flex-col gap-1.5 md:flex-row md:items-center md:justify-between md:gap-5"
 		>
 			<app-month-steps [periods]="periods()" [current]="month()">
 				<h1
-					class="m-0 text-center font-display text-[28px] leading-none font-semibold tracking-[-0.03em] md:text-[32px]"
+					#title
+					tabindex="-1"
+					class="m-0 text-center font-display focus:outline-none text-[28px] leading-none font-semibold tracking-[-0.03em] md:text-[32px]"
 				>
 					{{ name() }}
 					<span class="font-medium text-fg-muted tabular-nums">{{
@@ -40,18 +55,32 @@ const FIGURE_CLASS =
 				</h1>
 			</app-month-steps>
 			@if (summary()) {
-				<a
-					class="inline-flex min-h-[44px] items-center gap-1.5 self-start text-compact font-medium text-fg-secondary transition hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand md:self-auto"
-					[routerLink]="contactsPath()"
-				>
-					<span aria-hidden="true" class="material-icons !text-base"
-						>group</span
+				<div class="flex items-center justify-between gap-2">
+					<a
+						class="inline-flex min-h-[44px] items-center gap-1.5 text-compact font-medium text-fg-secondary transition hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+						[routerLink]="contactsPath()"
 					>
-					Resumen por contacto
-					<span aria-hidden="true" class="material-icons !text-base"
-						>arrow_forward</span
-					>
-				</a>
+						<span
+							aria-hidden="true"
+							class="material-icons !text-base"
+							>group</span
+						>
+						Resumen por contacto
+						<span
+							aria-hidden="true"
+							class="material-icons !text-base"
+							>arrow_forward</span
+						>
+					</a>
+					@if (exists()) {
+						<ui-action-menu
+							[label]="'Acciones de ' + label().toLowerCase()"
+							[heading]="label()"
+							[items]="actions"
+							(selected)="deleteRequested.emit()"
+						/>
+					}
+				</div>
 			}
 		</div>
 		<ng-content />
@@ -137,6 +166,16 @@ export class MonthHero {
 	readonly periods = input<readonly Period[]>([]);
 	readonly summary = input<MonthSummary | null>(null);
 	readonly loading = input(false);
+	readonly deleteRequested = output<void>();
+
+	private readonly title =
+		viewChild.required<ElementRef<HTMLHeadingElement>>("title");
+
+	protected readonly actions = MONTH_ACTIONS;
+	protected readonly label = computed(() => monthLabel(this.month()));
+	protected readonly exists = computed(() =>
+		includesMonth(this.periods(), this.month())
+	);
 
 	protected readonly figureClass = FIGURE_CLASS;
 	protected readonly skeletonFigures = [0, 1, 2];
@@ -148,4 +187,8 @@ export class MonthHero {
 	protected readonly contactsPath = computed(() =>
 		monthContactsPath(this.month())
 	);
+
+	focusTitle() {
+		this.title().nativeElement.focus({ preventScroll: true });
+	}
 }
