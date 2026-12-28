@@ -72,6 +72,7 @@ docs: |-
     - `autoPaid` (boolean, opcional, por defecto `false`): las filas de la sección se pagan solas, así que no suman en `pendingExpenses` del resumen del mes. No cambia el `paid` de las filas. En una sección de ingreso se guarda, sin efecto.
     - `shareValue` (int de 0 a 100, opcional, por defecto 100): porcentaje propio de cada fila de la sección. En una sección de ingreso se guarda, pero no se aplica a sus filas.
     - `defaultContactId` (uuid o `null`, opcional) — contacto activo que recibe el resto (monto menos parte propia) de las filas de la sección. En una sección de ingreso es quien debe sus filas que no tienen `contactId`. Al crear un mes se copia solo si sigue activo.
+    - `notifyContact` (boolean, opcional, por defecto `false`) — avisa por correo al contacto por defecto cuando se añade o borra un asiento de la sección o cambia su monto. El correo sale a los 5 minutos sin cambios y los agrupa. Pide un contacto por defecto activo y con email. Al crear un mes se copia junto con el contacto.
     - `code` (slug `^[a-z0-9]+(-[a-z0-9]+)*$`, opcional).
     - `connect` (boolean, opcional).
 
@@ -93,7 +94,8 @@ docs: |-
       "recurringByDefault": false,
       "autoPaid": false,
       "shareValue": 100,
-      "defaultContactId": null
+      "defaultContactId": null,
+      "notifyContact": false
     }
     ```
 
@@ -110,5 +112,6 @@ docs: |-
     - `409 SECTION_CODE_ALREADY_IN_USE` — se mandó un `code` que ya existe en ese mes.
     - `404 CONTACT_NOT_FOUND` — `defaultContactId` no existe, es de otro usuario o está desactivado.
     - `422 VALIDATION_FAILED` — body inválido según el DTO: `name` o `type` ausentes, `type` fuera de `income` y `expense`, `sortOrder` negativo o no entero, `countsInTotal`, `recurringByDefault`, `autoPaid` o `connect` no booleanos, `shareValue` no entero o fuera de 0 a 100, `code` que no es un slug, o campos extra no permitidos. Responde `details: [{ field, messages }]` con un solo mensaje en inglés por campo.
+    - `422 VALIDATION_FAILED` — `notifyContact` es `true` y la sección no tiene un contacto por defecto activo con email. Responde `details` con el campo `notifyContact`.
     - `415 UNSUPPORTED_MEDIA_TYPE` — el request trae body y su `Content-Type` no es `application/json` (con o sin `charset`).
     - `429 TOO_MANY_REQUESTS` — más de 300 requests por minuto desde la misma IP, sumando todas las rutas. Trae el header `Retry-After` con los segundos que faltan.

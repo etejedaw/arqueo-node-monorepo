@@ -56,10 +56,11 @@ docs: |-
     }
     ```
 
-    Se pueden editar `name`, `description`, `sortOrder`, `countsInTotal`, `recurringByDefault`, `autoPaid` y `shareValue` (porcentaje entero de 0 a 100). `code` y `type` no cambian.
+    Se pueden editar `name`, `description`, `sortOrder`, `countsInTotal`, `recurringByDefault`, `autoPaid`, `defaultContactId`, `notifyContact` y `shareValue` (porcentaje entero de 0 a 100). `code` y `type` no cambian.
 
     - `autoPaid` (boolean, opcional) — las filas de la sección se pagan solas, así que no suman en `pendingExpenses` del resumen del mes. No cambia el `paid` de las filas. En una sección de ingreso se guarda, sin efecto.
     - `defaultContactId` (uuid o `null`, opcional) — contacto activo que recibe el resto (monto menos parte propia) de las filas de la sección. En una sección de ingreso es quien debe sus filas que no tienen `contactId`, y la parte de la sección no se aplica. `null` lo quita. Repetir el que ya tenía se acepta aunque esté desactivado. Al crear un mes se copia solo si sigue activo.
+    - `notifyContact` (boolean, opcional) — avisa por correo al contacto por defecto cuando se añade o borra un asiento de la sección o cambia su monto. El correo sale a los 5 minutos sin cambios y los agrupa. Pide un contacto por defecto activo y con email. Si `defaultContactId` cambia y este campo no viene, queda en `false`. Al crear un mes se copia junto con el contacto.
 
     ## Response 200
     ```json
@@ -74,7 +75,8 @@ docs: |-
       "recurringByDefault": false,
       "autoPaid": false,
       "shareValue": 100,
-      "defaultContactId": null
+      "defaultContactId": null,
+      "notifyContact": false
     }
     ```
 
@@ -89,5 +91,6 @@ docs: |-
     - `400 BAD_REQUEST` — el body no es JSON válido; lo rechaza el body parser de Express antes de validar el DTO.
     - `404 CONTACT_NOT_FOUND` — `defaultContactId` cambia a un contacto que no existe, es de otro usuario o está desactivado.
     - `422 VALIDATION_FAILED` — body inválido según el DTO: `name` vacío, `sortOrder` negativo o no entero, `countsInTotal`, `recurringByDefault` o `autoPaid` no booleanos, `shareValue` no entero o fuera de 0 a 100, o campos extra no permitidos (incluidos `code` y `type`). Responde `details: [{ field, messages }]` con un solo mensaje en inglés por campo.
+    - `422 VALIDATION_FAILED` — `notifyContact` es `true` y la sección no tiene un contacto por defecto activo con email. Responde `details` con el campo `notifyContact`.
     - `415 UNSUPPORTED_MEDIA_TYPE` — el request trae body y su `Content-Type` no es `application/json` (con o sin `charset`).
     - `429 TOO_MANY_REQUESTS` — más de 300 requests por minuto desde la misma IP, sumando todas las rutas. Trae el header `Retry-After` con los segundos que faltan.

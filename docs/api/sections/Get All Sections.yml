@@ -44,7 +44,8 @@ docs: |-
         "recurringByDefault": false,
         "autoPaid": false,
         "shareValue": 100,
-        "defaultContactId": null
+        "defaultContactId": null,
+        "notifyContact": false
       }
     ]
     ```
