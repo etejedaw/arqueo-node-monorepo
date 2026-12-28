@@ -11,7 +11,6 @@ export interface Section {
 	sortOrder: number;
 	countsInTotal: boolean;
 	recurringByDefault: boolean;
-	shareType: ShareType;
 	shareValue: number;
 	defaultContactId: string | null;
 }
@@ -28,7 +27,6 @@ export interface CreateSectionBody {
 	sortOrder?: number;
 	countsInTotal?: boolean;
 	recurringByDefault?: boolean;
-	shareType?: ShareType;
 	shareValue?: number;
 	defaultContactId?: string | null;
 	code?: string;
@@ -46,7 +44,6 @@ export type UpdateSectionBody = Partial<
 		| "sortOrder"
 		| "countsInTotal"
 		| "recurringByDefault"
-		| "shareType"
 		| "shareValue"
 		| "defaultContactId"
 	> & { description: string | null }

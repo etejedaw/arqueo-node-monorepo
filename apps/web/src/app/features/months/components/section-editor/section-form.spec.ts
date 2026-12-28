@@ -24,7 +24,7 @@ describe("section form", () => {
 		expect(initialSectionModel(data())).toEqual({
 			name: "",
 			type: "income",
-			shareType: "percent",
+			isShared: false,
 			shareValue: "100",
 			alreadyCounted: false,
 			recurringByDefault: false,
@@ -80,6 +80,7 @@ describe("section form", () => {
 		const model = {
 			...initialSectionModel(data({ type: "expense" })),
 			name: "Hogar",
+			isShared: true,
 			defaultContactId: "c-prici"
 		};
 
@@ -100,17 +101,17 @@ describe("section form", () => {
 		).toEqual({ defaultContactId: null });
 	});
 
-	it("updates only what changed, sends the share whole and clears the description with null", () => {
+	it("updates only what changed and clears the description with null", () => {
 		const section = sectionFixture({ description: "Casa" });
 		const model = {
 			...initialSectionModel(data({ section })),
+			isShared: true,
 			shareValue: "50",
 			alreadyCounted: true,
 			description: ""
 		};
 
 		expect(updateSectionBody(model, section)).toEqual({
-			shareType: "percent",
 			shareValue: 50,
 			countsInTotal: false,
 			description: null
@@ -124,8 +125,8 @@ describe("section form", () => {
 		const expense = {
 			...initialSectionModel(data({ type: "expense" })),
 			name: "Trabajo",
-			shareType: "fixed" as const,
-			shareValue: "50000",
+			isShared: true,
+			shareValue: "50",
 			alreadyCounted: true,
 			defaultContactId: "c-prici"
 		};
@@ -133,8 +134,7 @@ describe("section form", () => {
 		expect(createSectionBody(expense, null, "connect")).toEqual({
 			name: "Trabajo",
 			type: "expense",
-			shareType: "fixed",
-			shareValue: 50000,
+			shareValue: 50,
 			countsInTotal: false,
 			recurringByDefault: false,
 			defaultContactId: "c-prici"
@@ -152,15 +152,13 @@ describe("section form", () => {
 	it("makes the share of an edited income section whole and removes its contact", () => {
 		const section = sectionFixture({
 			type: "income",
-			shareType: "fixed",
-			shareValue: 100,
+			shareValue: 50,
 			defaultContactId: "c-prici"
 		});
 
 		expect(
 			updateSectionBody(initialSectionModel(data({ section })), section)
 		).toEqual({
-			shareType: "percent",
 			shareValue: 100,
 			defaultContactId: null
 		});

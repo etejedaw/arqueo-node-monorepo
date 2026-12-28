@@ -2,7 +2,6 @@ import {
 	type CreateSectionBody,
 	type Section,
 	type SectionCode,
-	type ShareType,
 	type UpdateSectionBody
 } from "../../../../core/models";
 import { parseCountText } from "../../../../shared/utils/amount-text";
@@ -16,8 +15,8 @@ import {
 const COMBINING_MARKS = /\p{M}/gu;
 const NOT_LETTER_OR_DIGIT = /[^\p{L}\p{N}]+/gu;
 
-const WHOLE_SHARE_TYPE: ShareType = "percent";
 const WHOLE_SHARE_VALUE = 100;
+const HALF_SHARE_VALUE = 50;
 
 function comparableName(name: string): string {
 	return name
@@ -34,7 +33,9 @@ export function initialSectionModel(data: SectionEditorData): SectionFormModel {
 		return {
 			name: section.name,
 			type: section.type,
-			shareType: section.shareType,
+			isShared:
+				section.shareValue !== WHOLE_SHARE_VALUE ||
+				section.defaultContactId !== null,
 			shareValue: String(section.shareValue),
 			alreadyCounted: !section.countsInTotal,
 			recurringByDefault: section.recurringByDefault,
@@ -45,12 +46,27 @@ export function initialSectionModel(data: SectionEditorData): SectionFormModel {
 	return {
 		name: "",
 		type: data.type,
-		shareType: WHOLE_SHARE_TYPE,
+		isShared: false,
 		shareValue: String(WHOLE_SHARE_VALUE),
 		alreadyCounted: false,
 		recurringByDefault: false,
 		description: "",
 		defaultContactId: ""
+	};
+}
+
+export function withShared(
+	model: SectionFormModel,
+	isShared: boolean
+): SectionFormModel {
+	const startsWhole = model.shareValue === String(WHOLE_SHARE_VALUE);
+	return {
+		...model,
+		isShared,
+		shareValue:
+			isShared && startsWhole
+				? String(HALF_SHARE_VALUE)
+				: model.shareValue
 	};
 }
 
@@ -87,14 +103,15 @@ export function createSectionBody(
 		recurringByDefault: model.recurringByDefault
 	};
 	if (isExpense) {
-		body.shareType = model.shareType;
-		body.shareValue = parseCountText(model.shareValue) ?? 0;
+		body.shareValue = model.isShared
+			? (parseCountText(model.shareValue) ?? 0)
+			: WHOLE_SHARE_VALUE;
 	}
 	const description = model.description.trim();
 	if (description) {
 		body.description = description;
 	}
-	if (isExpense && model.defaultContactId) {
+	if (isExpense && model.isShared && model.defaultContactId) {
 		body.defaultContactId = model.defaultContactId;
 	}
 	if (match && link === "connect") {
@@ -115,13 +132,11 @@ export function updateSectionBody(
 	if (name !== section.name) {
 		body.name = name;
 	}
-	const isExpense = section.type === "expense";
-	const shareType = isExpense ? model.shareType : WHOLE_SHARE_TYPE;
-	const shareValue = isExpense
+	const isShared = section.type === "expense" && model.isShared;
+	const shareValue = isShared
 		? (parseCountText(model.shareValue) ?? section.shareValue)
 		: WHOLE_SHARE_VALUE;
-	if (shareType !== section.shareType || shareValue !== section.shareValue) {
-		body.shareType = shareType;
+	if (shareValue !== section.shareValue) {
 		body.shareValue = shareValue;
 	}
 	const countsInTotal = !model.alreadyCounted;
@@ -135,7 +150,7 @@ export function updateSectionBody(
 	if (description !== (section.description || null)) {
 		body.description = description;
 	}
-	const defaultContactId = (isExpense && model.defaultContactId) || null;
+	const defaultContactId = (isShared && model.defaultContactId) || null;
 	if (defaultContactId !== section.defaultContactId) {
 		body.defaultContactId = defaultContactId;
 	}

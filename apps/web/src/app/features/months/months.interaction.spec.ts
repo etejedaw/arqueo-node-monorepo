@@ -72,7 +72,6 @@ function section(
 		sortOrder: 0,
 		countsInTotal: true,
 		recurringByDefault: false,
-		shareType: "percent",
 		shareValue: 100,
 		defaultContactId: null,
 		...extra
@@ -137,8 +136,7 @@ function served(stored: StoredRow, sections: Section[]): Transaction {
 		? items.reduce((sum, item) => sum + item.myShare, 0)
 		: shareOf(
 				stored.amount,
-				stored.shareType ??
-					(owner.type === "income" ? "percent" : owner.shareType),
+				stored.shareType ?? "percent",
 				stored.shareValue ??
 					(owner.type === "income" ? 100 : owner.shareValue)
 			);
@@ -980,7 +978,6 @@ describe("Months interaction", () => {
 			{
 				name: "mascotas",
 				type: "expense",
-				shareType: "percent",
 				shareValue: 100,
 				countsInTotal: true,
 				recurringByDefault: false,

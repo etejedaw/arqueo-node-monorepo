@@ -11,10 +11,7 @@ import {
 
 import { type Transaction } from "../../../../core/models";
 import { UiActionMenu, type UiActionMenuItem } from "../../../../shared/ui";
-import {
-	formatMoney,
-	formatPercentOfIncome
-} from "../../../../shared/utils/money";
+import { formatPercentOfIncome } from "../../../../shared/utils/money";
 import { MoneyPipe } from "../../../../shared/utils/money-pipe";
 import { restLabel } from "../../contact-label";
 import { type PaidToggle } from "../../inject-paid-toggle";
@@ -227,10 +224,7 @@ export class SectionCard {
 		() => this.isExpense() && this.isShared()
 	);
 	protected readonly shareChip = computed(() => {
-		const { shareType, shareValue } = this.card().section;
-		if (shareType === "fixed") {
-			return `Mi parte ${formatMoney(shareValue)}`;
-		}
+		const { shareValue } = this.card().section;
 		return shareValue === FULL_SHARE_PERCENT
 			? null
 			: `Mi parte ${shareValue}%`;

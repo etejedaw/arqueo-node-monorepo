@@ -16,7 +16,6 @@ export function sectionFixture(extra: Partial<Section> = {}): Section {
 		sortOrder: 0,
 		countsInTotal: true,
 		recurringByDefault: false,
-		shareType: "percent",
 		shareValue: 100,
 		defaultContactId: null,
 		...extra

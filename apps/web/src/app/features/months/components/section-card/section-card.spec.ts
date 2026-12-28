@@ -107,15 +107,14 @@ describe("SectionCard", () => {
 			cardData({
 				section: sectionFixture({
 					countsInTotal: false,
-					shareType: "fixed",
-					shareValue: 150000
+					shareValue: 30
 				})
 			})
 		);
 
 		const article = within(screen.getByRole("article", { name: "Hogar" }));
 		expect(article.getByText("No suma al total")).toBeInTheDocument();
-		expect(article.getByText("Mi parte $150.000")).toBeInTheDocument();
+		expect(article.getByText("Mi parte 30%")).toBeInTheDocument();
 		expect(article.getByText("$536.410")).toHaveClass("text-fg-muted");
 	});
 

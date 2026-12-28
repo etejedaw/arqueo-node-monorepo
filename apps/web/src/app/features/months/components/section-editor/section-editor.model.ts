@@ -1,8 +1,7 @@
 import {
 	type MonthRef,
 	type Section,
-	type SectionType,
-	type ShareType
+	type SectionType
 } from "../../../../core/models";
 
 export interface SectionEditorData {
@@ -21,7 +20,7 @@ export type SectionLink = "connect" | "separate";
 export interface SectionFormModel {
 	name: string;
 	type: SectionType;
-	shareType: ShareType;
+	isShared: boolean;
 	shareValue: string;
 	alreadyCounted: boolean;
 	recurringByDefault: boolean;

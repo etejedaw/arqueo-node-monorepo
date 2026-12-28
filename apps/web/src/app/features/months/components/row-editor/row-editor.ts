@@ -135,11 +135,7 @@ function shareLabelOf(section: Section | undefined): string {
 	if (!section) {
 		return "La de la sección";
 	}
-	const value =
-		section.shareType === "fixed"
-			? formatMoney(section.shareValue)
-			: `${section.shareValue}%`;
-	return `La de la sección (${value})`;
+	return `La de la sección (${section.shareValue}%)`;
 }
 
 @Component({
@@ -415,10 +411,7 @@ export class RowEditor {
 			return leavesRest(shareMode, shareValue);
 		}
 		const section = this.selectedSection();
-		return (
-			!!section &&
-			leavesRest(section.shareType, String(section.shareValue))
-		);
+		return !!section && leavesRest("percent", String(section.shareValue));
 	});
 
 	protected readonly offersSplit = computed(
@@ -637,11 +630,7 @@ export class RowEditor {
 		const { shareMode, shareValue } = this.model();
 		const section = this.selectedSection();
 		return shareMode === "section" && section
-			? previewShare(
-					amount,
-					section.shareType,
-					String(section.shareValue)
-				)
+			? previewShare(amount, "percent", String(section.shareValue))
 			: previewShare(amount, shareTypeOf(shareMode), shareValue);
 	}
 

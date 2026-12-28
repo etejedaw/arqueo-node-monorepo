@@ -19,7 +19,6 @@ const home: Section = {
 	sortOrder: 0,
 	countsInTotal: true,
 	recurringByDefault: true,
-	shareType: "percent",
 	shareValue: 50,
 	defaultContactId: null
 };

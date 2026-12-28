@@ -20,11 +20,7 @@ import {
 import { injectDialogRef } from "ng-primitives/dialog";
 import { type Observable } from "rxjs";
 
-import {
-	type Section,
-	type SectionType,
-	type ShareType
-} from "../../../../core/models";
+import { type Section, type SectionType } from "../../../../core/models";
 import { ToastService } from "../../../../core/services/toast";
 import { apiErrorCode } from "../../../../core/utils/api-error";
 import { reportHttpFailure } from "../../../../core/utils/http-failure";
@@ -43,7 +39,7 @@ import { shownError } from "../../../../shared/utils/field-error";
 import { monthLabel } from "../../../../shared/utils/month-calendar";
 import { injectContactChoices } from "../../inject-contact-choices";
 import { SectionsService } from "../../sections";
-import { leavesRest, shareValueError } from "../../share-choice";
+import { shareValueError } from "../../share-choice";
 import { ContactPicker } from "../contact-picker/contact-picker";
 import {
 	type SectionEditorData,
@@ -55,7 +51,8 @@ import {
 	createSectionBody,
 	initialSectionModel,
 	matchingCode,
-	updateSectionBody
+	updateSectionBody,
+	withShared
 } from "./section-form";
 
 const NOT_FOUND_STATUS = 404;
@@ -69,11 +66,6 @@ const NEW_SECTION_HEADINGS = {
 	income: "Nueva sección de entrada",
 	expense: "Nueva sección de salida"
 } as const satisfies Record<SectionType, string>;
-
-const SHARE_OPTIONS: readonly UiSegmentedOption<ShareType>[] = [
-	{ value: "percent", label: "Porcentaje" },
-	{ value: "fixed", label: "Monto fijo" }
-];
 
 @Component({
 	selector: "app-section-editor",
@@ -108,7 +100,6 @@ export class SectionEditor {
 		viewChild<ElementRef<HTMLInputElement>>("shareValueInput");
 
 	protected readonly shownError = shownError;
-	protected readonly shareOptions = SHARE_OPTIONS;
 	protected readonly editedSection: Section | null = this.data.section;
 	protected readonly heading = this.editedSection
 		? `Editar ${this.editedSection.name}`
@@ -134,10 +125,11 @@ export class SectionEditor {
 				: null
 		);
 		hidden(path.shareValue, {
-			when: ({ valueOf }) => valueOf(path.type) === "income"
+			when: ({ valueOf }) =>
+				valueOf(path.type) === "income" || !valueOf(path.isShared)
 		});
-		validate(path.shareValue, ({ value, valueOf }) => {
-			const message = shareValueError(valueOf(path.shareType), value());
+		validate(path.shareValue, ({ value }) => {
+			const message = shareValueError("percent", value());
 			return message ? { kind: "share", message } : null;
 		});
 	});
@@ -182,24 +174,14 @@ export class SectionEditor {
 		() => !this.isIncome() || this.editedSection?.countsInTotal === false
 	);
 
-	protected readonly offersDefaultContact = computed(() => {
-		const { type, shareType, shareValue, defaultContactId } = this.model();
-		return (
-			type === "expense" &&
-			(defaultContactId !== "" ||
-				!!this.editedSection?.defaultContactId ||
-				leavesRest(shareType, shareValue))
-		);
-	});
-
 	constructor() {
 		afterNextRender({
 			write: () => this.nameInput().nativeElement.focus()
 		});
 	}
 
-	protected chooseShareType(type: ShareType) {
-		this.sectionForm.shareType().value.set(type);
+	protected chooseShared(isShared: boolean) {
+		this.model.update(model => withShared(model, isShared));
 	}
 
 	protected chooseAlreadyCounted(value: boolean) {

@@ -64,6 +64,7 @@ describe("SectionEditor", () => {
 		return httpTesting;
 	}
 
+	const shared = { name: "Es un gasto compartido" };
 	const restPicker = { name: "Contacto al que va el resto" };
 	const alreadyCounted = {
 		name: "Estos montos ya están contados en otra sección"
@@ -140,16 +141,20 @@ describe("SectionEditor", () => {
 		expect(close).toHaveBeenCalledExactlyOnceWith({ changed: true });
 	});
 
-	it("offers a contact for the rest once my share is not all of it", async () => {
+	it("asks for my share and the contact for the rest once the expense is shared", async () => {
 		const user = userEvent.setup();
 		const httpTesting = await renderEditor(sectionFixture());
 
 		expect(
 			screen.queryByRole("radiogroup", restPicker)
 		).not.toBeInTheDocument();
-		const share = screen.getByLabelText("Mi porcentaje");
+		await user.click(screen.getByRole("switch", shared));
+		const share = screen.getByRole("textbox", {
+			name: "Mi parte (%)"
+		});
+		expect(share).toHaveValue("50");
 		await user.clear(share);
-		await user.type(share, "50");
+		await user.type(share, "40");
 		await user.click(await screen.findByRole("radio", { name: "Prici" }));
 		await user.click(
 			screen.getByRole("button", { name: "Guardar cambios" })
@@ -159,8 +164,7 @@ describe("SectionEditor", () => {
 			"/api/v1/periods/2026/12/sections/s-home"
 		);
 		expect(request.request.body).toEqual({
-			shareType: "percent",
-			shareValue: 50,
+			shareValue: 40,
 			defaultContactId: "c-prici"
 		});
 		request.flush(sectionFixture());
@@ -245,11 +249,12 @@ describe("SectionEditor", () => {
 			"Ej: Trabajo"
 		);
 		expect(
-			screen.queryByRole("group", { name: "Mi parte por defecto" })
+			screen.queryByRole("textbox", { name: "Mi parte (%)" })
 		).not.toBeInTheDocument();
 		expect(
 			screen.queryByRole("radiogroup", restPicker)
 		).not.toBeInTheDocument();
+		expect(screen.queryByRole("switch", shared)).not.toBeInTheDocument();
 		expect(
 			screen.queryByRole("switch", alreadyCounted)
 		).not.toBeInTheDocument();
@@ -261,9 +266,13 @@ describe("SectionEditor", () => {
 		httpTesting.expectOne("/api/v1/sections/codes").flush([]);
 
 		await user.type(screen.getByLabelText("Nombre"), "Hogar");
-		const share = screen.getByLabelText("Mi porcentaje");
+		await user.click(screen.getByRole("switch", shared));
+		const share = screen.getByRole("textbox", {
+			name: "Mi parte (%)"
+		});
+		expect(share).toHaveValue("50");
 		await user.clear(share);
-		await user.type(share, "50");
+		await user.type(share, "40");
 		await user.click(await screen.findByRole("radio", { name: "Prici" }));
 		await user.click(screen.getByRole("switch", alreadyCounted));
 		await user.click(screen.getByRole("button", { name: "Crear sección" }));
@@ -274,8 +283,7 @@ describe("SectionEditor", () => {
 		expect(request.request.body).toEqual({
 			name: "Hogar",
 			type: "expense",
-			shareType: "percent",
-			shareValue: 50,
+			shareValue: 40,
 			countsInTotal: false,
 			recurringByDefault: false,
 			defaultContactId: "c-prici"
@@ -289,7 +297,10 @@ describe("SectionEditor", () => {
 		httpTesting.expectOne("/api/v1/sections/codes").flush([]);
 
 		await user.type(screen.getByLabelText("Nombre"), "Hogar");
-		const share = screen.getByLabelText("Mi porcentaje");
+		await user.click(screen.getByRole("switch", shared));
+		const share = screen.getByRole("textbox", {
+			name: "Mi parte (%)"
+		});
 		await user.clear(share);
 		await user.type(share, "150");
 		await user.click(screen.getByRole("button", { name: "Crear sección" }));
@@ -300,20 +311,33 @@ describe("SectionEditor", () => {
 		expect(share).toHaveFocus();
 	});
 
-	it("explains my share as a percentage and as a fixed amount", async () => {
+	it("makes the share whole and removes the contact when the expense stops being shared", async () => {
 		const user = userEvent.setup();
-		await renderEditor(sectionFixture());
+		const httpTesting = await renderEditor(
+			sectionFixture({ shareValue: 40, defaultContactId: "c-prici" })
+		);
 
-		const share = screen.getByRole("group", {
-			name: "Mi parte por defecto"
+		const toggle = screen.getByRole("switch", shared);
+		expect(toggle).toBeChecked();
+		await user.click(toggle);
+		expect(
+			screen.queryByRole("textbox", { name: "Mi parte (%)" })
+		).not.toBeInTheDocument();
+		expect(
+			screen.queryByRole("radiogroup", restPicker)
+		).not.toBeInTheDocument();
+		await user.click(
+			screen.getByRole("button", { name: "Guardar cambios" })
+		);
+
+		const request = httpTesting.expectOne(
+			"/api/v1/periods/2026/12/sections/s-home"
+		);
+		expect(request.request.body).toEqual({
+			shareValue: 100,
+			defaultContactId: null
 		});
-		expect(share).toHaveAccessibleDescription(
-			"Para gastos compartidos: cuánto de cada asiento pagas tú. Un arriendo a medias: 50%. Cada asiento puede cambiarla."
-		);
-		await user.click(screen.getByRole("radio", { name: "Monto fijo" }));
-		expect(share).toHaveAccessibleDescription(
-			"Para gastos compartidos: cuánto de cada asiento pagas tú. Es tu máximo en cada asiento, no el total de la sección. Cada asiento puede cambiarla."
-		);
+		request.flush(sectionFixture());
 	});
 
 	it("offers to count again an entry section that is out of the total", async () => {

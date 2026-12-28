@@ -70,61 +70,57 @@
 				>
 			</p>
 		</div>
+		} @if (!isIncome()) {
+		<div class="flex min-h-[44px] items-center justify-between gap-3">
+			<p class="m-0">
+				Es un gasto compartido
+				<small
+					id="section-shared-hint"
+					class="block text-xs text-fg-muted"
+					>Pagas solo una parte de cada asiento, como en un arriendo a
+					medias.</small
+				>
+			</p>
+			<ui-switch
+				ariaLabel="Es un gasto compartido"
+				ariaDescribedBy="section-shared-hint"
+				[checked]="model().isShared"
+				(checkedChange)="chooseShared($event)"
+			/>
+		</div>
 		} @if (!sectionForm.shareValue().hidden()) {
 		<div
 			role="group"
 			aria-labelledby="section-share-label"
-			aria-describedby="section-share-purpose section-share-hint"
+			aria-describedby="section-share-hint"
 		>
-			<span uiFieldLabel id="section-share-label"
-				>Mi parte por defecto</span
+			<label
+				uiFieldLabel
+				id="section-share-label"
+				for="section-share-value"
+				>Mi parte (%)</label
 			>
-			<p
-				id="section-share-purpose"
-				class="m-0 mb-2 text-xs text-fg-muted"
-			>
-				Para gastos compartidos: cuánto de cada asiento pagas tú.
-			</p>
-			<ui-segmented-control
-				block
-				label="Porcentaje o monto fijo"
-				[options]="shareOptions"
-				[value]="model().shareType"
-				(valueChange)="chooseShareType($event)"
+			<input
+				#shareValueInput
+				uiInput
+				id="section-share-value"
+				inputmode="numeric"
+				autocomplete="off"
+				class="tabular-nums"
+				[formField]="sectionForm.shareValue"
+				[attr.aria-invalid]="shownError(sectionForm.shareValue()) ? true : null"
+				[attr.aria-describedby]="shownError(sectionForm.shareValue()) ? 'section-share-error' : null"
 			/>
-			<div class="mt-2">
-				<label uiFieldLabel for="section-share-value"
-					>{{ model().shareType === "percent" ? "Mi porcentaje" : "Mi
-					monto" }}</label
-				>
-				<input
-					#shareValueInput
-					uiInput
-					id="section-share-value"
-					inputmode="numeric"
-					autocomplete="off"
-					class="tabular-nums"
-					[formField]="sectionForm.shareValue"
-					[attr.aria-invalid]="shownError(sectionForm.shareValue()) ? true : null"
-					[attr.aria-describedby]="shownError(sectionForm.shareValue()) ? 'section-share-error' : null"
-				/>
-				@if (shownError(sectionForm.shareValue()); as message) {
-				<ui-field-error id="section-share-error"
-					>{{ message }}</ui-field-error
-				>
-				} @else {
-				<p
-					id="section-share-hint"
-					class="m-0 mt-1.5 text-xs text-fg-muted"
-				>
-					{{ model().shareType === "percent" ? "Un arriendo a medias:
-					50%." : "Es tu máximo en cada asiento, no el total de la
-					sección." }} Cada asiento puede cambiarla.
-				</p>
-				}
-			</div>
+			@if (shownError(sectionForm.shareValue()); as message) {
+			<ui-field-error id="section-share-error"
+				>{{ message }}</ui-field-error
+			>
+			} @else {
+			<p id="section-share-hint" class="m-0 mt-1.5 text-xs text-fg-muted">
+				Cada asiento puede cambiarla.
+			</p>
+			}
 		</div>
-		} @if (offersDefaultContact()) {
 		<div>
 			<span uiFieldLabel>El resto va a</span>
 			<app-contact-picker
