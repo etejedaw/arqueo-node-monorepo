@@ -1,13 +1,12 @@
 import {
 	ChangeDetectionStrategy,
 	Component,
-	computed,
 	type ElementRef,
 	inject,
 	signal,
 	viewChild
 } from "@angular/core";
-import { form, FormField, validate } from "@angular/forms/signals";
+import { form, FormField, readonly, validate } from "@angular/forms/signals";
 import { type Observable } from "rxjs";
 
 import { type AccountChanges, type User } from "../../../../core/models";
@@ -58,14 +57,11 @@ export class ProfileForm {
 	private readonly nameInput =
 		viewChild.required<ElementRef<HTMLInputElement>>("nameInput");
 	private readonly emailInput =
-		viewChild<ElementRef<HTMLInputElement>>("emailInput");
+		viewChild.required<ElementRef<HTMLInputElement>>("emailInput");
 
 	protected readonly shownError = shownError;
 	protected readonly user = this.auth.user;
 	protected readonly isAdmin = this.auth.isAdmin;
-	protected readonly saveLabel = computed(() =>
-		this.isAdmin() ? "Guardar datos" : "Guardar nombre"
-	);
 	protected readonly isSaving = signal(false);
 	protected readonly model = signal<ProfileFormModel>({
 		name: this.user()?.name ?? "",
@@ -85,6 +81,7 @@ export class ProfileForm {
 					}
 				: null;
 		});
+		readonly(path.email, () => !this.isAdmin());
 		validate(path.email, ({ value }) => {
 			const email = normalizedEmail(value());
 			if (!email) {
@@ -192,6 +189,6 @@ export class ProfileForm {
 		const target = this.profileForm.name().invalid()
 			? this.nameInput()
 			: this.emailInput();
-		target?.nativeElement.focus();
+		target.nativeElement.focus();
 	}
 }

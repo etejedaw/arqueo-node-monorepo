@@ -63,14 +63,13 @@ describe("ProfileForm", () => {
 		httpTesting.verify();
 	});
 
-	it("shows the email as text that only the administrator changes", async () => {
+	it("shows the email locked, without an explanation", async () => {
 		await renderForm();
 
-		expect(screen.getByText("ada@arqueo.local")).toBeInTheDocument();
-		expect(
-			screen.getByText(/solo lo puede cambiar el administrador/i)
-		).toBeInTheDocument();
-		expect(screen.getAllByRole("textbox")).toEqual([nameField()]);
+		const email = screen.getByLabelText("Email");
+		expect(email).toHaveValue("ada@arqueo.local");
+		expect(email).toHaveAttribute("readonly");
+		expect(screen.queryByText(/administrador/i)).not.toBeInTheDocument();
 	});
 
 	it("saves the trimmed name once and updates the signed in user", async () => {
@@ -85,7 +84,7 @@ describe("ProfileForm", () => {
 		request.flush({ ...ada, name: "Ada King" });
 
 		expect(
-			await screen.findByRole("button", { name: "Guardar nombre" })
+			await screen.findByRole("button", { name: "Guardar cambios" })
 		).not.toHaveAttribute("aria-busy");
 		expect(nameField()).toHaveValue("Ada King");
 		expect(TestBed.inject(AuthService).user()?.name).toBe("Ada King");
@@ -110,7 +109,7 @@ describe("ProfileForm", () => {
 		await clicker.clear(nameField());
 		await clicker.type(nameField(), name);
 		await clicker.click(
-			screen.getByRole("button", { name: "Guardar nombre" })
+			screen.getByRole("button", { name: "Guardar cambios" })
 		);
 
 		httpTesting.expectNone(PROFILE_URL);
@@ -154,13 +153,11 @@ describe("ProfileForm", () => {
 			dialogs.open.mockReturnValue({ afterClosed: of({ confirmed }) });
 		}
 
-		it("does not say that somebody else changes the email", async () => {
+		it("leaves the email open to edit", async () => {
 			await renderForm(admin);
 
 			expect(emailField()).toHaveValue("ada@arqueo.local");
-			expect(
-				screen.queryByText(/solo lo puede cambiar el administrador/i)
-			).not.toBeInTheDocument();
+			expect(emailField()).not.toHaveAttribute("readonly");
 		});
 
 		it("saves the confirmed email, normalized, and stays an administrator", async () => {
@@ -250,7 +247,7 @@ describe("ProfileForm", () => {
 				await clicker.clear(emailField());
 				await clicker.type(emailField(), email);
 				await clicker.click(
-					screen.getByRole("button", { name: "Guardar datos" })
+					screen.getByRole("button", { name: "Guardar cambios" })
 				);
 
 				expect(dialogs.open).not.toHaveBeenCalled();
