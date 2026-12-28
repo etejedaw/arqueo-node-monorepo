@@ -1,0 +1,40 @@
+info:
+    name: Deny Connection
+    type: http
+    seq: 6
+
+http:
+    method: POST
+    url: "{{BASE_URL}}/oauth/interactions/{{INTERACTION_UID}}/deny"
+    auth: inherit
+
+settings:
+    encodeUrl: true
+    timeout: 0
+    followRedirects: true
+    maxRedirects: 5
+    forwardAuthorizationHeader: true
+
+docs: |-
+    # Deny Connection
+
+    Rechaza la solicitud. La app recibe `access_denied`. Necesita la cookie `arqueo_oauth_interaction` que dejó `Authorize`, así que se prueba desde un navegador y no solo con el token.
+
+    **Auth:** Bearer token
+
+    ## Path params
+    - `INTERACTION_UID` (string) — id de la solicitud
+
+    ## Response 200
+    ```json
+    {
+      "redirectTo": "https://arqueo.example.com/api/oauth/authorize/<uid>"
+    }
+    ```
+
+    El frontend navega a `redirectTo`, que termina en la app.
+
+    ## Errors
+    - `401 UNAUTHORIZED` — falta el token de sesión, venció o el usuario fue desactivado.
+    - `404 OAUTH_INTERACTION_NOT_FOUND` — la solicitud venció (dura 10 minutos), ya se respondió o la abrió otro navegador.
+    - `429 TOO_MANY_REQUESTS` — más de 300 requests por minuto desde la misma IP, sumando todas las rutas.

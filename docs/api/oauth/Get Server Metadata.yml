@@ -1,0 +1,40 @@
+info:
+    name: Get Server Metadata
+    type: http
+    seq: 1
+
+http:
+    method: GET
+    url: "{{ORIGIN}}/.well-known/oauth-authorization-server"
+    auth: none
+
+settings:
+    encodeUrl: true
+    timeout: 0
+    followRedirects: true
+    maxRedirects: 5
+    forwardAuthorizationHeader: true
+
+docs: |-
+    # Get Server Metadata
+
+    Describe el servidor OAuth (RFC 8414) para que un asistente descubra sus endpoints. Las URLs salen de `PUBLIC_URL`. El asistente llega aquí desde `GET /.well-known/oauth-protected-resource/api/mcp`, que también es público.
+
+    **Auth:** public
+
+    ## Response 200
+    ```json
+    {
+      "issuer": "https://arqueo.example.com",
+      "authorization_endpoint": "https://arqueo.example.com/api/oauth/authorize",
+      "token_endpoint": "https://arqueo.example.com/api/oauth/token",
+      "revocation_endpoint": "https://arqueo.example.com/api/oauth/revoke",
+      "code_challenge_methods_supported": ["S256"],
+      "client_id_metadata_document_supported": true
+    }
+    ```
+
+    Trae además los otros campos del estándar.
+
+    ## Errors
+    - `429 TOO_MANY_REQUESTS` — más de 300 requests por minuto desde la misma IP, sumando todas las rutas.

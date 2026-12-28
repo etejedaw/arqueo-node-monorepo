@@ -3,3 +3,9 @@ variables:
     - name: BASE_URL
       value: localhost:3000/api/v1
       description: ""
+    - name: ORIGIN
+      value: localhost:3000
+      description: "Origen de la API, para las rutas fuera de /api/v1"
+    - name: INTERACTION_UID
+      value: ""
+      description: "Id de una solicitud de conexión, sale de la redirección de Authorize"

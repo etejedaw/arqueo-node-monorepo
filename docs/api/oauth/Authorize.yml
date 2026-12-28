@@ -1,0 +1,39 @@
+info:
+    name: Authorize
+    type: http
+    seq: 2
+
+http:
+    method: GET
+    url: "{{ORIGIN}}/api/oauth/authorize?response_type=code&client_id=https://claude.ai/oauth/mcp-oauth-client-metadata&redirect_uri=https://claude.ai/api/mcp/auth_callback&scope=finances:read&resource={{ORIGIN}}/api/mcp&code_challenge=E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM&code_challenge_method=S256&state=abc"
+    auth: none
+
+settings:
+    encodeUrl: true
+    timeout: 0
+    followRedirects: false
+    maxRedirects: 5
+    forwardAuthorizationHeader: true
+
+docs: |-
+    # Authorize
+
+    Empieza una conexión. La abre el navegador, no el frontend.
+
+    **Auth:** public
+
+    ## Query
+    - `client_id` (URL) — documento que describe la app (CIMD); la API lo descarga
+    - `redirect_uri` (URL) — tiene que estar en ese documento
+    - `code_challenge` y `code_challenge_method` (`S256`) — PKCE, obligatorio
+    - `scope` (string) — `finances:read`
+    - `resource` (URL) — `<PUBLIC_URL>/api/mcp`; si falta, se usa ese
+    - `response_type` (`code`) y `state` (string)
+
+    ## Response 303
+    Redirige a `Open Consent Page` y deja la cookie de la solicitud.
+
+    ## Errors
+    - `303` a `redirect_uri` con `error=invalid_request`, `invalid_target` o `access_denied` — la solicitud no es válida, pide otro recurso o la persona la rechazó.
+    - `302` a `/connect/invalid` — la app o su `redirect_uri` no se pueden comprobar, así que no se vuelve a ella.
+    - `429 TOO_MANY_REQUESTS` — más de 300 requests por minuto desde la misma IP, sumando todas las rutas.
