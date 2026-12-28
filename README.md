@@ -33,7 +33,7 @@ cp apps/api/.env.example apps/api/.env
 npm run dev
 ```
 
-`npm run dev` levanta la API y el frontend juntos; el frontend queda en `http://localhost:4200` y manda `/api` a la API en `http://localhost:3000` por el proxy de `ng serve`. Para levantar solo una, `npm run dev:api` o `npm run dev:web`.
+`npm run dev` levanta la API y el frontend juntos; el frontend queda en `http://localhost:4200` y manda `/api` a la API en `http://localhost:3000` por el proxy de `ng serve`. El frontend espera a que la API acepte conexiones, para que el proxy no reciba peticiones que todavía no puede entregar. Para levantar solo una, `npm run dev:api` o `npm run dev:web`.
 
 El `.env` local va en `apps/api/.env`, porque los scripts de la API corren con esa carpeta como directorio de trabajo. El `.env.test.local` de los e2e va en `apps/api/.env.test.local`.
 
