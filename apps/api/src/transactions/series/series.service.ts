@@ -143,6 +143,33 @@ export class SeriesService {
 		await manager.save(completed);
 	}
 
+	async removeEmptyOfDebtor(
+		manager: EntityManager,
+		userId: string,
+		debtorContactId: string
+	): Promise<void> {
+		const empty = await manager
+			.createQueryBuilder(TransactionSeries, "series")
+			.where("series.userId = :userId", { userId })
+			.andWhere("series.debtorContactId = :debtorContactId", {
+				debtorContactId
+			})
+			.andWhere(query => {
+				const rows = query
+					.subQuery()
+					.select("1")
+					.from(Transaction, "transaction")
+					.where("transaction.seriesId = series.id")
+					.getQuery();
+				return `NOT EXISTS ${rows}`;
+			})
+			.orderBy("series.id", "ASC")
+			.setLock("pessimistic_write", undefined, ["series"])
+			.getMany();
+
+		await manager.remove(empty);
+	}
+
 	async findLastPosition(
 		manager: EntityManager,
 		seriesId: string

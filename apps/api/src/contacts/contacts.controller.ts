@@ -1,7 +1,6 @@
 import {
 	Body,
 	Controller,
-	Delete,
 	Get,
 	HttpCode,
 	HttpStatus,
@@ -86,15 +85,5 @@ export class ContactsController {
 		@Param("id", ParseUUIDPipe) id: string
 	): Promise<void> {
 		await this.contactsService.reactivate(user.id, id);
-	}
-
-	@Auth("contacts:delete")
-	@HttpCode(HttpStatus.NO_CONTENT)
-	@Delete(":id")
-	async delete(
-		@CurrentUser() user: AuthUser,
-		@Param("id", ParseUUIDPipe) id: string
-	): Promise<void> {
-		await this.contactsService.delete(user.id, id);
 	}
 }

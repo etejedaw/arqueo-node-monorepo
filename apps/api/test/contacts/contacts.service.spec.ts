@@ -1,5 +1,6 @@
 import { Test } from "@nestjs/testing";
 import { getRepositoryToken } from "@nestjs/typeorm";
+import type { EntityManager } from "typeorm";
 import { In, QueryFailedError } from "typeorm";
 
 import {
@@ -319,7 +320,11 @@ describe("ContactsService", () => {
 				buildContact({ deletedAt: TIMESTAMP })
 			);
 
-			await service.delete(USER_ID, CONTACT_ID);
+			await service.delete(
+				USER_ID,
+				CONTACT_ID,
+				manager as unknown as EntityManager
+			);
 
 			expect(manager.findOne).toHaveBeenCalledWith(Contact, {
 				where: { id: CONTACT_ID, ownerUserId: USER_ID },
@@ -341,14 +346,22 @@ describe("ContactsService", () => {
 			manager.findOne.mockResolvedValue(buildContact());
 
 			await expect(
-				service.delete(USER_ID, CONTACT_ID)
+				service.delete(
+					USER_ID,
+					CONTACT_ID,
+					manager as unknown as EntityManager
+				)
 			).rejects.toBeInstanceOf(ContactStillActiveError);
 			expect(manager.delete).not.toHaveBeenCalled();
 		});
 
 		it("throws ContactNotFoundError when it does not exist", async () => {
 			await expect(
-				service.delete(USER_ID, CONTACT_ID)
+				service.delete(
+					USER_ID,
+					CONTACT_ID,
+					manager as unknown as EntityManager
+				)
 			).rejects.toBeInstanceOf(ContactNotFoundError);
 		});
 
@@ -359,7 +372,11 @@ describe("ContactsService", () => {
 			manager.query.mockRejectedValue(queryFailure("23503"));
 
 			await expect(
-				service.delete(USER_ID, CONTACT_ID)
+				service.delete(
+					USER_ID,
+					CONTACT_ID,
+					manager as unknown as EntityManager
+				)
 			).rejects.toBeInstanceOf(ContactInUseError);
 		});
 
@@ -371,9 +388,13 @@ describe("ContactsService", () => {
 				);
 				manager.query.mockRejectedValue(failure);
 
-				await expect(service.delete(USER_ID, CONTACT_ID)).rejects.toBe(
-					failure
-				);
+				await expect(
+					service.delete(
+						USER_ID,
+						CONTACT_ID,
+						manager as unknown as EntityManager
+					)
+				).rejects.toBe(failure);
 			}
 		);
 	});

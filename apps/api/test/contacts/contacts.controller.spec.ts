@@ -23,8 +23,7 @@ describe("ContactsController", () => {
 		create: jest.fn().mockResolvedValue(CONTACT),
 		update: jest.fn().mockResolvedValue(CONTACT),
 		deactivate: jest.fn().mockResolvedValue(undefined),
-		reactivate: jest.fn().mockResolvedValue(undefined),
-		delete: jest.fn().mockResolvedValue(undefined)
+		reactivate: jest.fn().mockResolvedValue(undefined)
 	};
 
 	beforeEach(async () => {
@@ -77,7 +76,7 @@ describe("ContactsController", () => {
 		);
 	});
 
-	it.each(["deactivate", "reactivate", "delete"] as const)(
+	it.each(["deactivate", "reactivate"] as const)(
 		"%s a contact of the user without a body",
 		async action => {
 			await expect(

@@ -6,6 +6,7 @@ import { ContactsModule } from "../contacts/contacts.module";
 import { PeriodsModule } from "../periods/periods.module";
 import { SectionsModule } from "../sections/sections.module";
 import { UsersModule } from "../users/users.module";
+import { ContactRemovalController } from "./contact-removal.controller";
 import { Transaction } from "./entities/transaction.entity";
 import { TransactionItem } from "./entities/transaction-item.entity";
 import { SectionTransactionsController } from "./section-transactions.controller";
@@ -29,6 +30,7 @@ import { TransactionsService } from "./transactions.service";
 		SplitsModule
 	],
 	controllers: [
+		ContactRemovalController,
 		TransactionsController,
 		TransactionItemsController,
 		SectionTransactionsController

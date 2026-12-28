@@ -124,19 +124,16 @@ export class ContactsService {
 		});
 	}
 
-	async delete(userId: string, id: string): Promise<void> {
-		await this.contactsRepository.manager.transaction(async manager => {
-			const contact = await this.lockForUpdate(
-				manager,
-				userId,
-				id,
-				"all"
-			);
-			if (!contact.deletedAt) throw new ContactStillActiveError(id);
+	async delete(
+		userId: string,
+		id: string,
+		manager: EntityManager
+	): Promise<void> {
+		const contact = await this.lockForUpdate(manager, userId, id, "all");
+		if (!contact.deletedAt) throw new ContactStillActiveError(id);
 
-			await manager.delete(Contact, { id });
-			await this.assertUnused(manager, id);
-		});
+		await manager.delete(Contact, { id });
+		await this.assertUnused(manager, id);
 	}
 
 	async findActiveForShare(

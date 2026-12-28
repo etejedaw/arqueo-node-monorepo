@@ -16,6 +16,7 @@ import {
 	createSplit,
 	createTransaction,
 	createUser,
+	seriesById,
 	usersRepository
 } from "../helpers/factories.helper";
 import {
@@ -582,6 +583,15 @@ describe("PATCH /api/v1/contacts/:id/deactivate and /reactivate", () => {
 	});
 });
 
+function createDebtorSeries(userId: string, contactId: string) {
+	return createSeries(userId, {
+		kind: "installment",
+		installmentTotal: 3,
+		debtorContactId: contactId,
+		debtorAmount: 1000
+	});
+}
+
 describe("DELETE /api/v1/contacts/:id", () => {
 	it("deletes a deactivated contact for good and frees its email", async () => {
 		const { user, authorization } = await createUserWithSession();
@@ -618,6 +628,43 @@ describe("DELETE /api/v1/contacts/:id", () => {
 		expect(await contactById(id)).toMatchObject({ deletedAt: null });
 	});
 
+	it("deletes a contact whose purchase has no rows left in any month", async () => {
+		const { user, authorization } = await createUserWithSession();
+		const { id } = await createInactiveContact(user.id);
+		const series = await createDebtorSeries(user.id, id);
+		const period = await createPeriod(user.id, 2026, 12);
+		const section = await createSection(period.id);
+		await createTransaction(section.id, {
+			seriesId: series.id,
+			installmentNumber: 1
+		});
+		expectError(
+			await send("delete", `/contacts/${id}`, authorization),
+			409,
+			"CONTACT_IN_USE"
+		);
+		await send("delete", "/periods/2026/12", authorization);
+
+		const response = await send("delete", `/contacts/${id}`, authorization);
+
+		expect(response.status).toBe(204);
+		expect(await contactById(id)).toBeNull();
+		expect(await seriesById(series.id)).toBeNull();
+	});
+
+	it("keeps the purchase without rows when the contact is not deleted", async () => {
+		const { user, authorization } = await createUserWithSession();
+		const { id } = await createContact(user.id);
+		const series = await createDebtorSeries(user.id, id);
+
+		expectError(
+			await send("delete", `/contacts/${id}`, authorization),
+			409,
+			"CONTACT_STILL_ACTIVE"
+		);
+		expect(await seriesById(series.id)).not.toBeNull();
+	});
+
 	it.each<[string, (use: ContactUse) => Promise<unknown>]>([
 		[
 			"a section",
@@ -636,13 +683,13 @@ describe("DELETE /api/v1/contacts/:id", () => {
 		],
 		[
 			"the debtor of a series",
-			({ userId, contactId }) =>
-				createSeries(userId, {
-					kind: "installment",
-					installmentTotal: 3,
-					debtorContactId: contactId,
-					debtorAmount: 1000
-				})
+			async ({ userId, sectionId, contactId }) => {
+				const series = await createDebtorSeries(userId, contactId);
+				await createTransaction(sectionId, {
+					seriesId: series.id,
+					installmentNumber: 1
+				});
+			}
 		],
 		[
 			"an adjustment",

@@ -340,6 +340,17 @@ export class TransactionsService {
 		});
 	}
 
+	async removeContact(userId: string, contactId: string): Promise<void> {
+		await this.transactionsRepository.manager.transaction(async manager => {
+			await this.seriesService.removeEmptyOfDebtor(
+				manager,
+				userId,
+				contactId
+			);
+			await this.contactsService.delete(userId, contactId, manager);
+		});
+	}
+
 	private async updateRow(
 		period: TransactionPeriod,
 		id: string,
