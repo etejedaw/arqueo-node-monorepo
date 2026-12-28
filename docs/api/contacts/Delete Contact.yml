@@ -1,42 +1,42 @@
 info:
-  name: Delete Contact
-  type: http
-  seq: 7
+    name: Delete Contact
+    type: http
+    seq: 7
 
 http:
-  method: DELETE
-  url: "{{BASE_URL}}/contacts/{{CONTACT_ID}}"
-  auth: inherit
+    method: DELETE
+    url: "{{BASE_URL}}/contacts/{{CONTACT_ID}}"
+    auth: inherit
 
 settings:
-  encodeUrl: true
-  timeout: 0
-  followRedirects: true
-  maxRedirects: 5
-  forwardAuthorizationHeader: true
+    encodeUrl: true
+    timeout: 0
+    followRedirects: true
+    maxRedirects: 5
+    forwardAuthorizationHeader: true
 
 docs: |-
-  # Delete Contact
+    # Delete Contact
 
-  Elimina un contacto de forma definitiva. Solo se puede si está desactivado y no se usa en ningún mes ni serie: secciones, filas, repartos, deudores de cuotas y ajustes.
+    Elimina un contacto de forma definitiva. Solo se puede si está desactivado y no se usa en ningún mes ni serie: secciones, filas, repartos, deudores de cuotas y ajustes. Una serie que ya no tiene filas en ningún mes no cuenta como uso: se borra junto con el contacto que era su deudor.
 
-  **Auth:** Bearer token
+    **Auth:** Bearer token
 
-  El token lo hereda de la carpeta, que usa la variable `{{TOKEN}}` que guarda `Login` en su script `after-response`: hay que loguearse antes.
+    El token lo hereda de la carpeta, que usa la variable `{{TOKEN}}` que guarda `Login` en su script `after-response`: hay que loguearse antes.
 
-  Lleva `@Auth("contacts:delete")`: `JwtAuthGuard` exige sesión y después `PermissionsGuard` exige el permiso `contacts:delete`. El rol `user` y el rol `admin` lo tienen, a través de `contacts:manage`.
+    Lleva `@Auth("contacts:delete")`: `JwtAuthGuard` exige sesión y después `PermissionsGuard` exige el permiso `contacts:delete`. El rol `user` y el rol `admin` lo tienen, a través de `contacts:manage`.
 
-  ## Path params
-  - `id` (uuid) — id del contacto. En la colección es `{{CONTACT_ID}}`, que setea `Create Contact`.
+    ## Path params
+    - `id` (uuid) — id del contacto. En la colección es `{{CONTACT_ID}}`, que setea `Create Contact`.
 
-  ## Response 204
-  Sin body.
+    ## Response 204
+    Sin body.
 
-  ## Errors
-  - `401 UNAUTHORIZED` — falta el header `Authorization`, el esquema no es `Bearer`, el token está mal formado, expiró o se firmó con otro secreto, el usuario del token fue desactivado o borrado, o el token se emitió antes del último cambio de contraseña del usuario. Todos los casos responden igual.
-  - `403 FORBIDDEN` — el usuario del token no tiene el permiso requerido.
-  - `400 BAD_REQUEST` — `id` no es un uuid válido.
-  - `404 CONTACT_NOT_FOUND` — no existe el contacto, o es de otro usuario.
-  - `409 CONTACT_STILL_ACTIVE` — el contacto está activo: primero se desactiva con `Deactivate Contact`.
-  - `409 CONTACT_IN_USE` — el contacto está desactivado, pero se usa en algún mes o serie.
-  - `429 TOO_MANY_REQUESTS` — más de 300 requests por minuto desde la misma IP, sumando todas las rutas. Trae el header `Retry-After` con los segundos que faltan.
+    ## Errors
+    - `401 UNAUTHORIZED` — falta el header `Authorization`, el esquema no es `Bearer`, el token está mal formado, expiró o se firmó con otro secreto, el usuario del token fue desactivado o borrado, o el token se emitió antes del último cambio de contraseña del usuario. Todos los casos responden igual.
+    - `403 FORBIDDEN` — el usuario del token no tiene el permiso requerido.
+    - `400 BAD_REQUEST` — `id` no es un uuid válido.
+    - `404 CONTACT_NOT_FOUND` — no existe el contacto, o es de otro usuario.
+    - `409 CONTACT_STILL_ACTIVE` — el contacto está activo: primero se desactiva con `Deactivate Contact`.
+    - `409 CONTACT_IN_USE` — el contacto está desactivado, pero se usa en algún mes o serie.
+    - `429 TOO_MANY_REQUESTS` — más de 300 requests por minuto desde la misma IP, sumando todas las rutas. Trae el header `Retry-After` con los segundos que faltan.
