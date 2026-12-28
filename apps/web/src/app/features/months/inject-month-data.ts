@@ -1,27 +1,16 @@
-import { HttpErrorResponse } from "@angular/common/http";
 import { computed, inject, type Signal } from "@angular/core";
 import { rxResource } from "@angular/core/rxjs-interop";
 import { forkJoin, startWith, Subject, switchMap, take } from "rxjs";
 
 import { type MonthRef } from "../../core/models";
-import { apiErrorCode } from "../../core/utils/api-error";
 import { injectContactNames } from "./inject-contact-names";
 import { injectSectionOrder } from "./inject-section-order";
+import { isMissingMonth } from "./missing-month-error";
 import { MonthSummaryService } from "./month-summary";
 import { buildMonthView } from "./month-view";
 import { inSectionOrder } from "./section-order";
 import { SectionsService } from "./sections";
 import { TransactionsService } from "./transactions";
-
-const NOT_FOUND_STATUS = 404;
-
-function isMissingMonth(error: unknown): boolean {
-	return (
-		error instanceof HttpErrorResponse &&
-		error.status === NOT_FOUND_STATUS &&
-		apiErrorCode(error) === "PERIOD_NOT_FOUND"
-	);
-}
 
 export function injectMonthData(month: Signal<MonthRef>) {
 	const summaries = inject(MonthSummaryService);
@@ -52,6 +41,10 @@ export function injectMonthData(month: Signal<MonthRef>) {
 		}
 	}
 
+	function clear() {
+		resource.set(undefined);
+	}
+
 	const loaded = computed(() =>
 		resource.hasValue() ? resource.value() : undefined
 	);
@@ -74,7 +67,7 @@ export function injectMonthData(month: Signal<MonthRef>) {
 	const hasFailed = computed(
 		() => resource.status() === "error" && !isMissing()
 	);
-	const isLoading = computed(() => resource.status() === "loading");
+	const isLoading = computed(() => !loaded() && !isMissing() && !hasFailed());
 
 	return {
 		view,
@@ -82,6 +75,7 @@ export function injectMonthData(month: Signal<MonthRef>) {
 		hasFailed,
 		isLoading,
 		moveSection: sectionOrder.move,
-		reload
+		reload,
+		clear
 	};
 }
