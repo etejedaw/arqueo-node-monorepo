@@ -21,6 +21,7 @@ const groceries: Transaction = {
 	paid: false,
 	paidAt: null,
 	sortOrder: 0,
+	date: null,
 	notes: null,
 	series: null,
 	installment: null,

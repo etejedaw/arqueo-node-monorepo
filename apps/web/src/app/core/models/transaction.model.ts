@@ -50,6 +50,7 @@ export interface Transaction {
 	paid: boolean;
 	paidAt: string | null;
 	sortOrder: number;
+	date: string | null;
 	notes: string | null;
 	series: TransactionSeries | null;
 	installment: Installment | null;
@@ -75,6 +76,7 @@ export interface CreateTransactionBody {
 	shareType?: ShareType | null;
 	shareValue?: number | null;
 	paid?: boolean;
+	date?: string | null;
 	notes?: string | null;
 	sortOrder?: number;
 	recurring?: boolean;
@@ -93,6 +95,7 @@ export type UpdateTransactionBody = Partial<
 		| "shareType"
 		| "shareValue"
 		| "paid"
+		| "date"
 		| "notes"
 		| "sortOrder"
 		| "recurring"

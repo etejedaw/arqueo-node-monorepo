@@ -886,6 +886,26 @@ describe("RowEditor", () => {
 		request.flush({ ...rowFixture(), propagation: null });
 	});
 
+	it("removes the date of the entry", async () => {
+		const user = userEvent.setup();
+		const httpTesting = await renderEditor(
+			rowFixture({ date: "2026-12-05" })
+		);
+
+		await user.click(
+			screen.getByRole("button", { name: "Borrar Fecha del asiento" })
+		);
+		await user.click(
+			screen.getByRole("button", { name: "Guardar cambios" })
+		);
+
+		const request = httpTesting.expectOne(
+			"/api/v1/periods/2026/12/transactions/t-rent?scope=this"
+		);
+		expect(request.request.body).toEqual({ date: null });
+		request.flush({ ...rowFixture(), propagation: null });
+	});
+
 	describe("in an income section", () => {
 		const freelance = rowFixture({
 			sectionId: "s-work",
@@ -1056,6 +1076,30 @@ describe("RowEditor", () => {
 				"Queda para ti $240.000"
 			]);
 			expect(await save(httpTesting)).toEqual({ contactId: "c-prici" });
+		});
+
+		it("follows the contact that owes its section until another is chosen", async () => {
+			const user = userEvent.setup();
+			const httpTesting = await renderEditor(freelance, {
+				sections: [{ ...work, defaultContactId: "c-prici" }, home]
+			});
+
+			const picker = await pickerOf(INCOME_DEBTOR_PICKER);
+			expect(
+				picker.getByRole("radio", { name: "Prici, como la sección" })
+			).toHaveAttribute("aria-checked", "true");
+			expect(outcomeLines()).toEqual([
+				"Prici te debe $400.000",
+				"Le debes a Juan $160.000",
+				"Queda para ti $240.000"
+			]);
+			await user.click(picker.getByRole("radio", { name: "Juan" }));
+
+			expect(outcomeLines()).toEqual([
+				"Juan te debe $240.000",
+				"Queda para ti $240.000"
+			]);
+			expect(await save(httpTesting)).toEqual({ contactId: "c-juan" });
 		});
 
 		it("remembers the unit of my part after saying that it is all mine", async () => {

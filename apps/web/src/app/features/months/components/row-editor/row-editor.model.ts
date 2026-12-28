@@ -40,6 +40,7 @@ export interface RowFormModel extends RowShare {
 	installmentNumber: string;
 	installmentTotal: string;
 	stopRepeating: boolean;
+	date: string;
 	notes: string;
 	contactId: string;
 	splitContactId: string;

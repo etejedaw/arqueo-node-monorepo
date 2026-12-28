@@ -38,6 +38,7 @@ import {
 	UiButton,
 	UiChipGroup,
 	type UiChipOption,
+	UiDatePicker,
 	UiDialog,
 	UiFieldError,
 	UiFieldLabel,
@@ -153,6 +154,7 @@ function shareLabelOf(section: Section | undefined): string {
 		MoneyPipe,
 		UiButton,
 		UiChipGroup,
+		UiDatePicker,
 		UiDialog,
 		UiFieldError,
 		UiFieldLabel,
@@ -490,11 +492,13 @@ export class RowEditor {
 			return null;
 		}
 		const { contactId, splitContactId } = this.model();
+		const debtorId =
+			contactId || (this.selectedSection()?.defaultContactId ?? "");
 		return {
 			amount,
 			myShare,
-			debtorId: contactId,
-			debtorName: this.contacts.nameOf(contactId),
+			debtorId,
+			debtorName: this.contacts.nameOf(debtorId),
 			restOwnerId: this.offersRestOwner() ? splitContactId : "",
 			restOwnerName: this.restOwnerName()
 		};
@@ -514,14 +518,22 @@ export class RowEditor {
 			: `Los otros ${formatMoney(rest)} son de`;
 	});
 
-	protected readonly inheritedSplitLabel = computed(() => {
+	private readonly inheritedContactLabel = computed(() => {
 		const inheritedId = this.selectedSection()?.defaultContactId;
 		if (!inheritedId) {
-			return "Nadie, como la sección";
+			return null;
 		}
 		const name = this.contacts.nameOf(inheritedId);
 		return name ? `${name}, como la sección` : "El de la sección";
 	});
+
+	protected readonly inheritedSplitLabel = computed(
+		() => this.inheritedContactLabel() ?? "Nadie, como la sección"
+	);
+
+	protected readonly inheritedDebtorLabel = computed(
+		() => this.inheritedContactLabel() ?? "Nadie"
+	);
 
 	protected readonly offersDebtor = computed(() => {
 		const row = this.row();

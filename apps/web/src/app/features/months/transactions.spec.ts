@@ -24,6 +24,7 @@ const rent: Transaction = {
 	paid: false,
 	paidAt: null,
 	sortOrder: 0,
+	date: null,
 	notes: null,
 	series: { id: "series-1", kind: "recurring", endedAt: null },
 	installment: null,

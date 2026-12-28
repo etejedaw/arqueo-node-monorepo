@@ -1,4 +1,5 @@
 import { type Section, type Transaction } from "../../../../core/models";
+import { formatItemDate } from "../../../../shared/utils/item-date-pipe";
 import { formatMoney } from "../../../../shared/utils/money";
 import { incomeRestLabel } from "../../contact-label";
 import { type RowDetailData, type RowFact } from "./row-detail.model";
@@ -29,6 +30,9 @@ export function rowFacts({
 }: RowDetailData): RowFact[] {
 	const isExpense = section.type === "expense";
 	const facts: RowFact[] = [];
+	if (row.date) {
+		facts.push({ label: "Fecha", value: formatItemDate(row.date) });
+	}
 	if (isExpense) {
 		facts.push({
 			label: "Estado",
@@ -50,10 +54,12 @@ export function rowFacts({
 			}
 		);
 	}
-	if (row.contactId) {
+	const debtorId =
+		row.contactId ?? (isExpense ? null : section.defaultContactId);
+	if (debtorId) {
 		facts.push({
 			label: isExpense ? "Quién me debe mi parte" : "Quién me lo debe",
-			value: contactNames.get(row.contactId) ?? UNNAMED_CONTACT
+			value: contactNames.get(debtorId) ?? UNNAMED_CONTACT
 		});
 	}
 	if (row.debtor) {

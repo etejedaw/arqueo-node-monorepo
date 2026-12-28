@@ -65,6 +65,7 @@ describe("RowDetail", () => {
 		expect(fact("Estado")).toHaveTextContent("Pagado");
 		expect(fact("Repetición")).toHaveTextContent("Una vez");
 		expect(screen.queryByText("Mi parte")).not.toBeInTheDocument();
+		expect(screen.queryByText("Fecha")).not.toBeInTheDocument();
 		expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
 	});
 
@@ -80,16 +81,26 @@ describe("RowDetail", () => {
 			row: rowFixture({
 				series: { id: "x", kind: "recurring", endedAt: null },
 				contactId: "c-juan",
+				date: "2026-12-05",
 				notes: "Llega el último día hábil"
 			})
 		});
 
 		expect(screen.queryByText("Estado")).not.toBeInTheDocument();
+		expect(fact("Fecha")).toHaveTextContent(/^\s*0?5.dic/);
 		expect(fact("Repetición")).toHaveTextContent("Cada mes");
 		expect(fact("Quién me lo debe")).toHaveTextContent("Juan");
 		expect(
 			screen.getByText("Llega el último día hábil")
 		).toBeInTheDocument();
+	});
+
+	it("says that the contact of its section owes an income", async () => {
+		await renderDetail({
+			section: { ...work, defaultContactId: "c-prici" }
+		});
+
+		expect(fact("Quién me lo debe")).toHaveTextContent("Prici");
 	});
 
 	it("says whose the rest is, following the section when the row does not", async () => {

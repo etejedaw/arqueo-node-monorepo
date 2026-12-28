@@ -14,6 +14,7 @@ export function lineFixture(
 		sectionName: "Hogar",
 		sectionType: "expense",
 		description: "Arriendo",
+		date: null,
 		amount: 475000,
 		installment: null,
 		items: [],

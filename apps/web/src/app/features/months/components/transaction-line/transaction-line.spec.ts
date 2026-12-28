@@ -63,6 +63,17 @@ describe("TransactionLine", () => {
 		).toBeInTheDocument();
 	});
 
+	it("shows and says the date of the entry", async () => {
+		await renderLine(rowFixture({ date: "2026-12-05" }));
+
+		expect(screen.getByText(/^0?5.dic/)).toBeInTheDocument();
+		expect(
+			screen.getByRole("button", {
+				name: /^Ver Arriendo, \$650\.000, 0?5.dic/
+			})
+		).toBeInTheDocument();
+	});
+
 	it("tags installments and items, and marks notes with an icon", async () => {
 		await renderLine(
 			rowFixture({

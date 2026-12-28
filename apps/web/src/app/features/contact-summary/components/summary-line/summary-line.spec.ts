@@ -24,6 +24,16 @@ describe("SummaryLine", () => {
 		expect(screen.getByText("Otros")).toBeInTheDocument();
 		expect(screen.getByText("$210.000")).toBeInTheDocument();
 		expect(screen.queryByRole("list")).not.toBeInTheDocument();
+		expect(screen.queryByRole("time")).not.toBeInTheDocument();
+	});
+
+	it("shows the date of the entry only when it has one", async () => {
+		await renderLine({ ...installment, date: "2026-12-05" });
+
+		expect(screen.getByText(/^0?5.dic/)).toHaveAttribute(
+			"datetime",
+			"2026-12-05"
+		);
 	});
 
 	it("details the items of a debt", async () => {

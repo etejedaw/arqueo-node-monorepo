@@ -46,6 +46,7 @@ export function rowFixture(extra: Partial<Transaction> = {}): Transaction {
 		paid: false,
 		paidAt: null,
 		sortOrder: 0,
+		date: null,
 		notes: null,
 		series: null,
 		installment: null,

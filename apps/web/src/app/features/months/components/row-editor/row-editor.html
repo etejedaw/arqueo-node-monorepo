@@ -78,6 +78,16 @@
 			}
 		</div>
 
+		<div>
+			<span uiFieldLabel>Fecha (opcional)</span>
+			<ui-date-picker
+				label="Fecha del asiento"
+				triggerId="row-date"
+				clearable
+				[formField]="rowForm.date"
+			/>
+		</div>
+
 		@if (offersItems()) {
 		<section aria-labelledby="row-items-heading" class="grid gap-2">
 			<div class="flex items-baseline justify-between gap-2">
@@ -186,9 +196,10 @@
 			<span uiFieldLabel>¿Quién te lo tiene que pagar?</span>
 			<app-contact-picker
 				label="¿Quién te lo tiene que pagar?"
-				emptyLabel="Nadie"
+				[emptyLabel]="inheritedDebtorLabel()"
 				[choices]="contacts"
 				[assignedId]="row()?.contactId ?? null"
+				[inheritedId]="selectedSection()?.defaultContactId ?? null"
 				[value]="model().contactId"
 				(valueChange)="chooseContact($event)"
 			/>

@@ -8,6 +8,7 @@ import {
 
 import { type Transaction } from "../../../../core/models";
 import { UiCheckbox } from "../../../../shared/ui";
+import { formatItemDate } from "../../../../shared/utils/item-date-pipe";
 import { formatMoney } from "../../../../shared/utils/money";
 import { MoneyPipe } from "../../../../shared/utils/money-pipe";
 import { incomeRestLabel, restLabel } from "../../contact-label";
@@ -95,6 +96,7 @@ export class TransactionLine {
 	readonly saving = input(false);
 	readonly payable = input(true);
 	readonly autoPaid = input(false);
+	readonly sectionDebtorId = input<string | null>(null);
 	readonly contactNames = input<ContactNames>(new Map());
 	readonly paidChange = output<boolean>();
 	readonly opened = output<void>();
@@ -107,14 +109,18 @@ export class TransactionLine {
 		() => this.row().myShare !== this.row().amount
 	);
 
+	private readonly debtorId = computed(
+		() => this.row().contactId ?? this.sectionDebtorId()
+	);
+
 	private readonly isOwedIncome = computed(
-		() => !this.payable() && this.row().contactId !== null
+		() => !this.payable() && this.debtorId() !== null
 	);
 
 	protected readonly shownAmount = computed(() => {
-		const { amount, myShare, contactId, splitContactId } = this.row();
+		const { amount, myShare, splitContactId } = this.row();
 		return this.isOwedIncome() &&
-			!passesRestToAnother(contactId, splitContactId)
+			!passesRestToAnother(this.debtorId(), splitContactId)
 			? myShare
 			: amount;
 	});
@@ -186,6 +192,9 @@ export class TransactionLine {
 	protected readonly chips = computed(() => {
 		const row = this.row();
 		const chips: LineChip[] = [];
+		if (row.date) {
+			chips.push({ key: "date", label: formatItemDate(row.date) });
+		}
 		if (row.installment) {
 			chips.push({
 				key: "installment",

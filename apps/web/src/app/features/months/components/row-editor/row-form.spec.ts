@@ -74,6 +74,20 @@ describe("row form", () => {
 		});
 	});
 
+	it("sends the date only when there is one and clears it with null", () => {
+		const model = initialRowModel(data());
+		const row = rowFixture({ date: "2026-12-05" });
+
+		expect(createBody(model)).not.toHaveProperty("date");
+		expect(createBody({ ...model, date: "2026-11-30" })).toMatchObject({
+			date: "2026-11-30"
+		});
+		expect(
+			updateBody({ ...initialRowModel(data({ row })), date: "" }, row)
+		).toEqual({ date: null });
+		expect(updateBody(initialRowModel(data({ row })), row)).toEqual({});
+	});
+
 	it("creates installments with an explicit share and notes", () => {
 		const model = {
 			...initialRowModel(data()),

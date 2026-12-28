@@ -16,6 +16,12 @@ import { MoneyPipe } from "../../../../shared/utils/money-pipe";
 					{{ line().description }}
 				</p>
 				<p class="m-0 mt-0.5 text-[13px] break-words text-fg-muted">
+					@if (line().date; as date) {
+						<time class="tabular-nums" [attr.datetime]="date">{{
+							date | itemDate
+						}}</time>
+						<span aria-hidden="true">{{ " · " }}</span>
+					}
 					<span>{{ line().sectionName }}</span>
 					@if (line().installment; as installment) {
 						<span aria-hidden="true">{{ " · " }}</span>

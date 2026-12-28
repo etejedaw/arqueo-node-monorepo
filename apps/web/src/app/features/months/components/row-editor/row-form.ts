@@ -105,6 +105,7 @@ export function initialRowModel(data: RowEditorData): RowFormModel {
 			installmentNumber: "1",
 			installmentTotal: "",
 			stopRepeating: false,
+			date: row.date ?? "",
 			notes: row.notes ?? "",
 			contactId: row.contactId ?? "",
 			splitContactId: row.splitContactId ?? "",
@@ -127,6 +128,7 @@ export function initialRowModel(data: RowEditorData): RowFormModel {
 		installmentNumber: "1",
 		installmentTotal: "",
 		stopRepeating: false,
+		date: "",
 		notes: "",
 		contactId: "",
 		splitContactId: "",
@@ -178,6 +180,9 @@ export function createBody(model: RowFormModel): CreateTransactionBody {
 		body.shareType = share.shareType;
 		body.shareValue = share.shareValue;
 	}
+	if (model.date) {
+		body.date = model.date;
+	}
 	if (notes) {
 		body.notes = notes;
 	}
@@ -222,6 +227,10 @@ export function updateBody(
 	) {
 		body.shareType = share.shareType;
 		body.shareValue = share.shareValue;
+	}
+	const date = model.date || null;
+	if (date !== row.date) {
+		body.date = date;
 	}
 	const notes = model.notes.trim() || null;
 	if (notes !== row.notes) {

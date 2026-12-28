@@ -21,6 +21,7 @@ export interface ContactSummaryLine {
 	sectionName: string;
 	sectionType: SectionType;
 	description: string;
+	date: string | null;
 	amount: number;
 	installment: Installment | null;
 	items: ContactSummaryItem[];
