@@ -1,16 +1,20 @@
 import { HttpErrorResponse } from "@angular/common/http";
 import {
+	afterNextRender,
 	ChangeDetectionStrategy,
 	Component,
 	computed,
 	inject,
-	signal
+	Injector,
+	signal,
+	viewChild
 } from "@angular/core";
 import { rxResource, toSignal } from "@angular/core/rxjs-interop";
 import { ActivatedRoute, Router } from "@angular/router";
 
 import {
 	type MonthRef,
+	type Period,
 	type SectionType,
 	type Transaction
 } from "../../../core/models";
@@ -24,6 +28,7 @@ import {
 	type UiSegmentedOption
 } from "../../../shared/ui";
 import {
+	closestMonth,
 	currentMonth,
 	isSameMonth,
 	monthLabel,
@@ -31,6 +36,16 @@ import {
 	parseMonth
 } from "../../../shared/utils/month-calendar";
 import { CollapsedSectionsService } from "../collapsed-sections";
+import { CreateMonthDialog } from "../components/create-month-dialog/create-month-dialog";
+import {
+	type CreateMonthData,
+	type CreateMonthResult
+} from "../components/create-month-dialog/create-month-dialog.model";
+import { DeleteMonthDialog } from "../components/delete-month-dialog/delete-month-dialog";
+import {
+	type DeleteMonthData,
+	type DeleteMonthResult
+} from "../components/delete-month-dialog/delete-month-dialog.model";
 import { DeleteSectionDialog } from "../components/delete-section-dialog/delete-section-dialog";
 import {
 	type DeleteSectionData,
@@ -96,6 +111,8 @@ export class MonthPage {
 	private readonly periodsService = inject(PeriodsService);
 	protected readonly collapsedSections = inject(CollapsedSectionsService);
 	private readonly toast = inject(ToastService);
+	private readonly injector = inject(Injector);
+	private readonly hero = viewChild.required(MonthHero);
 	private readonly params = toSignal(inject(ActivatedRoute).paramMap, {
 		requireSync: true
 	});
@@ -158,6 +175,31 @@ export class MonthPage {
 				this.creatingMonth.set(null);
 			}
 		});
+	}
+
+	protected openCreateMonth() {
+		this.dialogs
+			.open<CreateMonthData, CreateMonthResult>(CreateMonthDialog, {
+				data: { shown: this.month(), periods: this.knownPeriods() }
+			})
+			.afterClosed.subscribe(result => {
+				if (result?.created) {
+					this.afterMonthCreated(result.created);
+				}
+			});
+	}
+
+	protected openDeleteMonth() {
+		const month = this.month();
+		this.dialogs
+			.open<DeleteMonthData, DeleteMonthResult>(DeleteMonthDialog, {
+				data: { month }
+			})
+			.afterClosed.subscribe(result => {
+				if (result?.deleted) {
+					this.afterMonthDeleted(month);
+				}
+			});
 	}
 
 	protected openNewRow(sectionId: string | null = null) {
@@ -277,6 +319,30 @@ export class MonthPage {
 		if (changed) {
 			this.data.reload();
 		}
+	}
+
+	private knownPeriods(): Period[] {
+		return this.periods.hasValue() ? this.periods.value() : [];
+	}
+
+	private afterMonthDeleted(month: MonthRef) {
+		const remaining = this.knownPeriods().filter(
+			period => !isSameMonth(period, month)
+		);
+		this.data.clear();
+		this.periods.set(remaining);
+		this.periods.reload();
+		const destination = closestMonth(remaining, month) ?? this.today;
+		if (isSameMonth(destination, month)) {
+			this.data.reload();
+		} else {
+			void this.router.navigateByUrl(monthPath(destination), {
+				replaceUrl: true
+			});
+		}
+		afterNextRender(() => this.hero().focusTitle(), {
+			injector: this.injector
+		});
 	}
 
 	private afterMonthCreated(month: MonthRef) {

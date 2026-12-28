@@ -3,6 +3,7 @@
 	[periods]="periods.hasValue() ? periods.value() : []"
 	[summary]="data.view()?.summary ?? null"
 	[loading]="data.isLoading()"
+	(deleteRequested)="openDeleteMonth()"
 >
 	@if (periods.hasValue()) {
 	<app-month-strip
@@ -12,6 +13,7 @@
 		[today]="today"
 		[creating]="creatingMonth() !== null"
 		(create)="createMonth($event)"
+		(otherRequested)="openCreateMonth()"
 	/>
 	}
 </app-month-hero>
@@ -100,6 +102,7 @@
 } } @else if (data.isMissing()) {
 <app-missing-month
 	[month]="month()"
+	[periods]="periods.hasValue() ? periods.value() : null"
 	[creating]="isCreatingThisMonth()"
 	(create)="createMonth(month())"
 />

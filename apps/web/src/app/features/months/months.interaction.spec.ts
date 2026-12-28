@@ -212,6 +212,7 @@ describe("Months interaction", () => {
 	let deletedSections: string[];
 	let savedOrders: string[][];
 	let createdPeriods: unknown[];
+	let deletedPeriods: string[];
 
 	function newId(prefix: string) {
 		nextId++;
@@ -288,6 +289,11 @@ describe("Months interaction", () => {
 				"PERIOD_NOT_FOUND",
 				"The month does not exist"
 			);
+		}
+		if (!resource && method === "DELETE") {
+			deletedPeriods.push(key(month.period));
+			months.delete(key(month.period));
+			return req.flush(null, { status: 204, statusText: "No Content" });
 		}
 		if (resource === "summary") {
 			return req.flush(summarize(month));
@@ -627,6 +633,7 @@ describe("Months interaction", () => {
 		deletedSections = [];
 		savedOrders = [];
 		createdPeriods = [];
+		deletedPeriods = [];
 		codes = [
 			{ code: "trabajo", name: "Trabajo" },
 			{ code: "hogar", name: "Hogar" },
@@ -1071,6 +1078,155 @@ describe("Months interaction", () => {
 			expect(TestBed.inject(Router).url).toBe("/months/2027/2")
 		);
 		expect(createdPeriods).toEqual([{ year: 2027, month: 2 }]);
+	});
+
+	it("creates a month between others from the dialog and goes to it", async () => {
+		const user = userEvent.setup();
+		months.delete("2026-11");
+		await renderDecember();
+
+		await user.click(screen.getByRole("button", { name: "Otro mes" }));
+		await user.click(
+			within(
+				await screen.findByRole("dialog", { name: "Crear otro mes" })
+			).getByRole("button", { name: "Crear noviembre 2026" })
+		);
+
+		await untilVisible(() =>
+			expect(
+				screen.getByRole("link", { name: "Noviembre 2026" })
+			).toHaveAttribute("aria-current", "page")
+		);
+		expect(TestBed.inject(Router).url).toBe("/months/2026/11");
+		expect(createdPeriods).toEqual([{ year: 2026, month: 11 }]);
+		expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+	});
+
+	describe("deleting the month shown", () => {
+		async function deleteShownMonth(user: UserEvent, name: string) {
+			await user.click(
+				screen.getByRole("button", { name: `Acciones de ${name}` })
+			);
+			await user.click(
+				await screen.findByRole("menuitem", { name: "Eliminar mes" })
+			);
+			await user.click(
+				within(
+					await screen.findByRole("dialog", {
+						name: `Eliminar ${name}`
+					})
+				).getByRole("button", { name: "Eliminar mes" })
+			);
+		}
+
+		it("goes to the latest earlier month and drops it from the strip", async () => {
+			const user = userEvent.setup();
+			await renderDecember();
+
+			await deleteShownMonth(user, "diciembre 2026");
+
+			await untilVisible(() =>
+				expect(TestBed.inject(Router).url).toBe("/months/2026/11")
+			);
+			await untilVisible(() =>
+				expect(
+					screen.getByRole("group", { name: "Saldo del mes" })
+				).toBeInTheDocument()
+			);
+			expect(deletedPeriods).toEqual(["2026-12"]);
+			expect(
+				screen.queryByRole("link", { name: "Diciembre 2026" })
+			).not.toBeInTheDocument();
+			expect(screen.queryByText("Arriendo")).not.toBeInTheDocument();
+			expect(
+				screen.getByRole("heading", {
+					level: 1,
+					name: "Noviembre 2026"
+				})
+			).toHaveFocus();
+		});
+
+		it("goes to the following month when there is no earlier one", async () => {
+			const user = userEvent.setup();
+			months.delete("2026-11");
+			await renderDecember();
+
+			await deleteShownMonth(user, "diciembre 2026");
+
+			await untilVisible(() =>
+				expect(TestBed.inject(Router).url).toBe("/months/2027/1")
+			);
+		});
+
+		it("shows the current month as missing when it was the only one", async () => {
+			const user = userEvent.setup();
+			months.delete("2026-11");
+			months.delete("2027-1");
+			await renderDecember();
+
+			await deleteShownMonth(user, "diciembre 2026");
+			await waitFor(() => {
+				httpTesting
+					.match(({ method }) => method === "DELETE")
+					.forEach(answer);
+				expect(
+					screen.queryByRole("group", { name: "Saldo del mes" })
+				).not.toBeInTheDocument();
+			});
+			expect(screen.queryByText("Arriendo")).not.toBeInTheDocument();
+			expect(screen.getByText("Cargando el mes")).toBeInTheDocument();
+
+			await untilVisible(() =>
+				expect(
+					screen.getByRole("heading", {
+						name: "Diciembre 2026 todavía no existe"
+					})
+				).toBeInTheDocument()
+			);
+			expect(TestBed.inject(Router).url).toBe("/months/2026/12");
+			expect(screen.getByText(/parte vacío/)).toBeInTheDocument();
+			expect(
+				screen.queryByRole("button", { name: /^Acciones de/ })
+			).not.toBeInTheDocument();
+		});
+
+		it("goes to the current month when the only one was another", async () => {
+			const user = userEvent.setup();
+			months.delete("2026-11");
+			months.delete("2026-12");
+			await renderMonths("/months/2027/1");
+			await untilVisible(() =>
+				expect(
+					screen.getByRole("group", { name: "Saldo del mes" })
+				).toBeInTheDocument()
+			);
+
+			await deleteShownMonth(user, "enero 2027");
+
+			await untilVisible(() =>
+				expect(
+					screen.getByRole("heading", {
+						name: "Diciembre 2026 todavía no existe"
+					})
+				).toBeInTheDocument()
+			);
+			expect(TestBed.inject(Router).url).toBe("/months/2026/12");
+		});
+
+		it("leaves the month without an error when it was already gone", async () => {
+			const user = userEvent.setup();
+			await renderDecember();
+			months.delete("2026-12");
+
+			await deleteShownMonth(user, "diciembre 2026");
+
+			await untilVisible(() =>
+				expect(TestBed.inject(Router).url).toBe("/months/2026/11")
+			);
+			expect(
+				screen.queryByText("El mes no existe.")
+			).not.toBeInTheDocument();
+		});
 	});
 
 	describe("ordering and deleting sections", () => {
