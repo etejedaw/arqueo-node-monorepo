@@ -7,6 +7,7 @@ import { TransactionResponse } from "../../transactions/responses/transaction.re
 export class MonthResultResponse {
 	@Expose() readonly year: number;
 	@Expose() readonly month: number;
+	@Expose() readonly closedAt: Date | null;
 
 	@Expose()
 	@Type(() => MonthSummaryResponse)

@@ -5,6 +5,7 @@ import type { TransactionWithSeries } from "../../transactions/interfaces/transa
 export interface MonthResult {
 	year: number;
 	month: number;
+	closedAt: Date | null;
 	summary: MonthSummary;
 	sections: Section[];
 	transactions: TransactionWithSeries[];

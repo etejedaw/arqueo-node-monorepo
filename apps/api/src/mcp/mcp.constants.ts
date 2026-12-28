@@ -16,6 +16,7 @@ export const MCP_INSTRUCTIONS = [
 	"To add two or more items, send them together: with add_items if the transaction already exists, or in the items of create_transaction if it does not. Use add_item only for a single one. When the source states its own total, like a card statement, send it as expectedTotal.",
 	"A transaction has either its own amount or items, never both. If it has its own amount, explain it and ask the user before changing it.",
 	"Repeating transactions and installments belong to a series: writing affects only the given month unless scope is following. Ask the user when it is not clear which one they want.",
+	"A month with closedAt is closed: it can be read but not changed, and writing in it answers PERIOD_CLOSED. Only the user can close or reopen a month, on the web: tell them instead of writing in another month.",
 	"Confirm with the user before deleting anything.",
 	"Transactions refer to sections and contacts by id: use the sections of the same month and list_contacts to find their names."
 ].join("\n");

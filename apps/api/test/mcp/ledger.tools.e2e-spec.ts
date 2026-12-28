@@ -88,7 +88,8 @@ describe("create_month", () => {
 		expect(toolBody(result)).toEqual({
 			id: created.id,
 			year: YEAR,
-			month: MONTH
+			month: MONTH,
+			closedAt: null
 		});
 		expect(await sectionsOf(created.id)).toEqual([
 			expect.objectContaining({ code: "hogar", name: "Hogar" })

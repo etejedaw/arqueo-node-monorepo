@@ -24,11 +24,13 @@ import { UpdateTransactionInputDto } from "./dto/update-transaction-input.dto";
 import { McpErrorsFilter } from "./filters/mcp-errors.filter";
 import type { AddedItemsResult } from "./interfaces/added-items-result.interface";
 import type { CreatedTransactionResult } from "./interfaces/created-transaction-result.interface";
+import type { DeletedTransactionResult } from "./interfaces/deleted-transaction-result.interface";
 import type { DoneResult } from "./interfaces/done-result.interface";
 import type { McpUser } from "./interfaces/mcp-user.interface";
 import { DESTRUCTIVE_TOOL, WRITE_TOOL } from "./mcp.constants";
 import { AddedItemsResultResponse } from "./responses/added-items-result.response";
 import { CreatedTransactionResultResponse } from "./responses/created-transaction-result.response";
+import { DeletedTransactionResultResponse } from "./responses/deleted-transaction-result.response";
 import { DoneResultResponse } from "./responses/done-result.response";
 import {
 	addItemInput,
@@ -55,7 +57,7 @@ export class TransactionTools {
 		name: "create_transaction",
 		title: "Add a transaction",
 		description:
-			"Adds an income or an expense to a section of a month. To add purchases to a transaction that already exists, use add_item or add_items instead. A transaction has its own amount or items, never both: to detail it with items, send them in items with amount 0. It answers the transaction with how many items it has and their ids in the order given, without repeating them. With scope following, a transaction that repeats or is an installment is also created in the later months that exist, and propagation says in which months it was applied and which were skipped for not having that section: tell the user about the skipped ones.",
+			"Adds an income or an expense to a section of a month. To add purchases to a transaction that already exists, use add_item or add_items instead. A transaction has its own amount or items, never both: to detail it with items, send them in items with amount 0. It answers the transaction with how many items it has and their ids in the order given, without repeating them. With scope following, a transaction that repeats or is an installment is also created in the later months that exist, and propagation says in which months it was applied and which were skipped for not having that section or, in closed, for being closed: tell the user about the ones where it was not applied.",
 		inputSchema: createTransactionInput,
 		annotations: WRITE_TOOL,
 		scopes: [FINANCES_WRITE_SCOPE]
@@ -88,7 +90,7 @@ export class TransactionTools {
 		name: "update_transaction",
 		title: "Edit a transaction",
 		description:
-			"Changes only the given fields of a transaction, also to mark it as paid, move it to another section or stop repeating it. The amount of a transaction with items cannot be changed here: change its items. With scope following, the description, amount, share, section, contacts and debtor also change in the later months of its series, while notes, date, paid and position never do. propagation says in which months it was applied and which were skipped: tell the user about the skipped ones. Setting recurring to false deletes the later transactions of the series, so confirm it with the user.",
+			"Changes only the given fields of a transaction, also to mark it as paid, move it to another section or stop repeating it. The amount of a transaction with items cannot be changed here: change its items. With scope following, the description, amount, share, section, contacts and debtor also change in the later months of its series, while notes, date, paid and position never do. propagation says in which months it was applied, which were skipped for not having that section and, in closed, which were left as they were for being closed: tell the user about the ones where it was not applied. Setting recurring to false deletes the later transactions of the series, so confirm it with the user.",
 		inputSchema: updateTransactionInput,
 		annotations: DESTRUCTIVE_TOOL,
 		scopes: [FINANCES_WRITE_SCOPE]
@@ -113,12 +115,12 @@ export class TransactionTools {
 		);
 	}
 
-	@Serialize(DoneResultResponse)
+	@Serialize(DeletedTransactionResultResponse)
 	@Tool({
 		name: "delete_transaction",
 		title: "Delete a transaction",
 		description:
-			"Deletes a transaction with all its items. It cannot be undone. With scope this, a transaction that repeats keeps its other months; with scope following, its later months are deleted too and it stops repeating.",
+			"Deletes a transaction with all its items. It cannot be undone. With scope this, a transaction that repeats keeps its other months; with scope following, its later months are deleted too and it stops repeating, except in closed months, which propagation lists in closed: tell the user about them.",
 		inputSchema: deleteTransactionInput,
 		annotations: DESTRUCTIVE_TOOL,
 		scopes: [FINANCES_WRITE_SCOPE]
@@ -127,11 +129,15 @@ export class TransactionTools {
 		{ year, month, transactionId, scope }: DeleteTransactionInputDto,
 		_context: McpContext,
 		@CurrentMcpUser() user: McpUser
-	): Promise<DoneResult> {
+	): Promise<DeletedTransactionResult> {
 		const period = await this.periodsService.findOne(user.id, year, month);
-		await this.transactionsService.remove(period, transactionId, scope);
+		const propagation = await this.transactionsService.remove(
+			period,
+			transactionId,
+			scope
+		);
 
-		return { done: true };
+		return { done: true, propagation };
 	}
 
 	@Serialize(AddedItemsResultResponse)

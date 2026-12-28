@@ -4,7 +4,7 @@ import { Tool } from "@nestjs/mcp";
 
 import { Serialize } from "../common/decorators/serialize.decorator";
 import { ContactSummariesService } from "../contact-summaries/contact-summaries.service";
-import type { ContactSummary } from "../contact-summaries/interfaces/contact-summary.interface";
+import type { MonthContactSummary } from "../contact-summaries/interfaces/month-contact-summary.interface";
 import { ContactSummaryResponse } from "../contact-summaries/responses/contact-summary.response";
 import { ContactsService } from "../contacts/contacts.service";
 import { MonthsService } from "../months/months.service";
@@ -46,7 +46,7 @@ export class ReadTools {
 		name: "list_months",
 		title: "List months",
 		description:
-			"Lists the months that exist in the user's ledger, past and future. Use it to know which months can be read.",
+			"Lists the months that exist in the user's ledger, past and future. Use it to know which months can be read and which are closed, the ones with closedAt.",
 		annotations: READ_ONLY_TOOL,
 		scopes: [FINANCES_READ_SCOPE]
 	})
@@ -80,7 +80,14 @@ export class ReadTools {
 			this.transactionsService.findAllByPeriod(period.id)
 		]);
 
-		return { year, month, summary, sections, transactions };
+		return {
+			year,
+			month,
+			closedAt: period.closedAt,
+			summary,
+			sections,
+			transactions
+		};
 	}
 
 	@Serialize(ContactsResultResponse)
@@ -115,7 +122,7 @@ export class ReadTools {
 		{ year, month, contactId }: ContactSummaryInput,
 		_context: McpContext,
 		@CurrentMcpUser() user: McpUser
-	): Promise<ContactSummary> {
+	): Promise<MonthContactSummary> {
 		return await this.contactSummariesService.findOne(
 			user.id,
 			year,

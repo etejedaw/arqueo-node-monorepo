@@ -1,6 +1,7 @@
 import type { CallToolResult } from "@modelcontextprotocol/server";
 import type { DeepPartial } from "typeorm";
 
+import { PeriodsService } from "../../src/periods/periods.service";
 import type { Transaction } from "../../src/transactions/entities/transaction.entity";
 import { TransactionsService } from "../../src/transactions/transactions.service";
 import { testApp, useTestApp } from "../helpers/app.helper";
@@ -190,7 +191,8 @@ describe("create_transaction", () => {
 		expect(toolBody(result)).toMatchObject({
 			propagation: {
 				applied: [{ year: YEAR, month: NEXT_MONTH }],
-				skipped: [{ year: YEAR, month: LAST_MONTH }]
+				skipped: [{ year: YEAR, month: LAST_MONTH }],
+				closed: []
 			}
 		});
 		expect(await seriesMonths(seriesIdIn(result))).toEqual([
@@ -534,7 +536,8 @@ describe("update_transaction", () => {
 		expect(toolBody(result)).toMatchObject({
 			propagation: {
 				applied: [{ year: YEAR, month: NEXT_MONTH }],
-				skipped: []
+				skipped: [],
+				closed: []
 			}
 		});
 		expect(await amountsOf(series.id)).toEqual([25_000, 25_000]);
@@ -616,7 +619,7 @@ describe("delete_transaction", () => {
 			transactionId: transaction.id
 		});
 
-		expectDone(result);
+		expect(toolBody(result)).toEqual({ done: true, propagation: null });
 		expect(await transactionById(transaction.id)).toBeNull();
 		expect(await itemsOf(transaction.id)).toEqual([]);
 	});
@@ -624,12 +627,12 @@ describe("delete_transaction", () => {
 	it("keeps the following months when scope is omitted", async () => {
 		const { rows, series } = await setupSeriesRows();
 
-		expectDone(
-			await callTool("delete_transaction", {
-				...PERIOD,
-				transactionId: rows[0].id
-			})
-		);
+		const result = await callTool("delete_transaction", {
+			...PERIOD,
+			transactionId: rows[0].id
+		});
+
+		expect(toolBody(result)).toEqual({ done: true, propagation: null });
 
 		expect(await seriesMonths(series.id)).toEqual(["2026-10"]);
 		expect((await seriesById(series.id))?.endedAt).toBeNull();
@@ -638,15 +641,36 @@ describe("delete_transaction", () => {
 	it("deletes the following months with scope following", async () => {
 		const { rows, series } = await setupSeriesRows();
 
-		expectDone(
-			await callTool("delete_transaction", {
-				...PERIOD,
-				scope: "following",
-				transactionId: rows[0].id
-			})
-		);
+		const result = await callTool("delete_transaction", {
+			...PERIOD,
+			scope: "following",
+			transactionId: rows[0].id
+		});
 
+		expect(toolBody(result)).toEqual({
+			done: true,
+			propagation: {
+				applied: [{ year: 2026, month: 10 }],
+				skipped: [],
+				closed: []
+			}
+		});
 		expect(await seriesMonths(series.id)).toEqual([]);
+	});
+
+	it("rejects writing in a closed month and says why", async () => {
+		const { rows, series } = await setupSeriesRows();
+		await testApp()
+			.get(PeriodsService)
+			.close(series.userId, PERIOD.year, PERIOD.month);
+
+		const result = await callTool("delete_transaction", {
+			...PERIOD,
+			transactionId: rows[0].id
+		});
+
+		expectToolError(result, "PERIOD_CLOSED");
+		expect(await seriesMonths(series.id)).toHaveLength(2);
 	});
 
 	it("rejects a scope that does not exist and deletes nothing", async () => {

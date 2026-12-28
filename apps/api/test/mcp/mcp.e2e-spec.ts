@@ -81,7 +81,7 @@ describe("list_months", () => {
 		const result = await callTool("list_months");
 
 		expect(toolBody(result)).toEqual({
-			months: [{ id, year: YEAR, month: MONTH }]
+			months: [{ id, year: YEAR, month: MONTH, closedAt: null }]
 		});
 	});
 });
@@ -120,6 +120,7 @@ describe("get_month", () => {
 		expect(toolBody(result)).toEqual({
 			year: YEAR,
 			month: MONTH,
+			closedAt: null,
 			summary,
 			sections,
 			transactions
