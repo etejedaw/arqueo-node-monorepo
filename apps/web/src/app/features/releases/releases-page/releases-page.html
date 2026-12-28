@@ -3,7 +3,7 @@
 	Lo que trae la versión de Arqueo que estás usando, y las anteriores.
 </p>
 
-@if (versions.hasValue()) { @for (group of versions.value(); track
+@if (versions.hasValue()) { @for (group of visibleVersions(); track
 group.version) {
 <section
 	[attr.aria-labelledby]="'version-' + group.version"
@@ -32,7 +32,9 @@ group.version) {
 				>
 			</p>
 			<h4
-				class="m-0 mt-3 flex items-start gap-2.5 text-2xl leading-tight text-fg"
+				#title
+				tabindex="-1"
+				class="outline-none m-0 mt-3 flex items-start gap-2.5 text-2xl leading-tight text-fg"
 			>
 				<span aria-hidden="true" class="material-icons text-brand"
 					>{{ release.icon }}</span
@@ -67,6 +69,18 @@ group.version) {
 	heading="Todavía no hay novedades"
 	hint="Aquí verás lo que trae cada versión de Arqueo."
 />
+} @if (hasMore()) {
+<div class="flex justify-center border-t border-line-hover pt-6">
+	<button
+		uiButton
+		variant="secondary"
+		type="button"
+		class="max-sm:!min-h-[44px] max-sm:w-full tap:!min-h-[44px]"
+		(click)="showMore()"
+	>
+		Mostrar más
+	</button>
+</div>
 } } @else if (versions.error()) {
 <ui-empty-state
 	class="rounded-page border border-line-hover bg-surface shadow-card"
