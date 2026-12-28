@@ -12,13 +12,20 @@ import { sortOrderAfter } from "../common/sorting/sort-order-after";
 import { ContactsService } from "../contacts/contacts.service";
 import { SectionsService } from "../sections/sections.service";
 import { CreateTransactionDto } from "./dto/create-transaction.dto";
+import { CreateTransactionItemDto } from "./dto/create-transaction-item.dto";
 import { UpdateTransactionDto } from "./dto/update-transaction.dto";
 import { Transaction } from "./entities/transaction.entity";
 import { TransactionItem } from "./entities/transaction-item.entity";
 import { debtorOf } from "./helpers/debtor.helper";
+import {
+	amountFromItems,
+	assertValidBatch,
+	newItemsOf
+} from "./helpers/items-batch.helper";
 import { isValidShare, withMyShare } from "./helpers/my-share.helper";
 import { seriesChangeFor } from "./helpers/series-change.helper";
 import type { Installment } from "./interfaces/installment.interface";
+import type { ItemsBatch } from "./interfaces/items-batch.interface";
 import type { LockedSeriesRows } from "./interfaces/locked-series-rows.interface";
 import type { PropagatedTransaction } from "./interfaces/propagated-transaction.interface";
 import type { Share } from "./interfaces/share.interface";
@@ -42,6 +49,7 @@ import {
 	InvalidDebtorError,
 	InvalidPaidError,
 	InvalidShareError,
+	ItemsWithOwnAmountError,
 	TransactionAmountFromItemsError,
 	TransactionNotFoundError,
 	TransactionSeriesChangedError
@@ -133,7 +141,8 @@ export class TransactionsService {
 	async create(
 		period: TransactionPeriod,
 		createTransactionDto: CreateTransactionDto,
-		scope: SeriesScope = "this"
+		scope: SeriesScope = "this",
+		batch: ItemsBatch = { items: [] }
 	): Promise<PropagatedTransaction> {
 		const {
 			shareType = null,
@@ -147,6 +156,9 @@ export class TransactionsService {
 			...fields
 		} = createTransactionDto;
 		this.assertValidShare({ shareType, shareValue });
+		assertValidBatch(batch);
+		if (batch.items.length > 0 && fields.amount !== 0)
+			throw new ItemsWithOwnAmountError();
 		const kind = seriesKindOf(
 			recurring ??
 				(await this.isRecurringByDefault(period.id, fields.sectionId)),
@@ -207,6 +219,8 @@ export class TransactionsService {
 					})
 				});
 				await manager.save(transaction);
+				if (batch.items.length > 0)
+					await this.saveItems(manager, transaction, batch.items);
 
 				let propagation: Propagation | null = null;
 				if (series) {
@@ -349,6 +363,22 @@ export class TransactionsService {
 			);
 			await this.contactsService.delete(userId, contactId, manager);
 		});
+	}
+
+	private async saveItems(
+		manager: EntityManager,
+		transaction: Transaction,
+		createTransactionItemDtos: CreateTransactionItemDto[]
+	): Promise<void> {
+		const { id } = transaction;
+		const items = newItemsOf(id, createTransactionItemDtos, new Date());
+		transaction.amount = amountFromItems(id, items);
+		await manager.save(manager.create(TransactionItem, items));
+		await manager.update(
+			Transaction,
+			{ id },
+			{ amount: transaction.amount }
+		);
 	}
 
 	private async updateRow(

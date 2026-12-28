@@ -40,11 +40,13 @@ export class TransactionItemsController {
 		@Body() createTransactionItemDto: CreateTransactionItemDto
 	): Promise<TransactionWithSeries> {
 		const period = await this.periodsService.findOne(user.id, year, month);
-		return await this.transactionItemsService.create(
+		const { transaction } = await this.transactionItemsService.create(
 			period.id,
 			id,
 			createTransactionItemDto
 		);
+
+		return transaction;
 	}
 
 	@Auth("transactions:update")

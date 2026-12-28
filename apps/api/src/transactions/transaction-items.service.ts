@@ -6,11 +6,17 @@ import { CreateTransactionItemDto } from "./dto/create-transaction-item.dto";
 import { UpdateTransactionItemDto } from "./dto/update-transaction-item.dto";
 import { Transaction } from "./entities/transaction.entity";
 import { TransactionItem } from "./entities/transaction-item.entity";
+import {
+	assertValidBatch,
+	isOutOfRange,
+	newItemsOf
+} from "./helpers/items-batch.helper";
 import { isValidShare, totalItemShare } from "./helpers/my-share.helper";
+import type { AddedItems } from "./interfaces/added-items.interface";
+import type { ItemsBatch } from "./interfaces/items-batch.interface";
 import type { ItemsTotal } from "./interfaces/items-total.interface";
 import type { Share } from "./interfaces/share.interface";
 import type { TransactionWithSeries } from "./interfaces/transaction-with-series.interface";
-import { MAX_AMOUNT } from "./transactions.constants";
 import {
 	InvalidShareError,
 	TransactionAmountOutOfRangeError,
@@ -19,8 +25,6 @@ import {
 	TransactionShareOutOfRangeError
 } from "./transactions.errors";
 import { TransactionsService } from "./transactions.service";
-
-const MAX_TOTAL = BigInt(MAX_AMOUNT);
 
 @Injectable()
 export class TransactionItemsService {
@@ -34,36 +38,24 @@ export class TransactionItemsService {
 		periodId: string,
 		transactionId: string,
 		createTransactionItemDto: CreateTransactionItemDto
-	): Promise<TransactionWithSeries> {
-		const {
-			shareType = null,
-			shareValue = null,
-			...fields
-		} = createTransactionItemDto;
+	): Promise<AddedItems> {
+		const { shareType = null, shareValue = null } =
+			createTransactionItemDto;
 		this.assertValidShare({ shareType, shareValue });
 
-		return await this.itemsRepository.manager.transaction(async manager => {
-			const transaction = await this.transactionsService.lockForUpdate(
-				manager,
-				periodId,
-				transactionId
-			);
-			await this.assertAcceptsItems(manager, transaction);
-			const item = manager.create(TransactionItem, {
-				...fields,
-				shareType,
-				shareValue,
-				transactionId
-			});
-			await manager.save(item);
-			await this.updateTransactionAmount(manager, transactionId);
+		return await this.insertItems(periodId, transactionId, [
+			createTransactionItemDto
+		]);
+	}
 
-			return await this.transactionsService.findOne(
-				periodId,
-				transactionId,
-				manager
-			);
-		});
+	async createMany(
+		periodId: string,
+		transactionId: string,
+		batch: ItemsBatch
+	): Promise<AddedItems> {
+		assertValidBatch(batch);
+
+		return await this.insertItems(periodId, transactionId, batch.items);
 	}
 
 	async update(
@@ -106,6 +98,36 @@ export class TransactionItemsService {
 			const item = await this.findItem(manager, transactionId, itemId);
 			await manager.remove(item);
 			await this.updateTransactionAmount(manager, transactionId);
+		});
+	}
+
+	private async insertItems(
+		periodId: string,
+		transactionId: string,
+		createTransactionItemDtos: CreateTransactionItemDto[]
+	): Promise<AddedItems> {
+		return await this.itemsRepository.manager.transaction(async manager => {
+			const transaction = await this.transactionsService.lockForUpdate(
+				manager,
+				periodId,
+				transactionId
+			);
+			await this.assertAcceptsItems(manager, transaction);
+			const items = manager.create(
+				TransactionItem,
+				newItemsOf(transactionId, createTransactionItemDtos, new Date())
+			);
+			await manager.save(items);
+			await this.updateTransactionAmount(manager, transactionId);
+
+			return {
+				transaction: await this.transactionsService.findOne(
+					periodId,
+					transactionId,
+					manager
+				),
+				itemIds: items.map(({ id }) => id)
+			};
 		});
 	}
 
@@ -171,8 +193,4 @@ export class TransactionItemsService {
 		if (!isValidShare(share))
 			throw new InvalidShareError(share.shareType, share.shareValue);
 	}
-}
-
-function isOutOfRange(total: bigint): boolean {
-	return total > MAX_TOTAL || total < -MAX_TOTAL;
 }

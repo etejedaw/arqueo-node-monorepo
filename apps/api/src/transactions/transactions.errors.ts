@@ -65,6 +65,46 @@ export class InvalidShareError extends DomainError {
 	}
 }
 
+export class InvalidItemShareError extends InvalidShareError {
+	readonly details: FieldError[];
+
+	constructor(
+		shareType: ShareType | null,
+		shareValue: number | null,
+		position: number
+	) {
+		super(shareType, shareValue);
+		this.details = [
+			{ field: `items.${position}.shareValue`, messages: [this.message] }
+		];
+	}
+}
+
+export class ItemsTotalMismatchError extends DomainError {
+	readonly code = "ITEMS_TOTAL_MISMATCH";
+
+	constructor(
+		readonly total: bigint,
+		readonly expectedTotal: number
+	) {
+		super(`The items add up to ${total}, not to ${expectedTotal}`);
+	}
+}
+
+export class ItemsWithOwnAmountError extends DomainError {
+	readonly code = "VALIDATION_FAILED";
+	readonly details: FieldError[] = [
+		{
+			field: "items",
+			messages: ["Can only be set on a transaction with amount 0"]
+		}
+	];
+
+	constructor() {
+		super(VALIDATION_FAILED_MESSAGE);
+	}
+}
+
 export class InvalidDebtorError extends DomainError {
 	readonly code = "VALIDATION_FAILED";
 	readonly details: FieldError[];
@@ -119,6 +159,8 @@ export const TransactionsErrorsFilter = createErrorsFilter([
 	[TransactionAmountOutOfRangeError, HttpStatus.UNPROCESSABLE_ENTITY],
 	[TransactionShareOutOfRangeError, HttpStatus.UNPROCESSABLE_ENTITY],
 	[InvalidShareError, HttpStatus.UNPROCESSABLE_ENTITY],
+	[ItemsTotalMismatchError, HttpStatus.UNPROCESSABLE_ENTITY],
+	[ItemsWithOwnAmountError, HttpStatus.UNPROCESSABLE_ENTITY],
 	[InvalidDebtorError, HttpStatus.UNPROCESSABLE_ENTITY],
 	[InvalidPaidError, HttpStatus.UNPROCESSABLE_ENTITY],
 	[InstallmentAlreadySetError, HttpStatus.CONFLICT],

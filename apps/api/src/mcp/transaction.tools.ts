@@ -5,6 +5,7 @@ import { Tool } from "@nestjs/mcp";
 import { Serialize } from "../common/decorators/serialize.decorator";
 import { FINANCES_WRITE_SCOPE } from "../oauth/oauth.constants";
 import { PeriodsService } from "../periods/periods.service";
+import type { AddedItems } from "../transactions/interfaces/added-items.interface";
 import type { PropagatedTransaction } from "../transactions/interfaces/propagated-transaction.interface";
 import type { TransactionWithSeries } from "../transactions/interfaces/transaction-with-series.interface";
 import { PropagatedTransactionResponse } from "../transactions/responses/propagated-transaction.response";
@@ -13,6 +14,7 @@ import { TransactionItemsService } from "../transactions/transaction-items.servi
 import { TransactionsService } from "../transactions/transactions.service";
 import { CurrentMcpUser } from "./decorators/current-mcp-user.decorator";
 import { AddItemInputDto } from "./dto/add-item-input.dto";
+import { AddItemsInputDto } from "./dto/add-items-input.dto";
 import { CreateTransactionInputDto } from "./dto/create-transaction-input.dto";
 import { DeleteTransactionInputDto } from "./dto/delete-transaction-input.dto";
 import { ItemTargetInputDto } from "./dto/item-target-input.dto";
@@ -20,12 +22,17 @@ import { PaySectionInputDto } from "./dto/pay-section-input.dto";
 import { UpdateItemInputDto } from "./dto/update-item-input.dto";
 import { UpdateTransactionInputDto } from "./dto/update-transaction-input.dto";
 import { McpErrorsFilter } from "./filters/mcp-errors.filter";
+import type { AddedItemsResult } from "./interfaces/added-items-result.interface";
+import type { CreatedTransactionResult } from "./interfaces/created-transaction-result.interface";
 import type { DoneResult } from "./interfaces/done-result.interface";
 import type { McpUser } from "./interfaces/mcp-user.interface";
 import { DESTRUCTIVE_TOOL, WRITE_TOOL } from "./mcp.constants";
+import { AddedItemsResultResponse } from "./responses/added-items-result.response";
+import { CreatedTransactionResultResponse } from "./responses/created-transaction-result.response";
 import { DoneResultResponse } from "./responses/done-result.response";
 import {
 	addItemInput,
+	addItemsInput,
 	createTransactionInput,
 	deleteItemInput,
 	deleteTransactionInput,
@@ -43,27 +50,37 @@ export class TransactionTools {
 		private readonly transactionItemsService: TransactionItemsService
 	) {}
 
-	@Serialize(PropagatedTransactionResponse)
+	@Serialize(CreatedTransactionResultResponse)
 	@Tool({
 		name: "create_transaction",
 		title: "Add a transaction",
 		description:
-			"Adds an income or an expense to a section of a month. To add a purchase to a transaction that already exists, use add_item instead. A transaction has its own amount or items, never both: to detail it with items, create it with amount 0 and then use add_item. With scope following, a transaction that repeats or is an installment is also created in the later months that exist, and propagation says in which months it was applied and which were skipped for not having that section: tell the user about the skipped ones.",
+			"Adds an income or an expense to a section of a month. To add purchases to a transaction that already exists, use add_item or add_items instead. A transaction has its own amount or items, never both: to detail it with items, send them in items with amount 0. It answers the transaction with how many items it has and their ids in the order given, without repeating them. With scope following, a transaction that repeats or is an installment is also created in the later months that exist, and propagation says in which months it was applied and which were skipped for not having that section: tell the user about the skipped ones.",
 		inputSchema: createTransactionInput,
 		annotations: WRITE_TOOL,
 		scopes: [FINANCES_WRITE_SCOPE]
 	})
 	async createTransaction(
-		{ year, month, transaction, scope }: CreateTransactionInputDto,
+		{
+			year,
+			month,
+			transaction,
+			scope,
+			items = [],
+			expectedTotal
+		}: CreateTransactionInputDto,
 		_context: McpContext,
 		@CurrentMcpUser() user: McpUser
-	): Promise<PropagatedTransaction> {
+	): Promise<CreatedTransactionResult> {
 		const period = await this.periodsService.findOne(user.id, year, month);
-		return await this.transactionsService.create(
+		const created = await this.transactionsService.create(
 			period,
 			transaction,
-			scope
+			scope,
+			{ items, expectedTotal }
 		);
+
+		return toCreatedTransactionResult(created);
 	}
 
 	@Serialize(PropagatedTransactionResponse)
@@ -117,12 +134,12 @@ export class TransactionTools {
 		return { done: true };
 	}
 
-	@Serialize(TransactionResponse)
+	@Serialize(AddedItemsResultResponse)
 	@Tool({
 		name: "add_item",
 		title: "Add an item to a transaction",
 		description:
-			"Adds a purchase to the detail of a transaction that already exists, and answers the whole transaction with its new amount, which is the sum of its items. It works if the transaction already has items or its amount is 0. If it has its own amount it answers TRANSACTION_HAS_OWN_AMOUNT: explain it and ask the user before changing that amount, because the items would replace it.",
+			"Adds one purchase to the detail of a transaction that already exists; for two or more, use add_items. It answers the id of the new item and the new amount of the transaction, which is the sum of its items. It works if the transaction already has items or its amount is 0. If it has its own amount it answers TRANSACTION_HAS_OWN_AMOUNT: explain it and ask the user before changing that amount, because the items would replace it.",
 		inputSchema: addItemInput,
 		annotations: WRITE_TOOL,
 		scopes: [FINANCES_WRITE_SCOPE]
@@ -131,13 +148,40 @@ export class TransactionTools {
 		{ year, month, transactionId, item }: AddItemInputDto,
 		_context: McpContext,
 		@CurrentMcpUser() user: McpUser
-	): Promise<TransactionWithSeries> {
+	): Promise<AddedItemsResult> {
 		const period = await this.periodsService.findOne(user.id, year, month);
-		return await this.transactionItemsService.create(
+		const added = await this.transactionItemsService.create(
 			period.id,
 			transactionId,
 			item
 		);
+
+		return toAddedItemsResult(added);
+	}
+
+	@Serialize(AddedItemsResultResponse)
+	@Tool({
+		name: "add_items",
+		title: "Add several items to a transaction",
+		description:
+			"Adds several purchases at once to the detail of a transaction that already exists: all of them are saved or none is. It answers the ids of the new items in the order given, and the new amount and item count of the whole transaction. It works if the transaction already has items or its amount is 0. If it has its own amount it answers TRANSACTION_HAS_OWN_AMOUNT: explain it and ask the user before changing that amount, because the items would replace it. If it answers ITEMS_TOTAL_MISMATCH, review the items against the source instead of changing expectedTotal.",
+		inputSchema: addItemsInput,
+		annotations: WRITE_TOOL,
+		scopes: [FINANCES_WRITE_SCOPE]
+	})
+	async addItems(
+		{ year, month, transactionId, items, expectedTotal }: AddItemsInputDto,
+		_context: McpContext,
+		@CurrentMcpUser() user: McpUser
+	): Promise<AddedItemsResult> {
+		const period = await this.periodsService.findOne(user.id, year, month);
+		const added = await this.transactionItemsService.createMany(
+			period.id,
+			transactionId,
+			{ items, expectedTotal }
+		);
+
+		return toAddedItemsResult(added);
 	}
 
 	@Serialize(TransactionResponse)
@@ -209,4 +253,34 @@ export class TransactionTools {
 
 		return { done: true };
 	}
+}
+
+function toAddedItemsResult({
+	transaction,
+	itemIds
+}: AddedItems): AddedItemsResult {
+	const { id, amount, myShare, items } = transaction;
+
+	return {
+		transactionId: id,
+		amount,
+		myShare,
+		itemCount: items.length,
+		itemIds
+	};
+}
+
+function toCreatedTransactionResult({
+	items,
+	...transaction
+}: PropagatedTransaction): CreatedTransactionResult {
+	const inOrderGiven = items.toSorted(
+		(one, other) => one.createdAt.getTime() - other.createdAt.getTime()
+	);
+
+	return {
+		...transaction,
+		itemCount: items.length,
+		itemIds: inOrderGiven.map(({ id }) => id)
+	};
 }

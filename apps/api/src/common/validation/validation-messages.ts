@@ -1,6 +1,9 @@
 export const VALIDATION_MESSAGES: Partial<Record<string, string>> = {
+	arrayMaxSize: "Has too many elements",
+	arrayMinSize: "Needs at least one element",
 	hasNullCharacter: "Contains a character that cannot be saved",
 	isAlphanumeric: "Can only contain letters and numbers",
+	isArray: "Must be a list",
 	isBoolean: "Must be true or false",
 	isEmail: "Must be a valid email",
 	isIn: "Is not a valid option",

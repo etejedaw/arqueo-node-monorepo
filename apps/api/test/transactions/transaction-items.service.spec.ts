@@ -6,7 +6,9 @@ import { TransactionItem } from "../../src/transactions/entities/transaction-ite
 import type { ItemsTotal } from "../../src/transactions/interfaces/items-total.interface";
 import { TransactionItemsService } from "../../src/transactions/transaction-items.service";
 import {
+	InvalidItemShareError,
 	InvalidShareError,
+	ItemsTotalMismatchError,
 	TransactionAmountOutOfRangeError,
 	TransactionHasOwnAmountError,
 	TransactionItemNotFoundError,
@@ -18,6 +20,10 @@ import { TransactionsService } from "../../src/transactions/transactions.service
 const PERIOD_ID = "7a1d5c2e-0b3f-4e8a-9c64-1f2d3e4a5b6c";
 const TRANSACTION_ID = "5d0c8f3e-7a21-4b6e-9f43-2c1d0e9b8a76";
 const ITEM_ID = "1b2c3d4e-5f60-4718-8a9b-0c1d2e3f4a5b";
+const NEW_ITEM_IDS = [
+	"2c3d4e5f-6071-4829-9bac-1d2e3f4a5b6c",
+	"3d4e5f60-7182-493a-8cbd-2e3f4a5b6c7d"
+];
 const TIMESTAMP = new Date("2026-09-01T12:00:00.000Z");
 const MAX = Number.MAX_SAFE_INTEGER;
 const ROW_WITH_SHARE = { id: TRANSACTION_ID, myShare: 22995, items: [] };
@@ -74,13 +80,19 @@ function createManagerMock() {
 		findOne: jest.fn(() =>
 			Promise.resolve<TransactionItem | null>(buildItem())
 		),
-		create: jest.fn((entity: new () => object, data: object) =>
-			Object.assign(new entity(), data)
+		create: jest.fn((entity: new () => object, rows: object[]) =>
+			rows.map(row => Object.assign(new entity(), row))
 		),
 		merge: jest.fn((_entity: unknown, target: object, source: object) =>
 			assignDefined(target, source)
 		),
-		save: jest.fn((entity: object) => Promise.resolve(entity)),
+		save: jest.fn((saved: object) => {
+			if (Array.isArray(saved))
+				saved.forEach((item: TransactionItem, position) => {
+					item.id = NEW_ITEM_IDS[position];
+				});
+			return Promise.resolve(saved);
+		}),
 		remove: jest.fn(() => Promise.resolve()),
 		update: jest.fn(() => Promise.resolve()),
 		exists: jest.fn(() => Promise.resolve(false)),
@@ -132,10 +144,10 @@ describe("TransactionItemsService", () => {
 
 	function savedItem(): TransactionItem {
 		const [[saved]] = manager.save.mock.calls as unknown as [
-			[TransactionItem]
+			[TransactionItem | TransactionItem[]]
 		];
 
-		return saved;
+		return Array.isArray(saved) ? saved[0] : saved;
 	}
 
 	function expectRowLockedFirst(): void {
@@ -174,11 +186,14 @@ describe("TransactionItemsService", () => {
 		it("locks the row, inserts the item and stores the sum in one transaction", async () => {
 			await expect(
 				service.create(PERIOD_ID, TRANSACTION_ID, input)
-			).resolves.toBe(ROW_WITH_SHARE);
+			).resolves.toEqual({
+				transaction: ROW_WITH_SHARE,
+				itemIds: [NEW_ITEM_IDS[0]]
+			});
 
 			expect(manager.transaction).toHaveBeenCalledTimes(1);
 			expectRowLockedFirst();
-			expect(manager.create).toHaveBeenCalledWith(TransactionItem, {
+			expect(savedItem()).toMatchObject({
 				...input,
 				shareType: null,
 				shareValue: null,
@@ -312,6 +327,61 @@ describe("TransactionItemsService", () => {
 				expect(transactionsService.findOne).not.toHaveBeenCalled();
 			}
 		);
+	});
+
+	describe("createMany", () => {
+		const items = [
+			{ description: "Café", amount: 20000, date: "2026-09-12" },
+			{ description: "Abono", amount: -5000, date: "2026-09-12" }
+		];
+
+		it("inserts every item at once and answers their ids in the order given", async () => {
+			await expect(
+				service.createMany(PERIOD_ID, TRANSACTION_ID, {
+					items,
+					expectedTotal: 15000
+				})
+			).resolves.toEqual({
+				transaction: ROW_WITH_SHARE,
+				itemIds: NEW_ITEM_IDS
+			});
+
+			expect(manager.transaction).toHaveBeenCalledTimes(1);
+			expectRowLockedFirst();
+			expect(manager.save).toHaveBeenCalledTimes(1);
+			expect(manager.save).toHaveBeenCalledWith([
+				expect.objectContaining(items[0]),
+				expect.objectContaining(items[1])
+			]);
+			expect(manager.update).toHaveBeenCalledTimes(1);
+		});
+
+		it.each([
+			[{ items, expectedTotal: 1 }, ItemsTotalMismatchError],
+			[
+				{ items: [{ ...items[0], shareValue: 50 }] },
+				InvalidItemShareError
+			]
+		])(
+			"rejects an invalid batch before opening a transaction",
+			async (batch, error) => {
+				await expect(
+					service.createMany(PERIOD_ID, TRANSACTION_ID, batch)
+				).rejects.toBeInstanceOf(error);
+				expect(manager.transaction).not.toHaveBeenCalled();
+			}
+		);
+
+		it("inserts nothing in a row with its own amount", async () => {
+			transactionsService.lockForUpdate.mockResolvedValue(
+				buildTransaction(100000)
+			);
+
+			await expect(
+				service.createMany(PERIOD_ID, TRANSACTION_ID, { items })
+			).rejects.toBeInstanceOf(TransactionHasOwnAmountError);
+			expect(manager.save).not.toHaveBeenCalled();
+		});
 	});
 
 	describe("the sum of the shares of the items", () => {

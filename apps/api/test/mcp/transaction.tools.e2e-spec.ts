@@ -33,6 +33,12 @@ const LAST_MONTH = 11;
 const PERIOD = { year: YEAR, month: MONTH };
 const UNKNOWN_ID = "00000000-0000-4000-8000-000000000000";
 const PAID_AT = new Date("2026-08-20T15:30:00.000Z");
+const STATEMENT = Array.from({ length: 44 }, (_, position) => ({
+	description: `Compra ${position + 1}`,
+	amount: 1_000 + position,
+	date: "2026-09-12"
+}));
+const STATEMENT_TOTAL = 44_946;
 const COFFEE = { description: "Café", amount: 20_000, date: "2026-09-12" };
 
 useTestApp();
@@ -57,6 +63,7 @@ describe("tools/list", () => {
 			update_transaction: true,
 			delete_transaction: true,
 			add_item: false,
+			add_items: false,
 			update_item: true,
 			delete_item: true,
 			pay_section: false
@@ -91,7 +98,8 @@ describe("create_transaction", () => {
 			contactId: null
 		});
 		expect(toolBody(result)).toMatchObject({
-			items: [],
+			itemCount: 0,
+			itemIds: [],
 			splitContactId: null,
 			propagation: null
 		});
@@ -321,6 +329,115 @@ describe("create_transaction", () => {
 		expect(await transactionsIn(other.period)).toEqual([
 			other.transaction.id
 		]);
+	});
+});
+
+describe("create_transaction with items", () => {
+	const DEBT = { description: "CMR Adicional", amount: 0 };
+
+	it("saves a whole statement in one call and answers without repeating it", async () => {
+		const { period, section } = await setupMonth();
+
+		const result = await callTool("create_transaction", {
+			...PERIOD,
+			transaction: { ...DEBT, sectionId: section.id },
+			items: STATEMENT,
+			expectedTotal: STATEMENT_TOTAL
+		});
+
+		const { id } = transactionIn(result);
+		const items = await itemsInMonth(id);
+		expect(items).toMatchObject(STATEMENT);
+		expect(toolBody(result)).toMatchObject({
+			description: "CMR Adicional",
+			amount: STATEMENT_TOTAL,
+			myShare: STATEMENT_TOTAL,
+			itemCount: 44,
+			itemIds: items.map(item => item.id)
+		});
+		expect(toolBody(result)).not.toHaveProperty("items");
+		expect(await transactionById(id)).toMatchObject({
+			amount: STATEMENT_TOTAL
+		});
+		expect(await transactionsIn(period)).toEqual([id]);
+	});
+
+	it("answers the ids in the order given even if the dates are not", async () => {
+		const { section } = await setupMonth();
+		const later = { ...COFFEE, description: "Cena", date: "2026-09-20" };
+
+		const result = await callTool("create_transaction", {
+			...PERIOD,
+			transaction: { ...DEBT, sectionId: section.id },
+			items: [later, COFFEE]
+		});
+
+		const [coffee, dinner] = await itemsInMonth(transactionIn(result).id);
+		expect(toolBody(result)).toMatchObject({
+			itemIds: [dinner.id, coffee.id]
+		});
+	});
+
+	it.each([
+		["recurring", { recurring: true }, 0],
+		["installment", { installment: { number: 1, total: 3 } }, 20_000]
+	])(
+		"copies the amount of the series to the next month: %s",
+		async (_kind, series, nextAmount) => {
+			const { section } = await setupFollowingMonths();
+
+			const result = await callTool("create_transaction", {
+				...PERIOD,
+				scope: "following",
+				transaction: { ...DEBT, sectionId: section.id, ...series },
+				items: [COFFEE]
+			});
+
+			expect(await amountsOf(seriesIdIn(result))).toEqual([
+				20_000,
+				nextAmount
+			]);
+		}
+	);
+
+	it.each([
+		[
+			"an amount of its own",
+			{ amount: 20_000 },
+			{ items: [COFFEE] },
+			"VALIDATION_FAILED"
+		],
+		[
+			"a total that does not match",
+			{},
+			{ items: [COFFEE], expectedTotal: 19_999 },
+			"ITEMS_TOTAL_MISMATCH"
+		],
+		[
+			"an invalid share",
+			{},
+			{ items: [COFFEE, { ...COFFEE, shareValue: 50 }] },
+			"INVALID_SHARE"
+		],
+		[
+			"a sum out of range",
+			{},
+			{
+				items: [{ ...COFFEE, amount: Number.MAX_SAFE_INTEGER }, COFFEE]
+			},
+			"TRANSACTION_AMOUNT_OUT_OF_RANGE"
+		]
+	])("saves nothing with %s", async (_case, transaction, batch, code) => {
+		const { period, section } = await setupMonth();
+
+		const result = await callTool("create_transaction", {
+			...PERIOD,
+			transaction: { ...DEBT, sectionId: section.id, ...transaction },
+			...batch
+		});
+
+		expectToolError(result, code);
+		expect(await transactionsIn(period)).toEqual([]);
 	});
 });
 
@@ -580,15 +697,15 @@ describe("add_item", () => {
 		});
 
 		expect(toolBody(result)).toMatchObject({
-			id: transaction.id,
+			transactionId: transaction.id,
 			amount: 65_990,
 			myShare: 65_990,
-			items: [{ id: item.id }, { ...COFFEE, shareType: null }]
+			itemCount: 2
 		});
-		expect(await itemsOf(transaction.id)).toMatchObject([
-			{ id: item.id, amount: 45_990 },
-			COFFEE
-		]);
+		expect(toolBody(result)).not.toHaveProperty("items");
+		const items = await itemsOf(transaction.id);
+		expect(items).toMatchObject([{ id: item.id, amount: 45_990 }, COFFEE]);
+		expect(toolBody(result)).toMatchObject({ itemIds: [items[1].id] });
 		expect(await transactionsIn(period)).toEqual([transaction.id]);
 	});
 
@@ -655,6 +772,135 @@ describe("add_item", () => {
 					...PERIOD,
 					transactionId,
 					item: COFFEE
+				}),
+				"TRANSACTION_NOT_FOUND"
+			);
+
+		expect(await itemsOf(other.transaction.id)).toHaveLength(1);
+	});
+});
+
+describe("add_items", () => {
+	it("adds every item in the order given to a debt that already has items", async () => {
+		const { section } = await setupMonth();
+		const { transaction, item } = await createDebtWithItems(section.id);
+
+		const result = await callTool("add_items", {
+			...PERIOD,
+			transactionId: transaction.id,
+			items: STATEMENT,
+			expectedTotal: STATEMENT_TOTAL
+		});
+
+		const [first, ...added] = await itemsInMonth(transaction.id);
+		expect(first.id).toBe(item.id);
+		expect(added).toMatchObject(STATEMENT);
+		expect(toolBody(result)).toEqual({
+			transactionId: transaction.id,
+			amount: 45_990 + STATEMENT_TOTAL,
+			myShare: 45_990 + STATEMENT_TOTAL,
+			itemCount: 45,
+			itemIds: added.map(({ id }) => id)
+		});
+	});
+
+	it("tells the position of the invalid item and saves none", async () => {
+		const { section } = await setupMonth();
+		const { transaction } = await createDebtWithItems(section.id);
+		const add = async (invalid: Record<string, unknown>) =>
+			await callTool("add_items", {
+				...PERIOD,
+				transactionId: transaction.id,
+				items: [COFFEE, { ...COFFEE, ...invalid }]
+			});
+
+		expectInvalidField(await add({ date: "12/09/2026" }), "items.1.date");
+		const invalidShare = await add({
+			shareType: "percent",
+			shareValue: 101
+		});
+		expectToolError(invalidShare, "INVALID_SHARE");
+		expect(toolBody(invalidShare)).toMatchObject({
+			details: [{ field: "items.1.shareValue" }]
+		});
+		expect(await itemsOf(transaction.id)).toHaveLength(1);
+	});
+
+	it("saves nothing when the total does not match and tells both", async () => {
+		const { section } = await setupMonth();
+		const { transaction } = await createDebtWithItems(section.id);
+
+		const result = await callTool("add_items", {
+			...PERIOD,
+			transactionId: transaction.id,
+			items: [COFFEE, COFFEE],
+			expectedTotal: 45_000
+		});
+
+		expectToolError(result, "ITEMS_TOTAL_MISMATCH");
+		expect(toolBody(result)).toMatchObject({
+			message: "The items add up to 40000, not to 45000"
+		});
+		expect(await itemsOf(transaction.id)).toHaveLength(1);
+	});
+
+	it("rolls every item back when the sum is out of range", async () => {
+		const { section } = await setupMonth();
+		const { transaction } = await createDebtWithItems(section.id);
+
+		const result = await callTool("add_items", {
+			...PERIOD,
+			transactionId: transaction.id,
+			items: [COFFEE, { ...COFFEE, amount: Number.MAX_SAFE_INTEGER }]
+		});
+
+		expectToolError(result, "TRANSACTION_AMOUNT_OUT_OF_RANGE");
+		expect(await itemsOf(transaction.id)).toHaveLength(1);
+		expect(await transactionById(transaction.id)).toMatchObject({
+			amount: 45_990
+		});
+	});
+
+	it.each([0, 201])("rejects a list of %p items", async length => {
+		const { section } = await setupMonth();
+		const { transaction } = await createDebtWithItems(section.id);
+
+		const result = await callTool("add_items", {
+			...PERIOD,
+			transactionId: transaction.id,
+			items: Array.from({ length }, () => COFFEE)
+		});
+
+		expectInvalidField(result, "items");
+		expect(await itemsOf(transaction.id)).toHaveLength(1);
+	});
+
+	it("does not add items to a transaction with its own amount", async () => {
+		const { section } = await setupMonth();
+		const transaction = await createTransaction(section.id, {
+			amount: 90_000
+		});
+
+		const result = await callTool("add_items", {
+			...PERIOD,
+			transactionId: transaction.id,
+			items: [COFFEE]
+		});
+
+		expectToolError(result, "TRANSACTION_HAS_OWN_AMOUNT");
+		expect(await itemsOf(transaction.id)).toEqual([]);
+	});
+
+	it("does not find a transaction that does not exist or belongs to someone else", async () => {
+		await setupMonth();
+		const other = await setupOtherUser();
+
+		for (const transactionId of [UNKNOWN_ID, other.transaction.id])
+			expectToolError(
+				await callTool("add_items", {
+					...PERIOD,
+					transactionId,
+					items: [COFFEE]
 				}),
 				"TRANSACTION_NOT_FOUND"
 			);
@@ -957,6 +1203,14 @@ async function transactionsIn({ id }: { id: string }): Promise<string[]> {
 		.findAllByPeriod(id);
 
 	return transactions.map(transaction => transaction.id);
+}
+
+async function itemsInMonth(transactionId: string) {
+	const { transactions } = toolBody(await callTool("get_month", PERIOD)) as {
+		transactions: { id: string; items: { id: string }[] }[];
+	};
+
+	return transactions.find(({ id }) => id === transactionId)?.items ?? [];
 }
 
 async function amountsOf(seriesId: string): Promise<number[]> {

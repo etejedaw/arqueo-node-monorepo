@@ -28,7 +28,9 @@ describe("TransactionItemsController", () => {
 	beforeEach(async () => {
 		periodsService = { findOne: jest.fn().mockResolvedValue(PERIOD) };
 		transactionItemsService = {
-			create: jest.fn().mockResolvedValue(ROW),
+			create: jest
+				.fn()
+				.mockResolvedValue({ transaction: ROW, itemIds: [ITEM_ID] }),
 			update: jest.fn().mockResolvedValue(ROW),
 			remove: jest.fn().mockResolvedValue(undefined)
 		};

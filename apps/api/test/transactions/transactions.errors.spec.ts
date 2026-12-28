@@ -7,6 +7,8 @@ import {
 	InvalidDebtorError,
 	InvalidPaidError,
 	InvalidShareError,
+	ItemsTotalMismatchError,
+	ItemsWithOwnAmountError,
 	TransactionAlreadyInSeriesError,
 	TransactionAmountFromItemsError,
 	TransactionAmountOutOfRangeError,
@@ -71,6 +73,12 @@ describe("transactions errors", () => {
 			statusCode: 422,
 			code: "INVALID_SHARE",
 			message: "The share is not valid for that share type"
+		},
+		{
+			error: new ItemsTotalMismatchError(15_000n, 20_000),
+			statusCode: 422,
+			code: "ITEMS_TOTAL_MISMATCH",
+			message: "The items add up to 15000, not to 20000"
 		},
 		{
 			error: new InstallmentAlreadySetError(TRANSACTION_ID),
@@ -167,6 +175,8 @@ describe("transactions errors", () => {
 			TransactionAmountOutOfRangeError,
 			TransactionShareOutOfRangeError,
 			InvalidShareError,
+			ItemsTotalMismatchError,
+			ItemsWithOwnAmountError,
 			InvalidDebtorError,
 			InvalidPaidError,
 			InstallmentAlreadySetError,

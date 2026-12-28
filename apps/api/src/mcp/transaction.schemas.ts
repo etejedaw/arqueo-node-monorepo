@@ -2,6 +2,7 @@ import { z } from "zod";
 
 import { SERIES_SCOPES } from "../transactions/types/series-scope.type";
 import { SHARE_TYPES } from "../transactions/types/share-type.type";
+import { MAX_ITEMS_PER_CALL } from "./mcp.constants";
 import { monthInput } from "./mcp.schemas";
 
 const seriesScope = z
@@ -149,6 +150,19 @@ const itemFields = z.strictObject({
 		)
 });
 
+const items = z
+	.array(itemFields)
+	.describe(
+		`From 1 to ${MAX_ITEMS_PER_CALL} items. They are all saved or none is, and an error names the position of the item that fails, counting from 0`
+	);
+
+const expectedTotal = z
+	.int()
+	.optional()
+	.describe(
+		"What the items of this call must add up to, in whole pesos, like the total printed on a statement. If they do not, nothing is saved. Take it from the source, never by adding the items yourself, and omit it if the source has no total"
+	);
+
 const transactionTarget = monthInput.extend({ transactionId });
 
 const itemTarget = transactionTarget.extend({ itemId });
@@ -160,6 +174,12 @@ export const createTransactionInput = monthInput
 				"Whether it repeats every month. When omitted it takes the recurringByDefault of its section. It cannot be true together with installment"
 			)
 		}),
+		items: items
+			.optional()
+			.describe(
+				`The detail of the transaction, from 1 to ${MAX_ITEMS_PER_CALL} items. Only with amount 0, because the amount becomes their sum. The transaction and its items are all saved or none is, and an error names the position of the item that fails, counting from 0`
+			),
+		expectedTotal,
 		scope: seriesScope
 	})
 	.strict();
@@ -192,6 +212,10 @@ export const deleteTransactionInput = transactionTarget
 
 export const addItemInput = transactionTarget
 	.extend({ item: itemFields })
+	.strict();
+
+export const addItemsInput = transactionTarget
+	.extend({ items, expectedTotal })
 	.strict();
 
 export const updateItemInput = itemTarget
