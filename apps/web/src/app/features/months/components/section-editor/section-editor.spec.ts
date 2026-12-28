@@ -13,9 +13,14 @@ import { NgpDialogRef } from "ng-primitives/dialog";
 import {
 	type Contact,
 	type Section,
-	type SectionType
+	type SectionType,
+	type Transaction
 } from "../../../../core/models";
-import { contactFixture, sectionFixture } from "../../testing/month-fixtures";
+import {
+	contactFixture,
+	rowFixture,
+	sectionFixture
+} from "../../testing/month-fixtures";
 import { SectionEditor } from "./section-editor";
 import { type SectionEditorData } from "./section-editor.model";
 
@@ -42,15 +47,21 @@ describe("SectionEditor", () => {
 		section: Section | null,
 		{
 			contacts = [contactFixture()],
-			type = "expense"
-		}: { contacts?: Contact[]; type?: SectionType } = {}
+			type = "expense",
+			rows = []
+		}: {
+			contacts?: Contact[];
+			type?: SectionType;
+			rows?: Transaction[];
+		} = {}
 	) {
 		close = vi.fn();
 		const data: SectionEditorData = {
 			month: { year: 2026, month: 12 },
 			section,
 			type,
-			sections: section ? [section] : []
+			sections: section ? [section] : [],
+			rows
 		};
 		await render(SectionEditor, {
 			providers: [
@@ -139,6 +150,111 @@ describe("SectionEditor", () => {
 		expect(request.request.body).toEqual({ recurringByDefault: true });
 		request.flush(sectionFixture({ recurringByDefault: true }));
 		expect(close).toHaveBeenCalledExactlyOnceWith({ changed: true });
+	});
+
+	describe("when it starts repeating", () => {
+		const SECTION_URL = "/api/v1/periods/2026/12/sections/s-home";
+		const rowUrl = (id: string) =>
+			`/api/v1/periods/2026/12/transactions/${id}?scope=this`;
+		const repeatNew = { name: "Repetir lo que anote aquí" };
+		const repeatExisting = {
+			name: "Repetir también los asientos que ya existen"
+		};
+		const save = { name: "Guardar cambios" };
+		const rows = [
+			rowFixture({ id: "t-gym" }),
+			rowFixture({ id: "t-vitamins" }),
+			rowFixture({
+				id: "t-rent",
+				series: { id: "series", kind: "recurring", endedAt: null }
+			}),
+			rowFixture({ id: "t-other", sectionId: "s-other" })
+		];
+
+		it("offers to repeat its existing entries and leaves them alone by default", async () => {
+			const user = userEvent.setup();
+			const httpTesting = await renderEditor(sectionFixture(), { rows });
+
+			expect(
+				screen.queryByRole("switch", repeatExisting)
+			).not.toBeInTheDocument();
+			await user.click(screen.getByRole("switch", repeatNew));
+			expect(screen.getByRole("switch", repeatExisting)).toHaveAttribute(
+				"aria-checked",
+				"false"
+			);
+			expect(
+				screen.getByText(/Los 2 asientos de diciembre/)
+			).toBeInTheDocument();
+			await user.click(screen.getByRole("button", save));
+
+			const request = httpTesting.expectOne(SECTION_URL);
+			expect(request.request.body).toEqual({ recurringByDefault: true });
+			request.flush(sectionFixture());
+			expect(close).toHaveBeenCalledExactlyOnceWith({ changed: true });
+		});
+
+		it("repeats only the entries of the section that did not repeat yet", async () => {
+			const user = userEvent.setup();
+			const httpTesting = await renderEditor(sectionFixture(), { rows });
+
+			await user.click(screen.getByRole("switch", repeatNew));
+			await user.click(screen.getByRole("switch", repeatExisting));
+			await user.click(screen.getByRole("button", save));
+
+			httpTesting.expectOne(SECTION_URL).flush(sectionFixture());
+			for (const id of ["t-gym", "t-vitamins"]) {
+				expect(close).not.toHaveBeenCalled();
+				const request = httpTesting.expectOne(rowUrl(id));
+				expect(request.request.body).toEqual({ recurring: true });
+				request.flush({ ...rowFixture({ id }), propagation: null });
+			}
+			expect(close).toHaveBeenCalledExactlyOnceWith({ changed: true });
+		});
+
+		it("repeats the entries of a section that already repeated the new ones", async () => {
+			const user = userEvent.setup();
+			const httpTesting = await renderEditor(
+				sectionFixture({ recurringByDefault: true }),
+				{ rows: rows.slice(1) }
+			);
+
+			await user.click(screen.getByRole("switch", repeatExisting));
+			await user.click(screen.getByRole("button", save));
+
+			httpTesting
+				.expectOne(rowUrl("t-vitamins"))
+				.flush({ ...rowFixture(), propagation: null });
+			expect(close).toHaveBeenCalledExactlyOnceWith({ changed: true });
+		});
+
+		it("stays open when an entry fails and reports what was already saved", async () => {
+			const user = userEvent.setup();
+			const httpTesting = await renderEditor(sectionFixture(), { rows });
+
+			await user.click(screen.getByRole("switch", repeatNew));
+			await user.click(screen.getByRole("switch", repeatExisting));
+			await user.click(screen.getByRole("button", save));
+			httpTesting.expectOne(SECTION_URL).flush(sectionFixture());
+			httpTesting
+				.expectOne(rowUrl("t-gym"))
+				.flush(null, { status: 500, statusText: "Server Error" });
+
+			expect(close).not.toHaveBeenCalled();
+			await user.click(screen.getByRole("button", { name: "Cancelar" }));
+			expect(close).toHaveBeenCalledExactlyOnceWith({ changed: true });
+		});
+
+		it("does not offer it when nothing is left to repeat", async () => {
+			const user = userEvent.setup();
+			await renderEditor(sectionFixture(), { rows: rows.slice(2) });
+
+			await user.click(screen.getByRole("switch", repeatNew));
+
+			expect(
+				screen.queryByRole("switch", repeatExisting)
+			).not.toBeInTheDocument();
+		});
 	});
 
 	it("asks for my share and the contact for the rest once the expense is shared", async () => {

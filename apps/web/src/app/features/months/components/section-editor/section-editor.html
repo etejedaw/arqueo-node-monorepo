@@ -163,7 +163,8 @@
 					id="section-recurring-hint"
 					class="block text-xs text-fg-muted"
 					>Cada asiento nuevo pasará a los meses siguientes, como un
-					sueldo o un arriendo. Los que ya están no cambian.</small
+					sueldo o un arriendo.@if (!offersRepeatExisting()) { {{ " "
+					}}Los que ya están no cambian. }</small
 				>
 			</p>
 			<ui-switch
@@ -173,6 +174,26 @@
 				(checkedChange)="chooseRecurringByDefault($event)"
 			/>
 		</div>
+		@if (offersRepeatExisting()) {
+		<div
+			class="flex min-h-[44px] items-center justify-between gap-3 rounded-card bg-tint p-4"
+		>
+			<p class="m-0">
+				Repetir también los asientos que ya existen
+				<small
+					id="section-repeat-existing-hint"
+					class="block text-xs text-fg-muted"
+					>{{ repeatExistingHint }}</small
+				>
+			</p>
+			<ui-switch
+				ariaLabel="Repetir también los asientos que ya existen"
+				ariaDescribedBy="section-repeat-existing-hint"
+				[checked]="model().repeatExisting"
+				(checkedChange)="chooseRepeatExisting($event)"
+			/>
+		</div>
+		}
 
 		<div>
 			<label uiFieldLabel for="section-description">Descripción</label>

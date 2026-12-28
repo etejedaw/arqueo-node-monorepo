@@ -1,7 +1,8 @@
 import {
 	type MonthRef,
 	type Section,
-	type SectionType
+	type SectionType,
+	type Transaction
 } from "../../../../core/models";
 
 export interface SectionEditorData {
@@ -9,6 +10,7 @@ export interface SectionEditorData {
 	section: Section | null;
 	type: SectionType;
 	sections: Section[];
+	rows: readonly Transaction[];
 }
 
 export interface SectionEditorResult {
@@ -24,6 +26,7 @@ export interface SectionFormModel {
 	shareValue: string;
 	alreadyCounted: boolean;
 	recurringByDefault: boolean;
+	repeatExisting: boolean;
 	description: string;
 	defaultContactId: string;
 }

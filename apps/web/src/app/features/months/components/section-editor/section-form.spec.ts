@@ -15,6 +15,7 @@ function data(extra: Partial<SectionEditorData> = {}): SectionEditorData {
 		section: null,
 		type: "income",
 		sections: [home],
+		rows: [],
 		...extra
 	};
 }
@@ -28,6 +29,7 @@ describe("section form", () => {
 			shareValue: "100",
 			alreadyCounted: false,
 			recurringByDefault: false,
+			repeatExisting: false,
 			description: "",
 			defaultContactId: ""
 		});

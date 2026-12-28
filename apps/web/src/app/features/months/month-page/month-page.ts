@@ -199,7 +199,8 @@ export class MonthPage {
 					month: this.month(),
 					section: null,
 					type,
-					sections: view.sections
+					sections: view.sections,
+					rows: view.rows
 				}
 			})
 			.afterClosed.subscribe(result => this.reloadIf(result?.changed));
@@ -217,7 +218,8 @@ export class MonthPage {
 						month: this.month(),
 						section: card.section,
 						type: card.section.type,
-						sections: view.sections
+						sections: view.sections,
+						rows: view.rows
 					}
 				})
 				.afterClosed.subscribe(result =>

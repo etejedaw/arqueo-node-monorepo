@@ -18,9 +18,13 @@ import {
 	validate
 } from "@angular/forms/signals";
 import { injectDialogRef } from "ng-primitives/dialog";
-import { type Observable } from "rxjs";
+import { concat, EMPTY, type Observable } from "rxjs";
 
-import { type Section, type SectionType } from "../../../../core/models";
+import {
+	type Section,
+	type SectionType,
+	type Transaction
+} from "../../../../core/models";
 import { ToastService } from "../../../../core/services/toast";
 import { apiErrorCode } from "../../../../core/utils/api-error";
 import { reportHttpFailure } from "../../../../core/utils/http-failure";
@@ -36,10 +40,11 @@ import {
 	UiTextarea
 } from "../../../../shared/ui";
 import { shownError } from "../../../../shared/utils/field-error";
-import { monthLabel } from "../../../../shared/utils/month-calendar";
+import { monthLabel, monthName } from "../../../../shared/utils/month-calendar";
 import { injectContactChoices } from "../../inject-contact-choices";
 import { SectionsService } from "../../sections";
 import { shareValueError } from "../../share-choice";
+import { TransactionsService } from "../../transactions";
 import { ContactPicker } from "../contact-picker/contact-picker";
 import {
 	type SectionEditorData,
@@ -59,6 +64,8 @@ const NOT_FOUND_STATUS = 404;
 const CONTACT_NOT_FOUND_CODE = "CONTACT_NOT_FOUND";
 const SAVE_FAILED_MESSAGE =
 	"No se pudo guardar la sección. Inténtalo de nuevo.";
+const REPEAT_EXISTING_FAILED_MESSAGE =
+	"La sección se guardó, pero faltan asientos por repetir. Inténtalo de nuevo.";
 const NEW_INCOME_HELP =
 	"Es un grupo: el monto lo anotas después, como asiento.";
 
@@ -92,7 +99,9 @@ export class SectionEditor {
 	>();
 	private readonly sections = inject(SectionsService);
 	private readonly toast = inject(ToastService);
+	private readonly transactions = inject(TransactionsService);
 	private readonly data = this.dialogRef.data;
+	private changed = false;
 
 	private readonly nameInput =
 		viewChild.required<ElementRef<HTMLInputElement>>("nameInput");
@@ -174,6 +183,17 @@ export class SectionEditor {
 		() => !this.isIncome() || this.editedSection?.countsInTotal === false
 	);
 
+	private readonly singleRows = this.data.rows.filter(
+		({ sectionId, series }) =>
+			sectionId === this.editedSection?.id && series === null
+	);
+
+	protected readonly offersRepeatExisting = computed(
+		() => this.singleRows.length > 0 && this.model().recurringByDefault
+	);
+
+	protected readonly repeatExistingHint = this.describeSingleRows();
+
 	constructor() {
 		afterNextRender({
 			write: () => this.nameInput().nativeElement.focus()
@@ -190,6 +210,10 @@ export class SectionEditor {
 
 	protected chooseRecurringByDefault(value: boolean) {
 		this.sectionForm.recurringByDefault().value.set(value);
+	}
+
+	protected chooseRepeatExisting(value: boolean) {
+		this.sectionForm.repeatExisting().value.set(value);
 	}
 
 	protected chooseDefaultContact(contactId: string) {
@@ -217,27 +241,55 @@ export class SectionEditor {
 			return;
 		}
 		const body = updateSectionBody(this.model(), section);
-		if (Object.keys(body).length === 0) {
-			this.close(false);
-			return;
-		}
-		this.save(this.sections.update(this.data.month, section.id, body));
+		const sectionUpdate =
+			Object.keys(body).length === 0
+				? EMPTY
+				: this.sections.update(this.data.month, section.id, body);
+		this.save(
+			sectionUpdate,
+			this.offersRepeatExisting() && this.model().repeatExisting
+				? this.singleRows
+				: []
+		);
 	}
 
 	protected dismiss() {
 		if (this.isSaving()) {
 			return;
 		}
-		this.close(false);
+		this.close();
 	}
 
-	private save(request: Observable<Section>) {
+	private describeSingleRows(): string {
+		const name = monthName(this.data.month);
+		const count = this.singleRows.length;
+		return count === 1
+			? `El asiento de ${name} que no se repite pasará a los meses que crees después.`
+			: `Los ${count} asientos de ${name} que no se repiten pasarán a los meses que crees después.`;
+	}
+
+	private save(
+		request: Observable<Section>,
+		rowsToRepeat: readonly Transaction[] = []
+	) {
 		this.isSaving.set(true);
-		request.subscribe({
-			next: () => this.close(true),
+		const repetitions = rowsToRepeat.map(({ id }) =>
+			this.transactions.update(this.data.month, id, { recurring: true })
+		);
+		concat(request, ...repetitions).subscribe({
+			next: () => {
+				this.changed = true;
+			},
+			complete: () => this.close(),
 			error: (error: unknown) => {
 				this.isSaving.set(false);
-				reportHttpFailure(this.toast, error, SAVE_FAILED_MESSAGE);
+				reportHttpFailure(
+					this.toast,
+					error,
+					this.changed
+						? REPEAT_EXISTING_FAILED_MESSAGE
+						: SAVE_FAILED_MESSAGE
+				);
 				if (apiErrorCode(error) === CONTACT_NOT_FOUND_CODE) {
 					this.contacts.reload();
 					return;
@@ -246,14 +298,15 @@ export class SectionEditor {
 					error instanceof HttpErrorResponse &&
 					error.status === NOT_FOUND_STATUS
 				) {
-					this.close(true);
+					this.changed = true;
+					this.close();
 				}
 			}
 		});
 	}
 
-	private close(changed: boolean) {
-		this.dialogRef.close({ changed });
+	private close() {
+		this.dialogRef.close({ changed: this.changed });
 	}
 
 	private focusFirstInvalid() {

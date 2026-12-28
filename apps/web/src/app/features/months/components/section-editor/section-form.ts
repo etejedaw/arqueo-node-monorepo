@@ -39,6 +39,7 @@ export function initialSectionModel(data: SectionEditorData): SectionFormModel {
 			shareValue: String(section.shareValue),
 			alreadyCounted: !section.countsInTotal,
 			recurringByDefault: section.recurringByDefault,
+			repeatExisting: false,
 			description: section.description ?? "",
 			defaultContactId: section.defaultContactId ?? ""
 		};
@@ -50,6 +51,7 @@ export function initialSectionModel(data: SectionEditorData): SectionFormModel {
 		shareValue: String(WHOLE_SHARE_VALUE),
 		alreadyCounted: false,
 		recurringByDefault: false,
+		repeatExisting: false,
 		description: "",
 		defaultContactId: ""
 	};
