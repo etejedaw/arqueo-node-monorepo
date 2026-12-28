@@ -310,32 +310,6 @@ describe("Login interaction", () => {
 		expect(submitButton()).toHaveAccessibleName("Entrar");
 	});
 
-	it("explains a password change until the user signs in again", async () => {
-		const user = userEvent.setup();
-		await renderLogin();
-		expect(screen.queryByRole("status")).not.toBeInTheDocument();
-
-		TestBed.inject(AuthService)
-			.changePassword("Arriendo475000")
-			.subscribe();
-		httpTesting
-			.expectOne(`${api}/users/me/password`)
-			.flush(null, { status: 204, statusText: "No Content" });
-
-		expect(await screen.findByRole("status")).toHaveTextContent(
-			"Cambiaste tu contraseña y cerramos todas tus sesiones. Entra con la contraseña nueva."
-		);
-
-		await user.type(emailField(), "ada@arqueo.local");
-		await user.type(passwordField(), "wrong-pass{Enter}");
-		answerLogin(invalidCredentials, {
-			status: 401,
-			statusText: "Unauthorized"
-		});
-		expect(await screen.findByRole("alert")).toBeInTheDocument();
-		expect(screen.queryByRole("status")).not.toBeInTheDocument();
-	});
-
 	it("reveals the password on demand", async () => {
 		const user = userEvent.setup();
 		await renderLogin();

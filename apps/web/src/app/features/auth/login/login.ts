@@ -69,9 +69,6 @@ export class Login {
 		required(path.password, { message: "Ingresa tu contraseña." });
 	});
 
-	protected readonly closedByPasswordChange =
-		this.auth.closedByPasswordChange;
-
 	private readonly submittedCredentials = signal<LoginCredentials | null>(
 		null
 	);

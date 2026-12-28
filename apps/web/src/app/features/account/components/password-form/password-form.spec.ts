@@ -19,8 +19,7 @@ import { PasswordForm } from "./password-form";
 
 const PASSWORD_URL = "/api/v1/users/me/password";
 const REFRESH_URL = "/api/v1/auth/refresh";
-const POLICY =
-	"De 8 a 15 caracteres: solo letras sin tilde ni ñ y números, sin espacios ni símbolos.";
+const CURRENT = "OldPass123";
 
 const ada: User = {
 	id: "1",
@@ -32,7 +31,7 @@ const ada: User = {
 describe("PasswordForm", () => {
 	let httpTesting: HttpTestingController;
 	const navigate = vi.fn();
-	const toast = { warning: vi.fn(), error: vi.fn() };
+	const toast = { success: vi.fn(), warning: vi.fn(), error: vi.fn() };
 
 	async function renderForm() {
 		const { container } = await render(PasswordForm, {
@@ -58,12 +57,20 @@ describe("PasswordForm", () => {
 		return { container, clicker: userEvent.setup() };
 	}
 
+	function currentField() {
+		return screen.getByLabelText("Contraseña actual");
+	}
+
+	function rule(label: string) {
+		return screen.getByText(label).closest("li");
+	}
+
 	function passwordField() {
 		return screen.getByLabelText("Contraseña nueva");
 	}
 
 	function repeatedField() {
-		return screen.getByLabelText("Repetir contraseña");
+		return screen.getByLabelText("Confirmar contraseña nueva");
 	}
 
 	function submitButton() {
@@ -80,14 +87,28 @@ describe("PasswordForm", () => {
 		vi.unstubAllGlobals();
 	});
 
-	it("explains the policy and the closed sessions before sending", async () => {
-		await renderForm();
+	it("marks each rule while the password is written, and unmarks it when it breaks", async () => {
+		const { clicker } = await renderForm();
+		const length = "Entre 8 y 15 caracteres";
+		const characters = "Solo números y letras sin tilde ni ñ";
+		const match = "Las dos contraseñas coinciden";
+		for (const label of [length, characters, match]) {
+			expect(rule(label)).toHaveTextContent("(pendiente)");
+		}
 
-		await waitFor(() =>
-			expect(passwordField()).toHaveAccessibleDescription(POLICY)
-		);
-		expect(submitButton()).toHaveAccessibleDescription(
-			/se cierran todas tus sesiones, también esta/i
+		await clicker.type(passwordField(), "Arriendo");
+		expect(rule(length)).toHaveTextContent("(cumplido)");
+		expect(rule(characters)).toHaveTextContent("(cumplido)");
+		expect(rule(match)).toHaveTextContent("(pendiente)");
+
+		await clicker.type(repeatedField(), "Arriendo");
+		expect(rule(match)).toHaveTextContent("(cumplido)");
+
+		await clicker.type(passwordField(), "-2027-2028");
+		expect(rule(length)).toHaveTextContent("(pendiente)");
+		expect(rule(characters)).toHaveTextContent("(pendiente)");
+		expect(repeatedField()).toHaveAccessibleDescription(
+			"Las contraseñas no coinciden."
 		);
 	});
 
@@ -97,20 +118,25 @@ describe("PasswordForm", () => {
 		expect(
 			container.querySelector('input[autocomplete="username"]')
 		).toHaveValue("ada@arqueo.local");
+		expect(currentField()).toHaveAttribute(
+			"autocomplete",
+			"current-password"
+		);
 		expect(passwordField()).toHaveAttribute("autocomplete", "new-password");
 		expect(repeatedField()).toHaveAttribute("autocomplete", "new-password");
 	});
 
 	it.each([
 		["", "Escribe la contraseña nueva."],
-		["corta12", "Usa al menos 8 caracteres."],
-		["dieciseis1234567", "Usa como máximo 15 caracteres."],
-		["contraseña1", "Usa solo letras sin tilde ni ñ"],
-		["con espacio1", "Usa solo letras sin tilde ni ñ"],
-		["simbolos-123", "Usa solo letras sin tilde ni ñ"]
+		["corta12", "Revisa los requisitos que faltan."],
+		["dieciseis1234567", "Revisa los requisitos que faltan."],
+		["contraseña1", "Revisa los requisitos que faltan."],
+		["con espacio1", "Revisa los requisitos que faltan."],
+		["simbolos-123", "Revisa los requisitos que faltan."]
 	])("rejects %j without calling the API", async (password, message) => {
 		const { clicker } = await renderForm();
 
+		await clicker.type(currentField(), CURRENT);
 		if (password) {
 			await clicker.type(passwordField(), password);
 			await clicker.type(repeatedField(), password);
@@ -127,6 +153,7 @@ describe("PasswordForm", () => {
 	it("asks for the same password twice", async () => {
 		const { clicker } = await renderForm();
 
+		await clicker.type(currentField(), CURRENT);
 		await clicker.type(passwordField(), "Arriendo475000");
 		await clicker.type(repeatedField(), "Arriendo475001{Enter}");
 
@@ -137,28 +164,77 @@ describe("PasswordForm", () => {
 		expect(repeatedField()).toHaveFocus();
 	});
 
-	it("sends one request and leaves as a guest once it succeeds", async () => {
+	it("asks for the current password", async () => {
 		const { clicker } = await renderForm();
-		const auth = TestBed.inject(AuthService);
 
+		await clicker.type(passwordField(), "Arriendo475000");
+		await clicker.type(repeatedField(), "Arriendo475000{Enter}");
+
+		httpTesting.expectNone(PASSWORD_URL);
+		expect(currentField()).toHaveAccessibleDescription(
+			"Escribe tu contraseña actual."
+		);
+		expect(currentField()).toHaveFocus();
+	});
+
+	it("sends one request, empties the fields and stays in the session", async () => {
+		const { clicker } = await renderForm();
+
+		await clicker.type(currentField(), CURRENT);
 		await clicker.type(passwordField(), "Arriendo475000");
 		await clicker.type(repeatedField(), "Arriendo475000{Enter}{Enter}");
 		const request = httpTesting.expectOne(PASSWORD_URL);
 		expect(request.request.method).toBe("PATCH");
-		expect(request.request.body).toEqual({ password: "Arriendo475000" });
-		expect(auth.isLoggedIn()).toBe(true);
+		expect(request.request.body).toEqual({
+			currentPassword: CURRENT,
+			password: "Arriendo475000"
+		});
 		request.flush(null, { status: 204, statusText: "No Content" });
 
-		expect(auth.isLoggedIn()).toBe(false);
-		expect(auth.user()).toBeNull();
-		expect(auth.closedByPasswordChange()).toBe(true);
-		expect(navigate).toHaveBeenCalledWith(["/login"]);
+		await waitFor(() => expect(currentField()).toHaveValue(""));
+		expect(passwordField()).toHaveValue("");
+		expect(repeatedField()).toHaveValue("");
+		expect(passwordField()).not.toHaveAttribute("aria-invalid");
+		expect(toast.success).toHaveBeenCalledExactlyOnceWith(
+			"Cambiaste tu contraseña y cerramos tus otras sesiones."
+		);
+		expect(TestBed.inject(AuthService).isLoggedIn()).toBe(true);
+		expect(navigate).not.toHaveBeenCalled();
 	});
 
-	it("renews an expired token, changes the password and still closes the session", async () => {
+	it("points at a wrong current password until it is changed, without a toast", async () => {
+		const { clicker } = await renderForm();
+
+		await clicker.type(currentField(), CURRENT);
+		await clicker.type(passwordField(), "Arriendo475000");
+		await clicker.type(repeatedField(), "Arriendo475000{Enter}");
+		httpTesting.expectOne(PASSWORD_URL).flush(
+			{
+				statusCode: 400,
+				code: "CURRENT_PASSWORD_INCORRECT",
+				message: "The current password is incorrect"
+			},
+			{ status: 400, statusText: "Bad Request" }
+		);
+
+		await waitFor(() =>
+			expect(currentField()).toHaveAccessibleDescription(
+				"Esa no es tu contraseña actual."
+			)
+		);
+		expect(currentField()).toHaveFocus();
+		expect(passwordField()).toHaveValue("Arriendo475000");
+		expect(toast.error).not.toHaveBeenCalled();
+
+		await clicker.type(currentField(), "4");
+		expect(currentField()).not.toHaveAttribute("aria-invalid");
+	});
+
+	it("renews an expired token, changes the password and stays in the session", async () => {
 		const { clicker } = await renderForm();
 		const auth = TestBed.inject(AuthService);
 
+		await clicker.type(currentField(), CURRENT);
 		await clicker.type(passwordField(), "Arriendo475000");
 		await clicker.type(repeatedField(), "Arriendo475000{Enter}");
 		httpTesting
@@ -171,13 +247,13 @@ describe("PasswordForm", () => {
 		);
 		retry.flush(null, { status: 204, statusText: "No Content" });
 
-		expect(auth.isLoggedIn()).toBe(false);
-		expect(auth.closedByPasswordChange()).toBe(true);
+		expect(auth.isLoggedIn()).toBe(true);
 	});
 
 	it("keeps the session and the fields when there were too many changes", async () => {
 		const { clicker } = await renderForm();
 
+		await clicker.type(currentField(), CURRENT);
 		await clicker.type(passwordField(), "Arriendo475000");
 		await clicker.type(repeatedField(), "Arriendo475000{Enter}");
 		httpTesting
@@ -193,13 +269,14 @@ describe("PasswordForm", () => {
 		expect(TestBed.inject(AuthService).isLoggedIn()).toBe(true);
 	});
 
-	it("reveals both passwords on demand", async () => {
+	it("reveals the passwords on demand", async () => {
 		const { clicker } = await renderForm();
 
 		await clicker.click(
 			screen.getByRole("button", { name: "Mostrar contraseñas" })
 		);
 
+		expect(currentField()).toHaveAttribute("type", "text");
 		expect(passwordField()).toHaveAttribute("type", "text");
 		expect(repeatedField()).toHaveAttribute("type", "text");
 	});

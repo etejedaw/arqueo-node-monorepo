@@ -27,6 +27,8 @@ export const ERROR_MESSAGES: Readonly<Record<string, string>> = {
 	OAUTH_INTERACTION_NOT_FOUND:
 		"La solicitud de conexión venció o no es válida. Empieza de nuevo desde la app.",
 	OAUTH_CONNECTION_NOT_FOUND: "Esa app ya no está conectada.",
+	SESSION_NOT_FOUND: "Esa sesión ya se cerró.",
+	CURRENT_PASSWORD_INCORRECT: "La contraseña actual no es correcta.",
 	USER_NOT_FOUND: "El usuario no existe.",
 	EMAIL_ALREADY_IN_USE: "Ya hay un usuario con ese email.",
 	LAST_ADMIN: "La instancia no puede quedar sin un administrador activo.",

@@ -40,11 +40,9 @@ export class AuthService {
 
 	private readonly accessToken = signal<string | null>(null);
 	private readonly currentUser = signal<User | null>(null);
-	private readonly passwordChanged = signal(false);
 	private closedSessions = 0;
 
 	readonly user = this.currentUser.asReadonly();
-	readonly closedByPasswordChange = this.passwordChanged.asReadonly();
 	readonly isLoggedIn = computed(() => this.accessToken() !== null);
 	readonly isAdmin = computed(() => this.currentUser()?.role === "admin");
 
@@ -54,10 +52,7 @@ export class AuthService {
 
 	login(credentials: LoginCredentials): Observable<string> {
 		return this.postForAccessToken("/auth/login", credentials).pipe(
-			tap(token => {
-				this.accessToken.set(token);
-				this.passwordChanged.set(false);
-			})
+			tap(token => this.accessToken.set(token))
 		);
 	}
 
@@ -100,18 +95,16 @@ export class AuthService {
 			);
 	}
 
-	changePassword(password: string): Observable<void> {
+	changePassword(
+		currentPassword: string,
+		password: string
+	): Observable<void> {
 		return this.http
 			.patch<null>(`${environment.apiUrl}/users/me/password`, {
+				currentPassword,
 				password
 			})
-			.pipe(
-				map(() => undefined),
-				tap(() => {
-					this.passwordChanged.set(true);
-					this.clearSession();
-				})
-			);
+			.pipe(map(() => undefined));
 	}
 
 	restoreSession(): Observable<User | null> {

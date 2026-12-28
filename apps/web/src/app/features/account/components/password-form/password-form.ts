@@ -1,31 +1,39 @@
 import {
 	ChangeDetectionStrategy,
 	Component,
+	computed,
 	type ElementRef,
 	inject,
+	output,
 	signal,
 	viewChild
 } from "@angular/core";
 import { form, FormField, required, validate } from "@angular/forms/signals";
-import { NgpDescription, NgpFormField } from "ng-primitives/form-field";
 
 import { AuthService } from "../../../../core/services/auth";
 import { ToastService } from "../../../../core/services/toast";
+import { apiErrorBody } from "../../../../core/utils/api-error";
 import { reportHttpFailure } from "../../../../core/utils/http-failure";
 import {
-	UiAlert,
 	UiButton,
 	UiFieldError,
 	UiFieldLabel,
-	UiIconButton,
 	UiInput
 } from "../../../../shared/ui";
 import { shownError } from "../../../../shared/utils/field-error";
+import { PasswordRules } from "../password-rules/password-rules";
+import { type PasswordRule } from "../password-rules/password-rules.model";
 import { type PasswordFormModel } from "./password-form.model";
 
 const PASSWORD_MIN_LENGTH = 8;
 const PASSWORD_MAX_LENGTH = 15;
 const ONLY_ASCII_LETTERS_AND_DIGITS = /^[A-Za-z0-9]*$/;
+const CURRENT_PASSWORD_INCORRECT = "CURRENT_PASSWORD_INCORRECT";
+const EMPTY_FORM: PasswordFormModel = {
+	current: "",
+	password: "",
+	repeated: ""
+};
 const CHANGE_FAILED_MESSAGE =
 	"No se pudo cambiar la contraseña. Inténtalo de nuevo.";
 
@@ -33,13 +41,10 @@ const CHANGE_FAILED_MESSAGE =
 	selector: "app-password-form",
 	imports: [
 		FormField,
-		NgpDescription,
-		NgpFormField,
-		UiAlert,
+		PasswordRules,
 		UiButton,
 		UiFieldError,
 		UiFieldLabel,
-		UiIconButton,
 		UiInput
 	],
 	templateUrl: "./password-form.html",
@@ -49,48 +54,72 @@ const CHANGE_FAILED_MESSAGE =
 export class PasswordForm {
 	private readonly auth = inject(AuthService);
 	private readonly toast = inject(ToastService);
+	private readonly currentInput =
+		viewChild.required<ElementRef<HTMLInputElement>>("currentInput");
 	private readonly passwordInput =
 		viewChild.required<ElementRef<HTMLInputElement>>("passwordInput");
 	private readonly repeatedInput =
 		viewChild.required<ElementRef<HTMLInputElement>>("repeatedInput");
 
+	private readonly rejectedCurrent = signal<string | null>(null);
+
+	readonly changed = output();
+
 	protected readonly shownError = shownError;
 	protected readonly user = this.auth.user;
 	protected readonly isSaving = signal(false);
 	protected readonly showPasswords = signal(false);
-	protected readonly model = signal<PasswordFormModel>({
-		password: "",
-		repeated: ""
+	protected readonly visibilityLabel = computed(() =>
+		this.showPasswords() ? "Ocultar contraseñas" : "Mostrar contraseñas"
+	);
+	protected readonly model = signal<PasswordFormModel>(EMPTY_FORM);
+	protected readonly policyRules = computed<PasswordRule[]>(() => {
+		const { password } = this.model();
+		return [
+			{
+				label: `Entre ${PASSWORD_MIN_LENGTH} y ${PASSWORD_MAX_LENGTH} caracteres`,
+				isMet:
+					password.length >= PASSWORD_MIN_LENGTH &&
+					password.length <= PASSWORD_MAX_LENGTH
+			},
+			{
+				label: "Solo números y letras sin tilde ni ñ",
+				isMet:
+					password !== "" &&
+					ONLY_ASCII_LETTERS_AND_DIGITS.test(password)
+			}
+		];
+	});
+	protected readonly matchRules = computed<PasswordRule[]>(() => {
+		const { password, repeated } = this.model();
+		return [
+			{
+				label: "Las dos contraseñas coinciden",
+				isMet: password !== "" && password === repeated
+			}
+		];
 	});
 
 	protected readonly passwordForm = form(this.model, path => {
-		required(path.password, { message: "Escribe la contraseña nueva." });
-		validate(path.password, ({ value }) => {
-			const password = value();
-			if (!password) {
-				return null;
-			}
-			if (!ONLY_ASCII_LETTERS_AND_DIGITS.test(password)) {
-				return {
-					kind: "characters",
-					message:
-						"Usa solo letras sin tilde ni ñ y números, sin espacios ni símbolos."
-				};
-			}
-			if (password.length < PASSWORD_MIN_LENGTH) {
-				return {
-					kind: "minLength",
-					message: `Usa al menos ${PASSWORD_MIN_LENGTH} caracteres.`
-				};
-			}
-			return password.length > PASSWORD_MAX_LENGTH
+		required(path.current, { message: "Escribe tu contraseña actual." });
+		validate(path.current, ({ value }) =>
+			value() !== "" && value() === this.rejectedCurrent()
 				? {
-						kind: "maxLength",
-						message: `Usa como máximo ${PASSWORD_MAX_LENGTH} caracteres.`
+						kind: "rejected",
+						message: "Esa no es tu contraseña actual."
 					}
-				: null;
-		});
-		required(path.repeated, { message: "Repite la contraseña nueva." });
+				: null
+		);
+		required(path.password, { message: "Escribe la contraseña nueva." });
+		validate(path.password, ({ value }) =>
+			value() !== "" && this.policyRules().some(({ isMet }) => !isMet)
+				? {
+						kind: "policy",
+						message: "Revisa los requisitos que faltan."
+					}
+				: null
+		);
+		required(path.repeated, { message: "Confirma la contraseña nueva." });
 		validate(path.repeated, ({ value, valueOf }) =>
 			value() && value() !== valueOf(path.password)
 				? {
@@ -115,19 +144,41 @@ export class PasswordForm {
 			this.focusFirstInvalidField();
 			return;
 		}
+		this.save(this.model());
+	}
+
+	private save({ current, password }: PasswordFormModel) {
 		this.isSaving.set(true);
-		this.auth.changePassword(this.model().password).subscribe({
+		this.auth.changePassword(current, password).subscribe({
+			next: () => {
+				this.isSaving.set(false);
+				this.rejectedCurrent.set(null);
+				this.showPasswords.set(false);
+				this.passwordForm().reset(EMPTY_FORM);
+				this.toast.success(
+					"Cambiaste tu contraseña y cerramos tus otras sesiones."
+				);
+				this.changed.emit();
+			},
 			error: (error: unknown) => {
 				this.isSaving.set(false);
+				if (apiErrorBody(error)?.code === CURRENT_PASSWORD_INCORRECT) {
+					this.rejectedCurrent.set(current);
+					this.passwordForm.current().markAsTouched();
+					this.currentInput().nativeElement.focus();
+					return;
+				}
 				reportHttpFailure(this.toast, error, CHANGE_FAILED_MESSAGE);
 			}
 		});
 	}
 
 	private focusFirstInvalidField() {
-		const target = this.passwordForm.password().invalid()
-			? this.passwordInput()
-			: this.repeatedInput();
+		const target = this.passwordForm.current().invalid()
+			? this.currentInput()
+			: this.passwordForm.password().invalid()
+				? this.passwordInput()
+				: this.repeatedInput();
 		target.nativeElement.focus();
 	}
 }

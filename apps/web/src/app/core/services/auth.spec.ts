@@ -335,71 +335,20 @@ describe("AuthService", () => {
 		});
 	});
 
-	describe("changePassword", () => {
-		function changePassword() {
-			service.changePassword("Arriendo475000").subscribe();
-			return httpTesting.expectOne(`${api}/users/me/password`);
-		}
+	it("changes the password and stays in the session", () => {
+		signIn();
 
-		it("forgets the session only after the API accepts and says why until the next login", () => {
-			signIn();
-
-			const req = changePassword();
-			expect(req.request.method).toBe("PATCH");
-			expect(req.request.body).toEqual({ password: "Arriendo475000" });
-			expect(service.isLoggedIn()).toBe(true);
-			req.flush(null, { status: 204, statusText: "No Content" });
-
-			expect(service.isLoggedIn()).toBe(false);
-			expect(service.closedByPasswordChange()).toBe(true);
-			expect(navigate).toHaveBeenCalledWith(["/login"]);
-
-			signIn("access-2");
-			expect(service.closedByPasswordChange()).toBe(false);
+		service.changePassword("OldPass123", "Arriendo475000").subscribe();
+		const req = httpTesting.expectOne(`${api}/users/me/password`);
+		expect(req.request.method).toBe("PATCH");
+		expect(req.request.body).toEqual({
+			currentPassword: "OldPass123",
+			password: "Arriendo475000"
 		});
+		req.flush(null, { status: 204, statusText: "No Content" });
 
-		it("keeps the session when the change is rejected", () => {
-			signIn();
-			const onError = vi.fn();
-
-			service
-				.changePassword("Arriendo475000")
-				.subscribe({ error: onError });
-			httpTesting
-				.expectOne(`${api}/users/me/password`)
-				.flush(null, { status: 429, statusText: "Too Many Requests" });
-
-			expect(onError).toHaveBeenCalledTimes(1);
-			expect(service.isLoggedIn()).toBe(true);
-			expect(service.closedByPasswordChange()).toBe(false);
-			expect(navigate).not.toHaveBeenCalled();
-		});
-
-		it("ignores the token of a refresh that was already in flight", () => {
-			signIn();
-
-			service.refresh().subscribe();
-			const lateRefresh = httpTesting.expectOne(`${api}/auth/refresh`);
-			changePassword().flush(null, {
-				status: 204,
-				statusText: "No Content"
-			});
-			lateRefresh.flush({ accessToken: "late-token" });
-
-			expect(service.isLoggedIn()).toBe(false);
-		});
-
-		it("keeps explaining the change when a late refresh is rejected", () => {
-			signIn();
-			changePassword().flush(null, {
-				status: 204,
-				statusText: "No Content"
-			});
-
-			service.clearSession();
-
-			expect(service.closedByPasswordChange()).toBe(true);
-		});
+		expect(service.isLoggedIn()).toBe(true);
+		expect(navigate).not.toHaveBeenCalled();
 	});
 
 	it("clears the session and goes to login", () => {
