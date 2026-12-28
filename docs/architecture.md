@@ -46,6 +46,7 @@ utils/       → funciones puras sin reglas de negocio que solo usa el módulo; 
 ```
 
 - **Un controller puede inyectar el service de un módulo que el suyo importa** para resolver el recurso padre (el período del usuario) y pasarle su id al service propio; la regla de negocio queda en los services.
+- **Los correos los envía el controller, después de que el service termina, y nunca un service.** Una tool de MCP usa los mismos services, así que un correo enviado desde uno saldría sin que nadie lo pidiera. Cada punto de entrada decide si lo envía; una tarea programada también lo es.
 - **El service puede recibir el DTO de entrada** (`create(userId, periodId, createSectionDto)`).
 
 ## API HTTP
@@ -65,7 +66,8 @@ En producción hay una sola imagen: la API sirve también el build del frontend,
 
 ## Integraciones externas
 
-- **Un servicio externo se envuelve en dos niveles: un módulo que se nombra por lo que hace y, dentro, un submódulo por proveedor.** Los demás módulos usan `mail/`, y solo `mail/` usa `mail/resend/`: cambiar o sumar un proveedor no los toca. Un paquete que no es un servicio externo se envuelve en un solo módulo que se nombra por lo que hace (`common/hashing/`); lo nativo de Node y del framework no se envuelve.
+- **Si Nest tiene o recomienda una librería para algo, se usa esa, y no lleva submódulo por proveedor.** La librería ya separa lo que se hace de quién lo hace, así que el submódulo solo repetiría esa separación. El módulo que se nombra por lo que hace la usa directo: `mail/` usa `@nestjs/mail`, y cambiar de proveedor es cambiar su transporte.
+- **Un servicio externo sin una librería así se envuelve en dos niveles: un módulo que se nombra por lo que hace y, dentro, un submódulo por proveedor.** Los demás módulos usan solo el de afuera: cambiar o sumar un proveedor no los toca. Un paquete que no es un servicio externo se envuelve en un solo módulo que se nombra por lo que hace (`common/hashing/`); lo nativo de Node y del framework no se envuelve.
 - **El submódulo de un servicio externo devuelve los tipos del módulo padre** (APIs HTTP, SDKs de terceros): el formato del servicio externo no sale del submódulo.
 - **Sin interfaz común antes de tiempo.** Con un solo proveedor, el service del padre llama directo al del submódulo. Si dos proveedores llegan a implementar lo mismo, la interfaz común se decide entonces.
 - **Si el servicio externo falla, el submódulo lanza un error propio** y el service del padre decide qué hacer.
