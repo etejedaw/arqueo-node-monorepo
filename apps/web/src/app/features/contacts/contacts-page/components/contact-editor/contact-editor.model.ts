@@ -10,4 +10,6 @@ export interface ContactEditorResult {
 
 export interface ContactFormModel {
 	name: string;
+	alias: string;
+	email: string;
 }

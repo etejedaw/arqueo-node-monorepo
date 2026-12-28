@@ -26,15 +26,27 @@ import {
 	type ContactEditorData,
 	type ContactEditorResult
 } from "./components/contact-editor/contact-editor.model";
+import { DeleteContactDialog } from "./components/delete-contact-dialog/delete-contact-dialog";
+import {
+	type DeleteContactData,
+	type DeleteContactResult
+} from "./components/delete-contact-dialog/delete-contact-dialog.model";
 
 type ContactsView = "active" | "deactivated";
 
 const ACTIVE_ACTIONS: readonly UiActionMenuItem[] = [
-	{ id: "rename", label: "Renombrar", icon: "edit" },
+	{ id: "edit", label: "Editar", icon: "edit" },
 	{ id: "toggle", label: "Desactivar", icon: "person_off" }
 ];
 const DEACTIVATED_ACTIONS: readonly UiActionMenuItem[] = [
-	{ id: "toggle", label: "Reactivar", icon: "person_add" }
+	{ id: "toggle", label: "Reactivar", icon: "person_add" },
+	{
+		id: "delete",
+		label: "Eliminar",
+		icon: "delete",
+		tone: "danger",
+		separated: true
+	}
 ];
 
 @Component({
@@ -98,6 +110,10 @@ export class ContactsPage {
 		this.chosenView.set(view);
 	}
 
+	protected detailsOf({ alias, email }: Contact): string {
+		return [alias, email].filter(Boolean).join(" · ");
+	}
+
 	protected actionsOf(contact: Contact): readonly UiActionMenuItem[] {
 		return contact.deletedAt === null
 			? ACTIVE_ACTIONS
@@ -105,8 +121,10 @@ export class ContactsPage {
 	}
 
 	protected onAction(contact: Contact, action: string) {
-		if (action === "rename") {
+		if (action === "edit") {
 			this.openEditor(contact);
+		} else if (action === "delete") {
+			this.confirmDelete(contact);
 		} else {
 			this.status.toggle(contact);
 		}
@@ -115,6 +133,18 @@ export class ContactsPage {
 	protected openEditor(contact: Contact | null = null) {
 		this.dialogs
 			.open<ContactEditorData, ContactEditorResult>(ContactEditor, {
+				data: { contact }
+			})
+			.afterClosed.subscribe(result => {
+				if (result?.changed) {
+					this.contacts.reload();
+				}
+			});
+	}
+
+	private confirmDelete(contact: Contact) {
+		this.dialogs
+			.open<DeleteContactData, DeleteContactResult>(DeleteContactDialog, {
 				data: { contact }
 			})
 			.afterClosed.subscribe(result => {

@@ -25,6 +25,12 @@ export const ERROR_MESSAGES: Readonly<Record<string, string>> = {
 	EMAIL_ALREADY_IN_USE: "Ya hay un usuario con ese email.",
 	LAST_ADMIN: "La instancia no puede quedar sin un administrador activo.",
 	CONTACT_NOT_FOUND: "El contacto no existe o está desactivado.",
+	CONTACT_EMAIL_ALREADY_IN_USE:
+		"Ya tienes otro contacto con ese email. Puede estar desactivado.",
+	CONTACT_STILL_ACTIVE:
+		"El contacto está activo. Desactívalo antes de eliminarlo.",
+	CONTACT_IN_USE:
+		"El contacto sigue en algún mes, así que no se puede eliminar.",
 	PERIOD_NOT_FOUND: "El mes no existe.",
 	PERIOD_ALREADY_EXISTS: "Ese mes ya existe.",
 	INVALID_PERIOD: "El mes está fuera del rango permitido.",

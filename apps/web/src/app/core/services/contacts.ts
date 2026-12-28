@@ -38,4 +38,10 @@ export class ContactsService {
 			.patch<null>(`${this.baseUrl}/${id}/reactivate`, null)
 			.pipe(map((): void => undefined));
 	}
+
+	remove(id: string) {
+		return this.http
+			.delete<null>(`${this.baseUrl}/${id}`)
+			.pipe(map((): void => undefined));
+	}
 }

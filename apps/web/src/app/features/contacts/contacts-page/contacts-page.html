@@ -48,12 +48,19 @@
 			[class.text-fg-muted]="contact.deletedAt !== null"
 			>{{ contact.name.charAt(0).toUpperCase() }}</span
 		>
-		<span
-			class="min-w-0 flex-1 truncate text-row"
-			[class.text-fg]="contact.deletedAt === null"
-			[class.text-fg-secondary]="contact.deletedAt !== null"
-			>{{ contact.name }}</span
-		>
+		<div class="min-w-0 flex-1">
+			<span
+				class="block truncate text-row"
+				[class.text-fg]="contact.deletedAt === null"
+				[class.text-fg-secondary]="contact.deletedAt !== null"
+				>{{ contact.name }}</span
+			>
+			@if (detailsOf(contact); as details) {
+			<span class="block text-xs wrap-anywhere text-fg-muted"
+				>{{ details }}</span
+			>
+			}
+		</div>
 		<div class="flex gap-1 max-sm:hidden pointer-coarse:hidden">
 			@for (action of actionsOf(contact); track action.id) {
 			<button
@@ -89,7 +96,8 @@
 } @if (view() === "deactivated") {
 <p class="m-0 mt-4 max-w-3xl text-xs text-fg-muted">
 	Un contacto desactivado sigue en los meses donde ya estaba, pero no se puede
-	asignar a nada nuevo ni renombrar.
+	asignar a nada nuevo ni editar. Si no aparece en ningún mes, lo puedes
+	eliminar.
 </p>
 } } @else {
 <ui-empty-state

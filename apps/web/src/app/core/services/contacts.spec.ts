@@ -11,6 +11,8 @@ import { ContactsService } from "./contacts";
 const prici: Contact = {
 	id: "c-prici",
 	name: "Prici",
+	alias: null,
+	email: null,
 	createdAt: "2026-12-01T12:00:00.000Z",
 	updatedAt: "2026-12-01T12:00:00.000Z",
 	deletedAt: null
@@ -61,13 +63,13 @@ describe("ContactsService", () => {
 		expect(created).toEqual(prici);
 	});
 
-	it("renames a contact", () => {
-		service.update("c-prici", { name: "Priscila" }).subscribe();
+	it("updates only the given fields of a contact", () => {
+		service.update("c-prici", { alias: null }).subscribe();
 
 		const request = httpTesting.expectOne("/api/v1/contacts/c-prici");
 		expect(request.request.method).toBe("PATCH");
-		expect(request.request.body).toEqual({ name: "Priscila" });
-		request.flush({ ...prici, name: "Priscila" });
+		expect(request.request.body).toEqual({ alias: null });
+		request.flush(prici);
 	});
 
 	it.each(["deactivate", "reactivate"] as const)(
@@ -86,4 +88,15 @@ describe("ContactsService", () => {
 			expect(emitted).toBeUndefined();
 		}
 	);
+
+	it("removes a contact without a value", () => {
+		let emitted: unknown = "nothing";
+		service.remove("c-prici").subscribe(value => (emitted = value));
+
+		const request = httpTesting.expectOne("/api/v1/contacts/c-prici");
+		expect(request.request.method).toBe("DELETE");
+		request.flush(null, { status: 204, statusText: "No Content" });
+
+		expect(emitted).toBeUndefined();
+	});
 });

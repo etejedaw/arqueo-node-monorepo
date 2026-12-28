@@ -1,6 +1,6 @@
 import "@testing-library/jest-dom/vitest";
 
-import { provideHttpClient } from "@angular/common/http";
+import { provideHttpClient, withInterceptors } from "@angular/common/http";
 import {
 	HttpTestingController,
 	provideHttpClientTesting,
@@ -15,6 +15,7 @@ import { TestBed } from "@angular/core/testing";
 import { render, screen, waitFor, within } from "@testing-library/angular";
 import userEvent from "@testing-library/user-event";
 
+import { errorInterceptor } from "../../core/interceptors/error-interceptor";
 import { type Contact } from "../../core/models";
 import { UiToastContainer } from "../../shared/ui";
 import { ContactsPage } from "./contacts-page/contacts-page";
@@ -31,7 +32,15 @@ const NOW = "2026-12-08T12:00:00.000Z";
 const BASE = "/api/v1/contacts";
 
 function contact(id: string, name: string, deletedAt: string | null = null) {
-	return { id, name, createdAt: NOW, updatedAt: NOW, deletedAt };
+	return {
+		id,
+		name,
+		alias: null,
+		email: null,
+		createdAt: NOW,
+		updatedAt: NOW,
+		deletedAt
+	};
 }
 
 describe("Contacts interaction", () => {
@@ -39,6 +48,7 @@ describe("Contacts interaction", () => {
 	let contacts: Contact[];
 	let sent: { method: string; url: string; body: unknown }[];
 	let listStatus: number;
+	let usedIds: string[];
 
 	function notFound(req: TestRequest) {
 		req.flush(
@@ -65,12 +75,26 @@ describe("Contacts interaction", () => {
 		}
 		sent.push({ method, url, body });
 		if (method === "POST" && url === BASE) {
-			const created = contact("c-new", body.name);
+			const created = { ...contact("c-new", body.name), ...body };
 			contacts.push(created);
 			return req.flush(created, { status: 201, statusText: "Created" });
 		}
 		const [id, action] = url.slice(BASE.length + 1).split("/");
 		const target = contacts.find(item => item.id === id);
+		if (method === "DELETE" && target) {
+			if (usedIds.includes(target.id)) {
+				return req.flush(
+					{
+						statusCode: 409,
+						code: "CONTACT_IN_USE",
+						message: "The contact is still used in some month"
+					},
+					{ status: 409, statusText: "Conflict" }
+				);
+			}
+			contacts = contacts.filter(item => item !== target);
+			return req.flush(null, { status: 204, statusText: "No Content" });
+		}
 		if (method !== "PATCH") {
 			throw new Error(`Unexpected request: ${method} ${url}`);
 		}
@@ -106,7 +130,10 @@ describe("Contacts interaction", () => {
 
 	async function renderContacts() {
 		const { fixture } = await render(ContactsHost, {
-			providers: [provideHttpClient(), provideHttpClientTesting()]
+			providers: [
+				provideHttpClient(withInterceptors([errorInterceptor])),
+				provideHttpClientTesting()
+			]
 		});
 		TestBed.inject(ApplicationRef).components.push(fixture.componentRef);
 		httpTesting = TestBed.inject(HttpTestingController);
@@ -128,6 +155,7 @@ describe("Contacts interaction", () => {
 			}))
 		);
 		listStatus = 200;
+		usedIds = [];
 		sent = [];
 		contacts = [
 			contact("c-juan", "Juan"),
@@ -154,7 +182,7 @@ describe("Contacts interaction", () => {
 
 		expect(names()).toEqual(["Pedro"]);
 		expect(
-			screen.queryByRole("button", { name: "Renombrar Pedro" })
+			screen.queryByRole("button", { name: "Editar Pedro" })
 		).not.toBeInTheDocument();
 	});
 
@@ -191,7 +219,8 @@ describe("Contacts interaction", () => {
 			editor.getByText("Usa como máximo 80 caracteres.")
 		).toBeInTheDocument();
 		await user.clear(editor.getByLabelText("Nombre"));
-		await user.type(editor.getByLabelText("Nombre"), "  Prici {Enter}");
+		await user.type(editor.getByLabelText("Nombre"), "  Prici ");
+		await user.click(submit);
 
 		await untilVisible(() => expect(names()).toEqual(["Prici"]));
 		expect(sent).toEqual([
@@ -199,14 +228,12 @@ describe("Contacts interaction", () => {
 		]);
 	});
 
-	it("renames a contact and sends nothing when the name did not change", async () => {
+	it("renames a contact and sends nothing when nothing changed", async () => {
 		const user = userEvent.setup();
 		await renderContacts();
 		await untilVisible(() => expect(names()).toContain("Prici"));
 
-		await user.click(
-			screen.getByRole("button", { name: "Renombrar Prici" })
-		);
+		await user.click(screen.getByRole("button", { name: "Editar Prici" }));
 		await user.click(
 			await screen.findByRole("button", { name: "Guardar cambios" })
 		);
@@ -215,12 +242,13 @@ describe("Contacts interaction", () => {
 		);
 		expect(sent).toEqual([]);
 
-		await user.click(
-			screen.getByRole("button", { name: "Renombrar Prici" })
-		);
+		await user.click(screen.getByRole("button", { name: "Editar Prici" }));
 		const name = await screen.findByLabelText("Nombre");
 		await user.clear(name);
-		await user.type(name, "Priscila{Enter}");
+		await user.type(name, "Priscila");
+		await user.click(
+			screen.getByRole("button", { name: "Guardar cambios" })
+		);
 
 		await untilVisible(() => expect(names()).toEqual(["Juan", "Priscila"]));
 		expect(sent).toEqual([
@@ -230,6 +258,158 @@ describe("Contacts interaction", () => {
 				body: { name: "Priscila" }
 			}
 		]);
+	});
+
+	it("shows the alias and the email of the contacts that have them", async () => {
+		contacts = [
+			{ ...contact("c-ana", "Ana"), alias: "Anita" },
+			{ ...contact("c-juan", "Juan"), email: "juan@correo.cl" },
+			{
+				...contact("c-prici", "Prici"),
+				alias: "La Pri",
+				email: "prici@correo.cl"
+			},
+			contact("c-zoe", "Zoe")
+		];
+		await renderContacts();
+		await untilVisible(() => expect(names()).toHaveLength(4));
+
+		const [ana, juan, prici, zoe] = screen.getAllByRole("listitem");
+		expect(within(ana).getByText("Anita")).toBeInTheDocument();
+		expect(within(juan).getByText("juan@correo.cl")).toBeInTheDocument();
+		expect(
+			within(prici).getByText("La Pri · prici@correo.cl")
+		).toBeInTheDocument();
+		expect(within(zoe).queryByText(/·|null/)).not.toBeInTheDocument();
+	});
+
+	it("creates a contact with its alias and its email", async () => {
+		const user = userEvent.setup();
+		await renderContacts();
+		await untilVisible(() => expect(names()).toContain("Prici"));
+
+		await user.click(
+			screen.getByRole("button", { name: "Nuevo contacto" })
+		);
+		await user.type(await screen.findByLabelText("Nombre"), "Zoe");
+		await user.type(screen.getByLabelText("Alias (opcional)"), "---");
+		await user.type(
+			screen.getByLabelText("Email (opcional)"),
+			"zoe@correo"
+		);
+		await user.click(
+			screen.getByRole("button", { name: "Crear contacto" })
+		);
+		expect(screen.getByLabelText("Alias (opcional)")).toHaveFocus();
+		expect(
+			screen.getByText("Usa al menos una letra o un número.")
+		).toBeInTheDocument();
+		expect(screen.getByText(/Escribe un email válido/)).toBeInTheDocument();
+		expect(sent).toEqual([]);
+
+		await user.clear(screen.getByLabelText("Alias (opcional)"));
+		await user.type(screen.getByLabelText("Alias (opcional)"), " Zo ");
+		await user.click(
+			screen.getByRole("button", { name: "Crear contacto" })
+		);
+		expect(screen.getByLabelText("Email (opcional)")).toHaveFocus();
+		await user.type(screen.getByLabelText("Email (opcional)"), ".CL");
+		await user.click(
+			screen.getByRole("button", { name: "Crear contacto" })
+		);
+
+		await untilVisible(() => expect(names()).toContain("Zoe"));
+		expect(sent).toEqual([
+			{
+				method: "POST",
+				url: BASE,
+				body: { name: "Zoe", alias: "Zo", email: "zoe@correo.cl" }
+			}
+		]);
+	});
+
+	it("sends only the details that changed and clears them with null", async () => {
+		const user = userEvent.setup();
+		contacts = [
+			{
+				...contact("c-prici", "Prici"),
+				alias: "La Pri",
+				email: "prici@correo.cl"
+			}
+		];
+		await renderContacts();
+		await untilVisible(() => expect(names()).toEqual(["Prici"]));
+
+		await user.click(screen.getByRole("button", { name: "Editar Prici" }));
+		await screen.findByRole("dialog", { name: "Editar contacto" });
+		expect(screen.getByLabelText("Email (opcional)")).toHaveValue(
+			"prici@correo.cl"
+		);
+		await user.clear(screen.getByLabelText("Alias (opcional)"));
+		await user.click(
+			screen.getByRole("button", { name: "Guardar cambios" })
+		);
+
+		await untilVisible(() =>
+			expect(screen.getByText("prici@correo.cl")).toBeInTheDocument()
+		);
+		expect(sent).toEqual([
+			{ method: "PATCH", url: `${BASE}/c-prici`, body: { alias: null } }
+		]);
+	});
+
+	it("deletes only a deactivated contact, after confirming it", async () => {
+		const user = userEvent.setup();
+		await renderContacts();
+		await untilVisible(() => expect(names()).toContain("Prici"));
+		expect(
+			screen.queryByRole("button", { name: /^Eliminar/ })
+		).not.toBeInTheDocument();
+
+		await user.click(screen.getByRole("radio", { name: /Desactivados/ }));
+		await user.click(
+			screen.getByRole("button", { name: "Eliminar Pedro" })
+		);
+		await screen.findByRole("dialog", { name: "Eliminar a Pedro" });
+		expect(sent).toEqual([]);
+		await user.click(
+			screen.getByRole("button", { name: "Eliminar contacto" })
+		);
+
+		await untilVisible(() => expect(names()).toEqual(["Juan", "Prici"]));
+		expect(sent).toEqual([
+			{ method: "DELETE", url: `${BASE}/c-pedro`, body: null }
+		]);
+		expect(
+			await screen.findByText("Eliminaste a Pedro.")
+		).toBeInTheDocument();
+	});
+
+	it("explains that a contact still used in some month cannot be deleted", async () => {
+		const user = userEvent.setup();
+		usedIds = ["c-pedro"];
+		await renderContacts();
+		await untilVisible(() => expect(names()).toContain("Prici"));
+
+		await user.click(screen.getByRole("radio", { name: /Desactivados/ }));
+		await user.click(
+			screen.getByRole("button", { name: "Eliminar Pedro" })
+		);
+		await user.click(
+			await screen.findByRole("button", { name: "Eliminar contacto" })
+		);
+
+		await untilVisible(() =>
+			expect(
+				screen.getByText(
+					"El contacto sigue en algún mes, así que no se puede eliminar."
+				)
+			).toBeInTheDocument()
+		);
+		await waitFor(() =>
+			expect(screen.queryByRole("dialog")).not.toBeInTheDocument()
+		);
+		expect(names()).toEqual(["Pedro"]);
 	});
 
 	it("deactivates a contact once and reactivates it", async () => {
