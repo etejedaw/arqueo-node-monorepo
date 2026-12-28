@@ -14,12 +14,13 @@ import { type MonthRef, type Period } from "../../../../core/models";
 import {
 	compareMonths,
 	isSameMonth,
+	LAST_YEAR,
 	monthLabel,
 	monthPath,
 	nextMonth,
 	shortMonthLabel
 } from "../../../../shared/utils/month-calendar";
-import { type StripMonth } from "./month-strip.model";
+import { type NextMonth, type StripMonth } from "./month-strip.model";
 
 @Component({
 	selector: "app-month-strip",
@@ -48,20 +49,37 @@ import { type StripMonth } from "./month-strip.model";
 						</a>
 					</li>
 				}
+				@if (next(); as next) {
+					<li class="flex-none">
+						<button
+							type="button"
+							class="flex min-h-[36px] items-center gap-1 rounded-full border border-dashed border-line-hover px-3 text-compact whitespace-nowrap text-fg-secondary transition tap:min-h-[44px] hover:border-fg-muted hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-brand aria-busy:cursor-progress"
+							[attr.aria-label]="'Crear ' + next.label"
+							[attr.aria-busy]="creating() || null"
+							(click)="onCreate(next.month)"
+						>
+							<span
+								aria-hidden="true"
+								class="material-icons !text-base"
+								>add</span
+							>
+							{{ next.short }}
+						</button>
+					</li>
+				}
 				<li class="flex-none">
 					<button
 						type="button"
 						class="flex min-h-[36px] items-center gap-1 rounded-full border border-dashed border-line-hover px-3 text-compact whitespace-nowrap text-fg-secondary transition tap:min-h-[44px] hover:border-fg-muted hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-brand aria-busy:cursor-progress"
-						[attr.aria-label]="'Crear ' + nextLabel()"
-						[attr.aria-busy]="creating() || null"
-						(click)="onCreate()"
+						aria-haspopup="dialog"
+						(click)="onOther()"
 					>
 						<span
 							aria-hidden="true"
 							class="material-icons !text-base"
-							>add</span
+							>calendar_month</span
 						>
-						{{ nextShort() }}
+						Otro mes
 					</button>
 				</li>
 			</ul>
@@ -76,6 +94,7 @@ export class MonthStrip {
 	readonly today = input.required<MonthRef>();
 	readonly creating = input(false);
 	readonly create = output<MonthRef>();
+	readonly otherRequested = output<void>();
 
 	private readonly links =
 		viewChildren<ElementRef<HTMLAnchorElement>>("monthLink");
@@ -99,15 +118,17 @@ export class MonthStrip {
 		})
 	);
 
-	private readonly next = computed(() => {
+	protected readonly next = computed<NextMonth | null>(() => {
 		const last = this.sorted().at(-1);
-		return last ? nextMonth(last) : this.today();
+		const month = last ? nextMonth(last) : this.today();
+		return month.year > LAST_YEAR
+			? null
+			: {
+					month,
+					label: monthLabel(month).toLowerCase(),
+					short: shortMonthLabel(month)
+				};
 	});
-
-	protected readonly nextLabel = computed(() =>
-		monthLabel(this.next()).toLowerCase()
-	);
-	protected readonly nextShort = computed(() => shortMonthLabel(this.next()));
 
 	constructor() {
 		afterRenderEffect({
@@ -121,10 +142,17 @@ export class MonthStrip {
 		});
 	}
 
-	protected onCreate() {
+	protected onCreate(month: MonthRef) {
 		if (this.creating()) {
 			return;
 		}
-		this.create.emit(this.next());
+		this.create.emit(month);
+	}
+
+	protected onOther() {
+		if (this.creating()) {
+			return;
+		}
+		this.otherRequested.emit();
 	}
 }

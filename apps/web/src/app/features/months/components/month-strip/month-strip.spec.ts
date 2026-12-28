@@ -18,6 +18,7 @@ describe("MonthStrip", () => {
 		inputs: { periods?: Period[]; creating?: boolean } = {}
 	) {
 		const create = vi.fn();
+		const otherRequested = vi.fn();
 		await render(MonthStrip, {
 			providers: [provideRouter([])],
 			inputs: {
@@ -26,10 +27,11 @@ describe("MonthStrip", () => {
 				today: { year: 2026, month: 12 },
 				creating: inputs.creating ?? false
 			},
-			on: { create }
+			on: { create, otherRequested }
 		});
 		return {
 			create,
+			otherRequested,
 			strip: within(screen.getByRole("navigation", { name: "Meses" }))
 		};
 	}
@@ -84,6 +86,35 @@ describe("MonthStrip", () => {
 		await user.click(button);
 
 		expect(create).not.toHaveBeenCalled();
+	});
+
+	it("asks for another month", async () => {
+		const user = userEvent.setup();
+		const { strip, otherRequested } = await renderStrip();
+		await user.click(strip.getByRole("button", { name: "Otro mes" }));
+		expect(otherRequested).toHaveBeenCalledOnce();
+	});
+
+	it("does not ask for another month while one is being created", async () => {
+		const user = userEvent.setup();
+		const { strip, otherRequested } = await renderStrip({ creating: true });
+
+		await user.click(strip.getByRole("button", { name: "Otro mes" }));
+
+		expect(otherRequested).not.toHaveBeenCalled();
+	});
+
+	it("stops offering the next month after the last one allowed", async () => {
+		const { strip } = await renderStrip({
+			periods: [{ id: "p-last", year: 2100, month: 12 }]
+		});
+
+		expect(
+			strip.queryByRole("button", { name: /^Crear/ })
+		).not.toBeInTheDocument();
+		expect(
+			strip.getByRole("button", { name: "Otro mes" })
+		).toBeInTheDocument();
 	});
 
 	it("offers the current month when there are none yet", async () => {

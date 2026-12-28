@@ -1,3 +1,5 @@
+import { type MonthRef } from "../../../../core/models";
+
 export interface StripMonth {
 	path: string;
 	short: string;
@@ -5,4 +7,10 @@ export interface StripMonth {
 	isCurrent: boolean;
 	isProjection: boolean;
 	accessibleName: string;
+}
+
+export interface NextMonth {
+	month: MonthRef;
+	label: string;
+	short: string;
 }
