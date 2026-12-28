@@ -1,4 +1,7 @@
-import { api, useTestApp } from "../helpers/app.helper";
+import { Provider } from "oidc-provider";
+
+import { OAUTH_PROVIDER } from "../../src/oauth/oauth.constants";
+import { api, testApp, useTestApp } from "../helpers/app.helper";
 import {
 	bearer,
 	createUserWithSession,
@@ -110,6 +113,39 @@ describe("GET /api/oauth/authorize", () => {
 
 		expect(response.headers.location).not.toContain("attacker");
 	});
+});
+
+describe("POST /api/oauth/*", () => {
+	it.each([
+		[
+			"a form",
+			"/api/oauth/token",
+			"application/x-www-form-urlencoded",
+			"a=b"
+		],
+		["JSON", "/api/oauth/token", "application/json", "{}"],
+		["JSON in capitals", "/API/OAUTH/token", "application/json", "{}"]
+	])(
+		"leaves %s unread for oidc-provider",
+		async (_case, path, contentType, body) => {
+			const provider = testApp().get<Provider>(OAUTH_PROVIDER, {
+				strict: false
+			});
+			const handle = provider.callback();
+			const unreadBodies: boolean[] = [];
+			const spy = jest
+				.spyOn(provider, "callback")
+				.mockReturnValue((request, response) => {
+					unreadBodies.push(request.readable);
+					return handle(request, response);
+				});
+
+			await api().post(path).set("Content-Type", contentType).send(body);
+			spy.mockRestore();
+
+			expect(unreadBodies).toEqual([true]);
+		}
+	);
 });
 
 describe("GET /api/v1/oauth/interactions/:uid/details", () => {
