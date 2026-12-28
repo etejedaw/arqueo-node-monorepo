@@ -3,6 +3,7 @@ import { inject, Injectable } from "@angular/core";
 
 import { environment } from "../../../environments/environment";
 import { type MonthRef, type Period } from "../../core/models";
+import { monthApiUrl } from "../../shared/utils/month-api-url";
 
 @Injectable({ providedIn: "root" })
 export class PeriodsService {
@@ -15,5 +16,9 @@ export class PeriodsService {
 
 	create({ year, month }: MonthRef) {
 		return this.http.post<Period>(this.baseUrl, { year, month });
+	}
+
+	remove(month: MonthRef) {
+		return this.http.delete<void>(monthApiUrl(month));
 	}
 }

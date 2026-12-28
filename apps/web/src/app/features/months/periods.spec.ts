@@ -50,4 +50,15 @@ describe("PeriodsService", () => {
 
 		expect(created).toEqual(december);
 	});
+
+	it("deletes a month by its year and number", () => {
+		const deleted = vi.fn();
+		service.remove({ year: 2026, month: 12 }).subscribe(deleted);
+
+		const request = httpTesting.expectOne("/api/v1/periods/2026/12");
+		expect(request.request.method).toBe("DELETE");
+		request.flush(null, { status: 204, statusText: "No Content" });
+
+		expect(deleted).toHaveBeenCalledOnce();
+	});
 });
