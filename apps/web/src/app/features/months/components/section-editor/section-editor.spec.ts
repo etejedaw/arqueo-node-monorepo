@@ -6,11 +6,15 @@ import {
 	provideHttpClientTesting
 } from "@angular/common/http/testing";
 import { TestBed } from "@angular/core/testing";
-import { render, screen, within } from "@testing-library/angular";
+import { render, screen } from "@testing-library/angular";
 import userEvent from "@testing-library/user-event";
 import { NgpDialogRef } from "ng-primitives/dialog";
 
-import { type Contact, type Section } from "../../../../core/models";
+import {
+	type Contact,
+	type Section,
+	type SectionType
+} from "../../../../core/models";
 import { contactFixture, sectionFixture } from "../../testing/month-fixtures";
 import { SectionEditor } from "./section-editor";
 import { type SectionEditorData } from "./section-editor.model";
@@ -36,13 +40,16 @@ describe("SectionEditor", () => {
 
 	async function renderEditor(
 		section: Section | null,
-		contacts: Contact[] = [contactFixture()]
+		{
+			contacts = [contactFixture()],
+			type = "expense"
+		}: { contacts?: Contact[]; type?: SectionType } = {}
 	) {
 		close = vi.fn();
 		const data: SectionEditorData = {
 			month: { year: 2026, month: 12 },
 			section,
-			type: "expense",
+			type,
 			sections: section ? [section] : []
 		};
 		await render(SectionEditor, {
@@ -64,14 +71,13 @@ describe("SectionEditor", () => {
 
 	it("offers to create apart a section named like one of earlier months", async () => {
 		const user = userEvent.setup();
-		const httpTesting = await renderEditor(null);
+		const httpTesting = await renderEditor(null, { type: "income" });
 		httpTesting
 			.expectOne("/api/v1/sections/codes")
 			.flush([{ code: "creditos", name: "Créditos" }]);
 
 		await user.type(screen.getByLabelText("Nombre"), "Creditos");
 		await user.click(screen.getByRole("radio", { name: "Crear aparte" }));
-		await user.click(screen.getByRole("radio", { name: "Entrada" }));
 		await user.click(screen.getByRole("button", { name: "Crear sección" }));
 
 		const request = httpTesting.expectOne(
@@ -161,15 +167,17 @@ describe("SectionEditor", () => {
 	});
 
 	it("shows the current contact even when it is deactivated, but no other deactivated one", async () => {
-		await renderEditor(sectionFixture({ defaultContactId: "c-prici" }), [
-			contactFixture({ deletedAt: "2026-12-02T12:00:00.000Z" }),
-			contactFixture({
-				id: "c-old",
-				name: "Pedro",
-				deletedAt: "2026-12-02T12:00:00.000Z"
-			}),
-			contactFixture({ id: "c-juan", name: "Juan" })
-		]);
+		await renderEditor(sectionFixture({ defaultContactId: "c-prici" }), {
+			contacts: [
+				contactFixture({ deletedAt: "2026-12-02T12:00:00.000Z" }),
+				contactFixture({
+					id: "c-old",
+					name: "Pedro",
+					deletedAt: "2026-12-02T12:00:00.000Z"
+				}),
+				contactFixture({ id: "c-juan", name: "Juan" })
+			]
+		});
 
 		expect(
 			await screen.findByRole("radio", { name: "Prici (desactivado)" })
@@ -207,32 +215,47 @@ describe("SectionEditor", () => {
 		expect(close).not.toHaveBeenCalled();
 	});
 
-	it("lists the entry type first and explains that an entry section is a group", async () => {
-		const user = userEvent.setup();
+	it("titles a new exit section with its type and does not ask for it", async () => {
 		const httpTesting = await renderEditor(null);
 		httpTesting.expectOne("/api/v1/sections/codes").flush([]);
 
-		const name = screen.getByLabelText("Nombre");
-		const types = within(screen.getByRole("radiogroup", { name: "Tipo" }));
-		expect(
-			types.getAllByRole("radio").map(radio => radio.textContent.trim())
-		).toEqual(["Entrada", "Salida"]);
-		expect(types.getByRole("radio", { name: "Salida" })).toHaveAttribute(
-			"aria-checked",
-			"true"
-		);
-		expect(name).toHaveAttribute("placeholder", "Ej: Hogar");
-		expect(screen.getByRole("dialog")).not.toHaveAccessibleDescription();
-
-		await user.click(types.getByRole("radio", { name: "Entrada" }));
-
-		expect(name).toHaveAttribute("placeholder", "Ej: Trabajo");
-		expect(screen.getByRole("dialog")).toHaveAccessibleDescription(
-			"Es un grupo: el monto lo anotas después, como asiento."
+		const dialog = screen.getByRole("dialog", {
+			name: "Nueva sección de salida"
+		});
+		expect(dialog).not.toHaveAccessibleDescription();
+		expect(screen.queryByText("Tipo")).not.toBeInTheDocument();
+		expect(screen.getByLabelText("Nombre")).toHaveAttribute(
+			"placeholder",
+			"Ej: Hogar"
 		);
 	});
 
-	it("hides what only applies to expenses and keeps it when coming back", async () => {
+	it("explains that a new entry section is a group and hides what only applies to expenses", async () => {
+		const httpTesting = await renderEditor(null, { type: "income" });
+		httpTesting.expectOne("/api/v1/sections/codes").flush([]);
+
+		expect(
+			screen.getByRole("dialog", { name: "Nueva sección de entrada" })
+		).toHaveAccessibleDescription(
+			"Es un grupo: el monto lo anotas después, como asiento."
+		);
+		expect(screen.queryByText("Tipo")).not.toBeInTheDocument();
+		expect(screen.getByLabelText("Nombre")).toHaveAttribute(
+			"placeholder",
+			"Ej: Trabajo"
+		);
+		expect(
+			screen.queryByRole("group", { name: "Mi parte por defecto" })
+		).not.toBeInTheDocument();
+		expect(
+			screen.queryByRole("radiogroup", restPicker)
+		).not.toBeInTheDocument();
+		expect(
+			screen.queryByRole("switch", alreadyCounted)
+		).not.toBeInTheDocument();
+	});
+
+	it("creates an exit section with its share, its contact and out of the total", async () => {
 		const user = userEvent.setup();
 		const httpTesting = await renderEditor(null);
 		httpTesting.expectOne("/api/v1/sections/codes").flush([]);
@@ -243,25 +266,6 @@ describe("SectionEditor", () => {
 		await user.type(share, "50");
 		await user.click(await screen.findByRole("radio", { name: "Prici" }));
 		await user.click(screen.getByRole("switch", alreadyCounted));
-		await user.click(screen.getByRole("radio", { name: "Entrada" }));
-
-		expect(
-			screen.queryByRole("group", { name: "Mi parte por defecto" })
-		).not.toBeInTheDocument();
-		expect(
-			screen.queryByRole("radiogroup", restPicker)
-		).not.toBeInTheDocument();
-		expect(
-			screen.queryByRole("switch", alreadyCounted)
-		).not.toBeInTheDocument();
-
-		await user.click(screen.getByRole("radio", { name: "Salida" }));
-
-		expect(screen.getByLabelText("Mi porcentaje")).toHaveValue("50");
-		expect(
-			await screen.findByRole("radio", { name: "Prici" })
-		).toHaveAttribute("aria-checked", "true");
-		expect(screen.getByRole("switch", alreadyCounted)).toBeChecked();
 		await user.click(screen.getByRole("button", { name: "Crear sección" }));
 
 		const request = httpTesting.expectOne(
@@ -279,34 +283,21 @@ describe("SectionEditor", () => {
 		request.flush(sectionFixture());
 	});
 
-	it("does not let an invalid share block an entry section", async () => {
+	it("does not create a section with an invalid share", async () => {
 		const user = userEvent.setup();
 		const httpTesting = await renderEditor(null);
 		httpTesting.expectOne("/api/v1/sections/codes").flush([]);
 
-		await user.type(screen.getByLabelText("Nombre"), "Trabajo");
+		await user.type(screen.getByLabelText("Nombre"), "Hogar");
 		const share = screen.getByLabelText("Mi porcentaje");
 		await user.clear(share);
 		await user.type(share, "150");
 		await user.click(screen.getByRole("button", { name: "Crear sección" }));
+
 		expect(
 			screen.getByText("El porcentaje va de 0 a 100.")
 		).toBeInTheDocument();
 		expect(share).toHaveFocus();
-
-		await user.click(screen.getByRole("radio", { name: "Entrada" }));
-		await user.click(screen.getByRole("button", { name: "Crear sección" }));
-
-		const request = httpTesting.expectOne(
-			"/api/v1/periods/2026/12/sections"
-		);
-		expect(request.request.body).toEqual({
-			name: "Trabajo",
-			type: "income",
-			countsInTotal: true,
-			recurringByDefault: false
-		});
-		request.flush(sectionFixture({ type: "income" }));
 	});
 
 	it("explains my share as a percentage and as a fixed amount", async () => {

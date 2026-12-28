@@ -65,10 +65,10 @@ const SAVE_FAILED_MESSAGE =
 const NEW_INCOME_HELP =
 	"Es un grupo: el monto lo anotas después, como asiento.";
 
-const TYPE_OPTIONS: readonly UiSegmentedOption<SectionType>[] = [
-	{ value: "income", label: "Entrada" },
-	{ value: "expense", label: "Salida" }
-];
+const NEW_SECTION_HEADINGS = {
+	income: "Nueva sección de entrada",
+	expense: "Nueva sección de salida"
+} as const satisfies Record<SectionType, string>;
 
 const SHARE_OPTIONS: readonly UiSegmentedOption<ShareType>[] = [
 	{ value: "percent", label: "Porcentaje" },
@@ -108,9 +108,11 @@ export class SectionEditor {
 		viewChild<ElementRef<HTMLInputElement>>("shareValueInput");
 
 	protected readonly shownError = shownError;
-	protected readonly typeOptions = TYPE_OPTIONS;
 	protected readonly shareOptions = SHARE_OPTIONS;
 	protected readonly editedSection: Section | null = this.data.section;
+	protected readonly heading = this.editedSection
+		? `Editar ${this.editedSection.name}`
+		: NEW_SECTION_HEADINGS[this.data.type];
 	protected readonly monthLabel = monthLabel(this.data.month);
 	protected readonly contacts = injectContactChoices();
 	protected readonly isSaving = signal(false);
@@ -194,10 +196,6 @@ export class SectionEditor {
 		afterNextRender({
 			write: () => this.nameInput().nativeElement.focus()
 		});
-	}
-
-	protected chooseType(type: SectionType) {
-		this.sectionForm.type().value.set(type);
 	}
 
 	protected chooseShareType(type: ShareType) {

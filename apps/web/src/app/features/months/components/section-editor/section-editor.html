@@ -1,5 +1,5 @@
 <ui-dialog
-	[heading]="editedSection ? 'Editar ' + editedSection.name : 'Nueva sección'"
+	[heading]="heading"
 	[eyebrow]="monthLabel"
 	[subheading]="subheading()"
 	[dismissible]="!isSaving()"
@@ -60,29 +60,17 @@
 				: "Queda como una sección nueva, aunque se llame igual." }}
 			</p>
 		</div>
-		}
-
+		} @if (editedSection) {
 		<div>
 			<span uiFieldLabel>Tipo</span>
-			@if (editedSection) {
 			<p class="m-0 text-sm text-fg">
 				{{ typeLabel() }}
 				<span class="block text-xs text-fg-muted"
 					>El tipo se elige al crearla y no se cambia.</span
 				>
 			</p>
-			} @else {
-			<ui-segmented-control
-				block
-				label="Tipo"
-				[options]="typeOptions"
-				[value]="model().type"
-				(valueChange)="chooseType($event)"
-			/>
-			}
 		</div>
-
-		@if (!sectionForm.shareValue().hidden()) {
+		} @if (!sectionForm.shareValue().hidden()) {
 		<div
 			role="group"
 			aria-labelledby="section-share-label"
