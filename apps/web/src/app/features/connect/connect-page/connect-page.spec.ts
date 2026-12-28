@@ -21,7 +21,7 @@ const claudeRequest: ConnectionRequest = {
 	clientName: "Claude",
 	clientHost: "claude.ai",
 	redirectHost: "claude.com",
-	scopes: ["finances:read"]
+	scopes: ["finances:read", "finances:write"]
 };
 
 describe("ConnectPage", () => {
@@ -61,22 +61,44 @@ describe("ConnectPage", () => {
 		expect(screen.getByText("Claude")).toBeInTheDocument();
 		expect(screen.getByText("claude.ai")).toBeInTheDocument();
 		expect(screen.getByText("claude.com")).toBeInTheDocument();
-		expect(screen.getByRole("listitem")).toHaveTextContent(
-			"Ver tus meses, asientos, contactos y resúmenes"
-		);
+		expect(screen.getAllByRole("listitem")).toHaveLength(2);
 	});
 
 	it.each([
-		["Permitir", "approve"],
-		["Rechazar", "deny"]
-	] as const)("goes back to the app after %s", async (name, action) => {
+		["Permitir", "approve", ["abc", true]],
+		["Rechazar", "deny", ["abc"]]
+	] as const)("goes back to the app after %s", async (name, action, sent) => {
 		connect[action].mockReturnValue(of({ redirectTo: "/back" }));
 		await renderPage();
 
 		await userEvent.click(screen.getByRole("button", { name }));
 
-		expect(connect[action]).toHaveBeenCalledWith("abc");
+		expect(connect[action]).toHaveBeenCalledWith(...sent);
 		expect(connect.leaveTo).toHaveBeenCalledWith("/back");
+	});
+
+	it("lets the user allow only reading", async () => {
+		connect.approve.mockReturnValue(of({ redirectTo: "/back" }));
+		await renderPage();
+
+		await userEvent.click(screen.getByRole("radio", { name: "Solo ver" }));
+		expect(screen.getAllByRole("listitem")).toHaveLength(1);
+		await userEvent.click(screen.getByRole("button", { name: "Permitir" }));
+
+		expect(connect.approve).toHaveBeenCalledWith("abc", false);
+	});
+
+	it("does not offer changes the app did not ask for", async () => {
+		connect.find.mockReturnValue(
+			of({ ...claudeRequest, scopes: ["finances:read"] })
+		);
+		connect.approve.mockReturnValue(of({ redirectTo: "/back" }));
+		await renderPage();
+
+		expect(screen.queryByRole("radiogroup")).not.toBeInTheDocument();
+		await userEvent.click(screen.getByRole("button", { name: "Permitir" }));
+
+		expect(connect.approve).toHaveBeenCalledWith("abc", false);
 	});
 
 	it("sends a single decision while the first one is on its way", async () => {

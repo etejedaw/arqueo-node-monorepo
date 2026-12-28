@@ -16,10 +16,10 @@ export class ConnectService {
 		return this.http.get<ConnectionRequest>(`${requestUrl(uid)}/details`);
 	}
 
-	approve(uid: string) {
+	approve(uid: string, allowWrite: boolean) {
 		return this.http.post<ConnectionDecision>(
 			`${requestUrl(uid)}/approve`,
-			null
+			{ allowWrite }
 		);
 	}
 

@@ -33,14 +33,19 @@ describe("ConnectService", () => {
 		).toBe("GET");
 	});
 
-	it.each(["approve", "deny"] as const)(
-		"posts the decision to %s",
-		action => {
-			service[action]("abc").subscribe();
+	it.each([true, false])("approves with allowWrite %s", allowWrite => {
+		service.approve("abc", allowWrite).subscribe();
 
-			expect(
-				httpTesting.expectOne(`${REQUEST_URL}/${action}`).request.method
-			).toBe("POST");
-		}
-	);
+		const { request } = httpTesting.expectOne(`${REQUEST_URL}/approve`);
+		expect(request.method).toBe("POST");
+		expect(request.body).toEqual({ allowWrite });
+	});
+
+	it("posts a rejection", () => {
+		service.deny("abc").subscribe();
+
+		expect(
+			httpTesting.expectOne(`${REQUEST_URL}/deny`).request.method
+		).toBe("POST");
+	});
 });

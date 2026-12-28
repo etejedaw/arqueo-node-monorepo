@@ -29,6 +29,14 @@
 			<p class="m-0 text-row text-fg">
 				<strong>{{ app.clientName }}</strong> quiere entrar a tu libro.
 			</p>
+			@if (canAskForChanges()) {
+			<ui-segmented-control
+				class="mt-5"
+				label="Qué le permites"
+				[options]="accessOptions"
+				[(value)]="access"
+			/>
+			}
 
 			<h2 class="m-0 mt-6 mb-2 text-base font-semibold text-fg">Podrá</h2>
 			<ul class="m-0 flex list-none flex-col gap-2 p-0">
@@ -44,7 +52,9 @@
 				}
 			</ul>
 			<p class="m-0 mt-3 text-base text-fg-secondary">
-				No podrá cambiar tus datos, tu cuenta ni tu contraseña.
+				{{ allowsChanges() ? "No podrá ver ni cambiar tu cuenta ni tu
+				contraseña." : "No podrá cambiar tus datos, tu cuenta ni tu
+				contraseña." }}
 			</p>
 
 			<dl

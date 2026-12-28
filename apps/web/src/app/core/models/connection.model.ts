@@ -1,4 +1,4 @@
-export type ConnectionScope = "finances:read";
+export type ConnectionScope = "finances:read" | "finances:write";
 
 export interface ConnectionRequest {
 	clientName: string;
