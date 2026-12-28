@@ -47,3 +47,12 @@ export interface RowFormModel extends RowShare {
 	debtorAmount: string;
 	debtorSectionId: string;
 }
+
+export interface ExpenseParts {
+	amount: number;
+	myShare: number;
+	ownerId: string;
+	ownerName: string | null;
+	restContactId: string;
+	restContactName: string | null;
+}

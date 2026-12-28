@@ -134,7 +134,7 @@
 				variant="ghost"
 				size="sm"
 				type="button"
-				class="tap:!min-h-[44px] justify-self-start"
+				class="justify-self-start"
 				(click)="addItem()"
 			>
 				<span aria-hidden="true" class="material-icons text-base"
@@ -263,7 +263,7 @@
 					class="tabular-nums"
 					[formField]="rowForm.shareValue"
 					[attr.aria-invalid]="shownError(rowForm.shareValue()) ? true : null"
-					[attr.aria-describedby]="shownError(rowForm.shareValue()) ? 'row-share-error' : null"
+					[attr.aria-describedby]="shownError(rowForm.shareValue()) ? 'row-share-error' : 'row-share-hint'"
 				/>
 				@if (shownError(rowForm.shareValue()); as message) {
 				<ui-field-error id="row-share-error"
@@ -272,6 +272,9 @@
 				}
 			</div>
 			}
+			<p id="row-share-hint" class="m-0 mt-1.5 text-xs text-fg-muted">
+				Si lo pagaste por otra persona, pon 0%.
+			</p>
 		</div>
 		} @if (offersSplit()) {
 		<div>
@@ -286,10 +289,10 @@
 				(valueChange)="chooseSplitContact($event)"
 			/>
 			<p class="m-0 mt-1.5 text-xs text-fg-muted">
-				Lo que no es mi parte se suma a su resumen del mes.
+				{{ expenseOutcomeText() }}
 			</p>
 		</div>
-		} @if (!isIncome()) {
+		} @if (offersOwner()) {
 		<div>
 			<span uiFieldLabel>Quién me debe mi parte</span>
 			<app-contact-picker
@@ -301,8 +304,7 @@
 				(valueChange)="chooseContact($event)"
 			/>
 			<p class="m-0 mt-1.5 text-xs text-fg-muted">
-				Para una deuda o una entrada que viene de alguien: mi parte del
-				asiento se suma a su resumen del mes.
+				Mi parte del asiento también se suma a su resumen del mes.
 			</p>
 		</div>
 		} @if (!isEditing()) {

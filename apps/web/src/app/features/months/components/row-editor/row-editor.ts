@@ -74,6 +74,7 @@ import { IncomeOutcome } from "../income-outcome/income-outcome";
 import { type IncomeParts } from "../income-outcome/income-outcome.model";
 import { IncomeShareValue } from "../income-share-value/income-share-value";
 import { ItemForm } from "../item-form/item-form";
+import { expenseOutcome } from "./expense-outcome";
 import {
 	type EditedItem,
 	type RowAmountSource,
@@ -108,6 +109,9 @@ const AMOUNT_SOURCE_OPTIONS: readonly UiSegmentedOption<RowAmountSource>[] = [
 	{ value: "single", label: "Un solo monto" },
 	{ value: "items", label: "Suma de ítems" }
 ];
+
+const PENDING_EXPENSE_OUTCOME =
+	"Lo que no es mi parte se suma a su resumen del mes.";
 
 const DEFAULT_INCOME_UNIT: ShareType = "percent";
 
@@ -256,6 +260,10 @@ export class RowEditor {
 			(total, item) => total + item.amount,
 			this.row()?.amount ?? 0
 		)
+	);
+
+	private readonly itemsShare = computed(() =>
+		this.shownItems().reduce((total, item) => total + item.myShare, 0)
 	);
 
 	protected readonly rowForm = form(this.model, path => {
@@ -422,6 +430,32 @@ export class RowEditor {
 				!!this.row()?.splitContactId)
 	);
 
+	protected readonly offersOwner = computed(
+		() => this.isExpense() && !!this.row()?.contactId
+	);
+
+	protected readonly expenseOutcomeText = computed(() => {
+		const amount = this.amountFromItems()
+			? this.itemsAmount()
+			: parseAmountText(this.model().amount);
+		const myShare = this.expenseShare(amount ?? 0);
+		if (!amount || myShare === null) {
+			return PENDING_EXPENSE_OUTCOME;
+		}
+		const { contactId, splitContactId } = this.model();
+		const ownerId = this.offersOwner() ? contactId : "";
+		const restContactId =
+			splitContactId || (this.selectedSection()?.defaultContactId ?? "");
+		return expenseOutcome({
+			amount,
+			myShare,
+			ownerId,
+			ownerName: this.contacts.nameOf(ownerId),
+			restContactId,
+			restContactName: this.contacts.nameOf(restContactId)
+		});
+	});
+
 	protected readonly offersRestOwner = computed(() => {
 		if (!this.isIncome()) {
 			return false;
@@ -442,7 +476,7 @@ export class RowEditor {
 			? this.itemsAmount()
 			: parseAmountText(this.model().amount);
 		const myShare = this.amountFromItems()
-			? this.shownItems().reduce((total, item) => total + item.myShare, 0)
+			? this.itemsShare()
 			: previewShare(
 					amount ?? 0,
 					this.shareType(),
@@ -505,6 +539,8 @@ export class RowEditor {
 				: this.model();
 		return {
 			...model,
+			contactId:
+				this.isIncome() || this.offersOwner() ? model.contactId : "",
 			hasDebtor: model.hasDebtor && this.offersDebtor()
 		};
 	});
@@ -592,6 +628,21 @@ export class RowEditor {
 				target?.nativeElement.focus();
 			}
 		});
+	}
+
+	private expenseShare(amount: number): number | null {
+		if (this.amountFromItems()) {
+			return this.itemsShare();
+		}
+		const { shareMode, shareValue } = this.model();
+		const section = this.selectedSection();
+		return shareMode === "section" && section
+			? previewShare(
+					amount,
+					section.shareType,
+					String(section.shareValue)
+				)
+			: previewShare(amount, shareTypeOf(shareMode), shareValue);
 	}
 
 	protected sectionValue(type: SectionType): readonly string[] {

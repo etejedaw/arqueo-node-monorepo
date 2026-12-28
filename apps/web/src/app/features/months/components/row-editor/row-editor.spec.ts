@@ -559,9 +559,6 @@ describe("RowEditor", () => {
 		).not.toBeInTheDocument();
 		await user.click(rest.getByRole("radio", { name: "Juan" }));
 		await user.click(
-			(await pickerOf(OWNER_PICKER)).getByRole("radio", { name: "Prici" })
-		);
-		await user.click(
 			screen.getByRole("button", { name: "Guardar cambios" })
 		);
 
@@ -569,9 +566,83 @@ describe("RowEditor", () => {
 			"/api/v1/periods/2026/12/transactions/t-rent?scope=this"
 		);
 		expect(request.request.body).toEqual({
-			contactId: "c-prici",
 			splitContactId: "c-juan"
 		});
+		request.flush({ ...rowFixture(), propagation: null });
+	});
+
+	it("says how much each one pays before saving", async () => {
+		const user = userEvent.setup();
+		await renderEditor(null, {
+			sections: [work, { ...home, defaultContactId: "c-prici" }],
+			sectionId: "s-home"
+		});
+
+		expect(
+			screen.getByText("Si lo pagaste por otra persona, pon 0%.")
+		).toBeInTheDocument();
+		expect(
+			screen.getByText(
+				"Lo que no es mi parte se suma a su resumen del mes."
+			)
+		).toBeInTheDocument();
+		await user.type(screen.getByLabelText("Monto"), "973750");
+		expect(
+			screen.getByText("Tú pagas $486.875 y Prici te debe $486.875.")
+		).toBeInTheDocument();
+
+		await user.click(screen.getByRole("radio", { name: "Porcentaje" }));
+		await user.type(screen.getByLabelText("Mi porcentaje"), "0");
+		expect(
+			screen.getByText("Tú pagas $0 y Prici te debe $973.750.")
+		).toBeInTheDocument();
+	});
+
+	it("does not ask who owes my part of an expense and drops it when it was chosen for an income", async () => {
+		const user = userEvent.setup();
+		const httpTesting = await renderEditor(null);
+
+		await user.click(screen.getByRole("radio", { name: "Trabajo" }));
+		await user.click(
+			(await pickerOf(INCOME_DEBTOR_PICKER)).getByRole("radio", {
+				name: "Prici"
+			})
+		);
+		await user.click(screen.getByRole("radio", { name: "Hogar" }));
+		expect(
+			screen.queryByRole("radiogroup", { name: OWNER_PICKER })
+		).not.toBeInTheDocument();
+		await user.type(screen.getByLabelText("Monto"), "1000");
+		await user.type(screen.getByLabelText("Descripción"), "Pan");
+		await user.click(screen.getByRole("button", { name: "Agregar" }));
+
+		const request = httpTesting.expectOne(
+			"/api/v1/periods/2026/12/transactions?scope=this"
+		);
+		expect(request.request.body).not.toHaveProperty("contactId");
+		request.flush({ ...rowFixture(), propagation: null });
+	});
+
+	it("shows who owes my part of an expense that already has it, to remove it", async () => {
+		const user = userEvent.setup();
+		const httpTesting = await renderEditor(
+			rowFixture({ contactId: "c-prici" })
+		);
+
+		const owner = await pickerOf(OWNER_PICKER);
+		expect(owner.getByRole("radio", { name: "Prici" })).toHaveAttribute(
+			"aria-checked",
+			"true"
+		);
+		await user.click(owner.getByRole("radio", { name: "Nadie" }));
+		await user.click(
+			screen.getByRole("button", { name: "Guardar cambios" })
+		);
+
+		const request = httpTesting.expectOne(
+			"/api/v1/periods/2026/12/transactions/t-rent?scope=this"
+		);
+		expect(request.request.body).toEqual({ contactId: null });
 		request.flush({ ...rowFixture(), propagation: null });
 	});
 
