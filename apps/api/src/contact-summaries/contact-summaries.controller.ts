@@ -1,4 +1,5 @@
 import {
+	Body,
 	Controller,
 	Get,
 	HttpCode,
@@ -15,6 +16,7 @@ import type { AuthUser } from "../auth/interfaces/auth-user.interface";
 import { Serialize } from "../common/decorators/serialize.decorator";
 import { MailService } from "../mail/mail.service";
 import { ContactSummariesService } from "./contact-summaries.service";
+import { SendSummaryDto } from "./dto/send-summary.dto";
 import { composeSummaryEmail } from "./helpers/compose-summary-email.helper";
 import type { ContactSummary } from "./interfaces/contact-summary.interface";
 import { ContactSummaryResponse } from "./responses/contact-summary.response";
@@ -63,7 +65,8 @@ export class ContactSummariesController {
 		@CurrentUser() user: AuthUser,
 		@Param("year", ParseIntPipe) year: number,
 		@Param("month", ParseIntPipe) month: number,
-		@Param("contactId", ParseUUIDPipe) contactId: string
+		@Param("contactId", ParseUUIDPipe) contactId: string,
+		@Body() { cc }: SendSummaryDto
 	): Promise<void> {
 		const { to, summary } =
 			await this.contactSummariesService.findOneToSend(
@@ -76,6 +79,7 @@ export class ContactSummariesController {
 
 		await this.mailService.send(to, {
 			...renderSummaryEmail(email),
+			cc: cc ?? [],
 			replyTo: { name: user.name, address: user.email }
 		});
 	}

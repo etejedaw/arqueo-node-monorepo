@@ -75,7 +75,7 @@ describe("ContactSummariesController", () => {
 		await controller.findAll(USER, 2026, 12);
 		expect(mailService.send).not.toHaveBeenCalled();
 
-		await controller.sendByEmail(USER, 2026, 12, CONTACT_ID);
+		await controller.sendByEmail(USER, 2026, 12, CONTACT_ID, {});
 		expect(contactSummariesService.findOneToSend).toHaveBeenCalledWith(
 			USER.id,
 			2026,
@@ -87,6 +87,7 @@ describe("ContactSummariesController", () => {
 			"prici@example.com",
 			expect.objectContaining({
 				subject: "Resumen de diciembre 2026 con Ada",
+				cc: [],
 				replyTo: { name: USER.name, address: USER.email }
 			})
 		);
@@ -96,7 +97,7 @@ describe("ContactSummariesController", () => {
 		mailService.send.mockRejectedValueOnce(new MailSendError());
 
 		await expect(
-			controller.sendByEmail(USER, 2026, 12, CONTACT_ID)
+			controller.sendByEmail(USER, 2026, 12, CONTACT_ID, {})
 		).rejects.toBeInstanceOf(MailSendError);
 	});
 });

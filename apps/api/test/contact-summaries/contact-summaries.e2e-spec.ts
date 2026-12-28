@@ -438,6 +438,61 @@ describe("POST /api/v1/periods/:year/:month/contacts/:contactId/summary/email", 
 		expect(mail.text).toContain("$475.000");
 	});
 
+	it("copies the email to the addresses in cc", async () => {
+		const { userId, authorization } = await setup();
+		const contact = await createContact(userId, { email: EMAIL });
+		const cc = ["ana@example.com", "beto@example.com", "caro@example.com"];
+
+		const response = await send(
+			"post",
+			emailPath(contact.id),
+			authorization,
+			{ cc }
+		);
+
+		expect(response.status).toBe(204);
+		expect(testMailbox().mails).toHaveLength(1);
+		const mail = testMailbox().assertSent({ to: EMAIL });
+		expect(mail.cc.map(({ address }) => address)).toEqual(cc);
+	});
+
+	it.each([
+		["an empty body", {}],
+		["no copies", { cc: [] }],
+		["null", { cc: null }]
+	])("sends only to the contact with %s", async (_, body) => {
+		const { userId, authorization } = await setup();
+		const contact = await createContact(userId, { email: EMAIL });
+
+		const response = await send(
+			"post",
+			emailPath(contact.id),
+			authorization,
+			body
+		);
+
+		expect(response.status).toBe(204);
+		expect(testMailbox().assertSent().cc).toEqual([]);
+	});
+
+	it.each([
+		["a text", "ana@example.com"],
+		["an invalid address", ["ana@example.com", "ana"]],
+		["two addresses in one", ["ana@example.com, beto@example.com"]],
+		["a header injection", ["ana@example.com\r\nBcc: x@example.com"]],
+		["more than 3", Array(4).fill("ana@example.com")]
+	])("rejects %s in cc and sends nothing", async (_, cc) => {
+		const { userId, authorization } = await setup();
+		const contact = await createContact(userId, { email: EMAIL });
+
+		expectError(
+			await send("post", emailPath(contact.id), authorization, { cc }),
+			422,
+			"VALIDATION_FAILED"
+		);
+		testMailbox().assertNotSent();
+	});
+
 	it("also emails a deactivated contact", async () => {
 		const { userId, authorization } = await setup();
 		const contact = await createInactiveContact(userId, { email: EMAIL });

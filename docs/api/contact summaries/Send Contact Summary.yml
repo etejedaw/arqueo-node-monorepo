@@ -6,6 +6,12 @@ info:
 http:
     method: POST
     url: "{{BASE_URL}}/periods/{{YEAR}}/{{MONTH}}/contacts/{{CONTACT_ID}}/summary/email"
+    body:
+        type: json
+        data: |-
+            {
+              "cc": []
+            }
     auth: inherit
 
 settings:
@@ -18,7 +24,7 @@ settings:
 docs: |-
     # Send Contact Summary
 
-    Envía por correo al contacto su resumen del mes, calculado en el momento, también si está desactivado. No recibe body: la dirección es la del contacto. Cada llamada envía un correo.
+    Envía por correo al contacto su resumen del mes, calculado en el momento, también si está desactivado. El destinatario es siempre el email del contacto. Cada llamada envía un correo.
 
     **Auth:** Bearer token
 
@@ -30,6 +36,15 @@ docs: |-
     - `year` (int) — año del mes, de 2000 a 2100. En la colección es `{{YEAR}}`, que setea `Create Period`.
     - `month` (int) — mes, de 1 a 12. En la colección es `{{MONTH}}`, que setea `Create Period`.
     - `contactId` (uuid) — id del contacto. En la colección es `{{CONTACT_ID}}`, que setea `Create Contact`.
+
+    ## Request body
+    ```json
+    {
+      "cc": ["ana@example.com"]
+    }
+    ```
+
+    - `cc` (string[], opcional) — hasta 3 direcciones que reciben copia, visibles para todos. Sin él, o con `null`, va solo al contacto.
 
     ## Response 204
     Sin contenido. El servidor de correo aceptó el mensaje, que no garantiza que haya llegado.
@@ -48,4 +63,5 @@ docs: |-
     - `409 CONTACT_WITHOUT_EMAIL` — el contacto no tiene email.
     - `502 MAIL_SEND_ERROR` — el servidor de correo no respondió o rechazó el envío. La causa queda en el log de la API.
     - `503 MAIL_DISABLED` — la instancia no tiene configurado el envío de correos (`SMTP_HOST`).
+    - `422 VALIDATION_FAILED` — `cc` no es una lista, tiene más de 3 direcciones o alguna no es un email válido, o el body trae otro campo.
     - `429 TOO_MANY_REQUESTS` — más de 300 requests por minuto desde la misma IP, sumando todas las rutas. Trae el header `Retry-After` con los segundos que faltan.

@@ -4,5 +4,6 @@ export interface EmailContent {
 	subject: string;
 	text?: string;
 	html: SafeHtml;
+	cc?: string[];
 	replyTo?: MailAddressInput;
 }
