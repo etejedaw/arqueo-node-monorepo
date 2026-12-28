@@ -17,6 +17,7 @@ import {
 import {
 	UiActionMenu,
 	type UiActionMenuItem,
+	UiButton,
 	UiSkeleton
 } from "../../../../shared/ui";
 import { MoneyPipe } from "../../../../shared/utils/money-pipe";
@@ -37,7 +38,14 @@ const FIGURE_CLASS =
 
 @Component({
 	selector: "app-month-hero",
-	imports: [MoneyPipe, MonthSteps, RouterLink, UiActionMenu, UiSkeleton],
+	imports: [
+		MoneyPipe,
+		MonthSteps,
+		RouterLink,
+		UiActionMenu,
+		UiButton,
+		UiSkeleton
+	],
 	template: `
 		<div
 			class="flex flex-col gap-1.5 md:flex-row md:items-center md:justify-between md:gap-5"
@@ -57,20 +65,15 @@ const FIGURE_CLASS =
 			@if (summary()) {
 				<div class="flex items-center justify-between gap-2">
 					<a
-						class="inline-flex min-h-[44px] items-center gap-1.5 text-compact font-medium text-fg-secondary transition hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+						uiButton
+						variant="secondary"
+						size="sm"
 						[routerLink]="contactsPath()"
 					>
-						<span
-							aria-hidden="true"
-							class="material-icons !text-base"
+						<span aria-hidden="true" class="material-icons text-lg"
 							>group</span
 						>
 						Resumen por contacto
-						<span
-							aria-hidden="true"
-							class="material-icons !text-base"
-							>arrow_forward</span
-						>
 					</a>
 					@if (exists()) {
 						<ui-action-menu
