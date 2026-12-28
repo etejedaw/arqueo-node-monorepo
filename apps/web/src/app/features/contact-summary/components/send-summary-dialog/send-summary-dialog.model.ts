@@ -8,6 +8,10 @@ export interface SendSummaryData {
 	contact: ContactSummaryContact;
 }
 
+export interface SendSummaryFormModel {
+	cc: string[];
+}
+
 export interface SendSummaryResult {
 	contactChanged: boolean;
 }

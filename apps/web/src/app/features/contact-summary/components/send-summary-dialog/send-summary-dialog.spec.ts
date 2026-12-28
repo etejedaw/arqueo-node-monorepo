@@ -87,6 +87,7 @@ describe("SendSummaryDialog", () => {
 		await user.dblClick(sendButton());
 		const request = httpTesting.expectOne(EMAIL_URL);
 		expect(request.request.method).toBe("POST");
+		expect(request.request.body).toEqual({ cc: [] });
 		await user.click(screen.getByRole("button", { name: "Cancelar" }));
 		expect(close).not.toHaveBeenCalled();
 		request.flush(null, { status: 204, statusText: "No Content" });
@@ -97,6 +98,42 @@ describe("SendSummaryDialog", () => {
 		expect(close).toHaveBeenCalledExactlyOnceWith({
 			contactChanged: false
 		});
+	});
+
+	it("copies every address, separated in any usual way", async () => {
+		const user = userEvent.setup();
+		await user.type(
+			screen.getByLabelText("CC (opcional)"),
+			"ana@example.com, beto@example.com;caro@example.com "
+		);
+		await user.click(sendButton());
+
+		const request = httpTesting.expectOne(EMAIL_URL);
+		expect(request.request.body).toEqual({
+			cc: ["ana@example.com", "beto@example.com", "caro@example.com"]
+		});
+		request.flush(null, { status: 204, statusText: "No Content" });
+		expect(toast.success).toHaveBeenCalledWith(
+			"Enviamos el resumen a prici@example.com, ana@example.com, beto@example.com, caro@example.com."
+		);
+	});
+
+	it.each([
+		["ana@example.com, beto", '"beto" no es un email válido.'],
+		["a@x.cl b@x.cl c@x.cl d@x.cl", "Usa como máximo 3 correos en copia."]
+	])("sends nothing with %s in copy", async (text, message) => {
+		const user = userEvent.setup();
+		const field = screen.getByLabelText("CC (opcional)");
+		await user.type(field, text);
+		await user.click(sendButton());
+
+		await waitFor(() =>
+			expect(field).toHaveAccessibleDescription(
+				expect.stringContaining(message)
+			)
+		);
+		expect(field).toHaveFocus();
+		httpTesting.expectNone(EMAIL_URL);
 	});
 
 	it("sends nothing when it is cancelled", async () => {

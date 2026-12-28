@@ -24,10 +24,10 @@ export class ContactSummaryService {
 		);
 	}
 
-	sendByEmail(month: MonthRef, contactId: string) {
+	sendByEmail(month: MonthRef, contactId: string, cc: string[]) {
 		return this.http.post<void>(
 			`${monthApiUrl(month)}/contacts/${contactId}/summary/email`,
-			null
+			{ cc }
 		);
 	}
 }
