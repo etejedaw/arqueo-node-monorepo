@@ -6,9 +6,10 @@ import {
 	output
 } from "@angular/core";
 
-import { type MonthRef } from "../../../../core/models";
+import { type MonthRef, type Period } from "../../../../core/models";
 import { UiButton, UiEmptyState } from "../../../../shared/ui";
 import { monthLabel } from "../../../../shared/utils/month-calendar";
+import { monthCreationHint } from "../../month-creation-hint";
 
 @Component({
 	selector: "app-missing-month",
@@ -18,7 +19,7 @@ import { monthLabel } from "../../../../shared/utils/month-calendar";
 			class="rounded-page border border-line-hover bg-surface"
 			icon="event_note"
 			[heading]="label() + ' todavía no existe'"
-			hint="Al crearlo se copian las secciones del mes anterior y los asientos que se repiten cada mes o van en cuotas, sin pagar y sin ítems."
+			[hint]="hint()"
 		>
 			<button
 				uiButton
@@ -42,11 +43,15 @@ import { monthLabel } from "../../../../shared/utils/month-calendar";
 })
 export class MissingMonth {
 	readonly month = input.required<MonthRef>();
+	readonly periods = input<readonly Period[] | null>(null);
 	readonly creating = input(false);
 	readonly create = output<void>();
 
 	protected readonly label = computed(() => monthLabel(this.month()));
 	protected readonly lowerLabel = computed(() => this.label().toLowerCase());
+	protected readonly hint = computed(() =>
+		monthCreationHint(this.month(), this.periods())
+	);
 
 	protected onCreate() {
 		if (this.creating()) {

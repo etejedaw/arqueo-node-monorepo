@@ -3,13 +3,21 @@ import "@testing-library/jest-dom/vitest";
 import { render, screen } from "@testing-library/angular";
 import userEvent from "@testing-library/user-event";
 
+import { type Period } from "../../../../core/models";
 import { MissingMonth } from "./missing-month";
 
 describe("MissingMonth", () => {
-	async function renderMissing(creating = false) {
+	async function renderMissing(
+		creating = false,
+		periods: Period[] = [{ id: "p-nov", year: 2026, month: 11 }]
+	) {
 		const create = vi.fn();
 		await render(MissingMonth, {
-			inputs: { month: { year: 2026, month: 12 }, creating },
+			inputs: {
+				month: { year: 2026, month: 12 },
+				periods,
+				creating
+			},
 			on: { create }
 		});
 		return create;
@@ -24,7 +32,19 @@ describe("MissingMonth", () => {
 			})
 		).toBeInTheDocument();
 		expect(
-			screen.getByText(/se copian las secciones del mes anterior/)
+			screen.getByText(
+				/se copian las secciones de noviembre 2026 y los asientos/
+			)
+		).toBeInTheDocument();
+	});
+
+	it("says a month before all the others has no entries", async () => {
+		await renderMissing(false, [{ id: "p-jan", year: 2027, month: 1 }]);
+
+		expect(
+			screen.getByText(
+				/secciones de enero 2027, el más cercano, pero nace sin asientos/
+			)
 		).toBeInTheDocument();
 	});
 
