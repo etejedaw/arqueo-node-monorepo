@@ -12,7 +12,8 @@ Las decisiones del negocio que no se pueden inferir leyendo el código, con su r
 - **El administrador decide quién entra a su instancia, así que solo él cambia el email de una cuenta.** Si cada uno pudiera cambiar el suyo, podría poner uno que no existe o el de otra persona, y a ella le llegarían cobros ajenos.
 - **Una cuenta se da de baja de dos formas:** desactivarla quita el acceso y se puede revertir; borrarla es definitivo y se lleva todas sus finanzas.
 - **El administrador entrega las contraseñas, no las elige.** Por eso la inicial y la de un reseteo se generan y se le muestran una sola vez, para que se la haga llegar a la persona. A una cuenta desactivada no se le resetea la contraseña: primero se reactiva.
-- **Una contraseña se cambia cuando alguien más pudo conocerla.** Por eso cambiarla, por cuenta propia o con un reseteo, cierra todas las sesiones de la cuenta, también la de quien la cambia.
+- **Una contraseña se cambia cuando alguien más pudo conocerla.** Por eso cambiarla cierra las demás sesiones de la cuenta y desconecta sus apps. La sesión que la cambia sigue abierta, porque acaba de demostrar que conoce la contraseña actual; un reseteo del administrador las cierra todas.
+- **Cada persona ve en qué dispositivos tiene su sesión abierta y puede cerrarlos**, uno, los demás o todos, para cortar el acceso de uno perdido o que no reconoce sin cambiar la contraseña.
 
 ## Las versiones
 
@@ -26,7 +27,7 @@ Las decisiones del negocio que no se pueden inferir leyendo el código, con su r
 - **Una persona puede dejar que un asistente, como Claude, lleve sus finanzas con ella.** Por eso cada app pide permiso en una pantalla que dice quién es y qué podrá hacer, y se le pregunta en cada conexión nueva. Quien la autoriza elige si solo puede ver o también modificar.
 - **Una app conectada solo ve finanzas, y solo las de quien le dio permiso.** Nunca el perfil, la contraseña ni la administración de cuentas, aunque quien la conecte sea administrador.
 - **Una app conectada anota, corrige y borra lo del día a día, no la estructura del libro.** Por eso borrar meses, secciones o contactos y configurar las secciones, y cerrar o abrir un mes, se hace solo en la web: un error ahí se lleva mucho más que un asiento.
-- **Una conexión dura 30 días** y después se vuelve a pedir permiso, para que una app olvidada no conserve el acceso para siempre. Cambiar la contraseña, o que la cuenta se desactive o se borre, la corta antes.
+- **Una conexión dura 30 días** y después se vuelve a pedir permiso, para que una app olvidada no conserve el acceso para siempre. Cambiar la contraseña, o que la cuenta se desactive o se borre, la corta antes. Cerrar las sesiones no la corta: una app se desconecta aparte.
 - **Quien dio el permiso puede quitarlo cuando quiera.** Por eso ve sus apps conectadas en su cuenta y desconectar una rige de inmediato. Lo que la app ya anotó se queda, porque son sus finanzas y no de la app.
 
 ## Los meses
