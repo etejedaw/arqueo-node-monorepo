@@ -38,8 +38,11 @@ export class AuthService {
 
 	private readonly accessToken = signal<string | null>(null);
 	private readonly currentUser = signal<User | null>(null);
+	private readonly passwordChanged = signal(false);
+	private closedSessions = 0;
 
 	readonly user = this.currentUser.asReadonly();
+	readonly closedByPasswordChange = this.passwordChanged.asReadonly();
 	readonly isLoggedIn = computed(() => this.accessToken() !== null);
 
 	token(): string | null {
@@ -47,19 +50,17 @@ export class AuthService {
 	}
 
 	login(credentials: LoginCredentials): Observable<string> {
-		return this.postForAccessToken("/auth/login", credentials);
+		return this.postForAccessToken("/auth/login", credentials).pipe(
+			tap(token => {
+				this.accessToken.set(token);
+				this.passwordChanged.set(false);
+			})
+		);
 	}
 
 	refresh(): Observable<string> {
-		const locks =
-			typeof navigator === "undefined" ? undefined : navigator.locks;
-		if (!locks) {
-			return this.refreshRetryingRotatedToken();
-		}
-		return from(
-			locks.request(REFRESH_LOCK_NAME, () =>
-				firstValueFrom(this.refreshRetryingRotatedToken())
-			)
+		return this.refreshOneTabAtATime().pipe(
+			tap(this.ifSessionStaysOpen(token => this.accessToken.set(token)))
 		);
 	}
 
@@ -67,6 +68,28 @@ export class AuthService {
 		return this.http
 			.get<User>(`${environment.apiUrl}/users/me`)
 			.pipe(tap(user => this.currentUser.set(user)));
+	}
+
+	updateName(name: string): Observable<User> {
+		return this.http
+			.patch<User>(`${environment.apiUrl}/users/me`, { name })
+			.pipe(
+				tap(this.ifSessionStaysOpen(user => this.currentUser.set(user)))
+			);
+	}
+
+	changePassword(password: string): Observable<void> {
+		return this.http
+			.patch<null>(`${environment.apiUrl}/users/me/password`, {
+				password
+			})
+			.pipe(
+				map(() => undefined),
+				tap(() => {
+					this.passwordChanged.set(true);
+					this.clearSession();
+				})
+			);
 	}
 
 	restoreSession(): Observable<User | null> {
@@ -89,9 +112,32 @@ export class AuthService {
 	}
 
 	clearSession() {
+		this.closedSessions++;
 		this.accessToken.set(null);
 		this.currentUser.set(null);
 		this.router.navigate(["/login"]);
+	}
+
+	private ifSessionStaysOpen<T>(apply: (value: T) => void) {
+		const closedBefore = this.closedSessions;
+		return (value: T) => {
+			if (this.closedSessions === closedBefore) {
+				apply(value);
+			}
+		};
+	}
+
+	private refreshOneTabAtATime(): Observable<string> {
+		const locks =
+			typeof navigator === "undefined" ? undefined : navigator.locks;
+		if (!locks) {
+			return this.refreshRetryingRotatedToken();
+		}
+		return from(
+			locks.request(REFRESH_LOCK_NAME, () =>
+				firstValueFrom(this.refreshRetryingRotatedToken())
+			)
+		);
 	}
 
 	private refreshRetryingRotatedToken(): Observable<string> {
@@ -116,9 +162,6 @@ export class AuthService {
 			.post<AccessTokenResponse>(`${environment.apiUrl}${path}`, body, {
 				withCredentials: true
 			})
-			.pipe(
-				map(response => response.accessToken),
-				tap(token => this.accessToken.set(token))
-			);
+			.pipe(map(response => response.accessToken));
 	}
 }

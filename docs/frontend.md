@@ -69,6 +69,7 @@ Los tokens y su rotación están en [`architecture.md`](architecture.md#autentic
 - **Hay un solo refresh a la vez**, compartido por las peticiones de una pestaña y serializado entre pestañas con `navigator.locks`. Dos a la vez usarían el mismo token, y la API podría tomarlo como un robo.
 - **Un `409` del refresh se reintenta una vez**, con la cookie nueva que el navegador ya tiene. Un segundo `409` cuenta como un rechazo.
 - **Solo un rechazo (`401` o `403`) del refresh cierra la sesión.** Un fallo de red, un `429` o un `5xx` no dicen nada sobre ella, y cerrarla haría perder el trabajo en curso.
+- **Un refresh que empezó antes de cerrarse la sesión no guarda su token**, porque su respuesta puede llegar después y la sesión parecería seguir abierta.
 - **El logout espera la respuesta antes de limpiar el estado local**, y lo limpia igual si la API no responde. Si limpiara antes y el request no llegara, una recarga devolvería la sesión que el usuario creyó cerrar.
 - **El login vuelve al `returnUrl` solo si es una ruta interna**, para que un enlace armado no lo use para mandar a otro sitio.
 - **Las páginas de error viven dentro del shell autenticado:** un invitado que pide una ruta que no existe pasa primero por el login.

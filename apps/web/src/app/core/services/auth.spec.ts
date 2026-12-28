@@ -269,6 +269,97 @@ describe("AuthService", () => {
 		});
 	});
 
+	describe("updateName", () => {
+		it("sends only the name and exposes the updated profile", () => {
+			signIn();
+
+			service.updateName("Ada King").subscribe();
+			const req = httpTesting.expectOne(`${api}/users/me`);
+			expect(req.request.method).toBe("PATCH");
+			expect(req.request.body).toEqual({ name: "Ada King" });
+			req.flush({ ...ada, name: "Ada King" });
+
+			expect(service.user()?.name).toBe("Ada King");
+		});
+
+		it("does not bring the user back when it answers after the session closed", () => {
+			signIn();
+
+			service.updateName("Ada King").subscribe();
+			service.clearSession();
+			httpTesting.expectOne(`${api}/users/me`).flush(ada);
+
+			expect(service.user()).toBeNull();
+		});
+	});
+
+	describe("changePassword", () => {
+		function changePassword() {
+			service.changePassword("Arriendo475000").subscribe();
+			return httpTesting.expectOne(`${api}/users/me/password`);
+		}
+
+		it("forgets the session only after the API accepts and says why until the next login", () => {
+			signIn();
+
+			const req = changePassword();
+			expect(req.request.method).toBe("PATCH");
+			expect(req.request.body).toEqual({ password: "Arriendo475000" });
+			expect(service.isLoggedIn()).toBe(true);
+			req.flush(null, { status: 204, statusText: "No Content" });
+
+			expect(service.isLoggedIn()).toBe(false);
+			expect(service.closedByPasswordChange()).toBe(true);
+			expect(navigate).toHaveBeenCalledWith(["/login"]);
+
+			signIn("access-2");
+			expect(service.closedByPasswordChange()).toBe(false);
+		});
+
+		it("keeps the session when the change is rejected", () => {
+			signIn();
+			const onError = vi.fn();
+
+			service
+				.changePassword("Arriendo475000")
+				.subscribe({ error: onError });
+			httpTesting
+				.expectOne(`${api}/users/me/password`)
+				.flush(null, { status: 429, statusText: "Too Many Requests" });
+
+			expect(onError).toHaveBeenCalledTimes(1);
+			expect(service.isLoggedIn()).toBe(true);
+			expect(service.closedByPasswordChange()).toBe(false);
+			expect(navigate).not.toHaveBeenCalled();
+		});
+
+		it("ignores the token of a refresh that was already in flight", () => {
+			signIn();
+
+			service.refresh().subscribe();
+			const lateRefresh = httpTesting.expectOne(`${api}/auth/refresh`);
+			changePassword().flush(null, {
+				status: 204,
+				statusText: "No Content"
+			});
+			lateRefresh.flush({ accessToken: "late-token" });
+
+			expect(service.isLoggedIn()).toBe(false);
+		});
+
+		it("keeps explaining the change when a late refresh is rejected", () => {
+			signIn();
+			changePassword().flush(null, {
+				status: 204,
+				statusText: "No Content"
+			});
+
+			service.clearSession();
+
+			expect(service.closedByPasswordChange()).toBe(true);
+		});
+	});
+
 	it("clears the session and goes to login", () => {
 		signIn();
 
