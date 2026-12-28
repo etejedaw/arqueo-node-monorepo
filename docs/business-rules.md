@@ -45,6 +45,7 @@ Las decisiones del negocio que no se pueden inferir leyendo el código, con su r
 - **Una cifra tiene que poder mostrarse exacta.** Por eso se rechaza el cambio que deje una parte propia, o la consulta de un resumen con un total, fuera del rango de enteros que se representan sin perder precisión, en vez de mostrar un valor aproximado.
 - **La fecha de un ítem no se limita al mes de su fila.** Por eso una compra de fin de mes puede quedar en la fila del mes siguiente, que es cuando se paga.
 - **"Pagado" marca un egreso que ya salió del bolsillo.** Por eso solo se marcan las filas de egreso: un ingreso no se paga. Al marcarla se registra el momento, y al desmarcarla se borra; volver a marcar lo que ya estaba pagado no cambia esa fecha.
+- **Hay gastos que se pagan solos**, como los servicios con cargo automático a una tarjeta. Por eso una sección de egreso puede marcarse como de pago automático: sus filas siguen contando como egreso, pero no se marcan una por una ni quedan por pagar. No se guardan como pagadas, para no inventar una fecha de pago y para que cada fila conserve su marca si la sección deja de pagarse sola. En una sección de ingreso no tiene efecto.
 
 ## Las series
 
@@ -86,7 +87,7 @@ Las decisiones del negocio que no se pueden inferir leyendo el código, con su r
 ## El resumen del mes
 
 - **El balance del mes es lo que entra menos lo que sale.** Los ingresos suman la parte propia de las secciones de ingreso que cuentan en el total, los egresos suman la parte propia de las secciones de egreso que cuentan en el total, y el balance es la diferencia. Los totales se calculan al consultar y no se guardan, para que nunca queden desfasados de sus filas.
-- **Por pagar es lo que todavía no sale del bolsillo propio.** Por eso suma la parte propia de las filas sin pagar de los mismos egresos que cuentan en el balance: así nunca supera a lo que sale.
+- **Por pagar es lo que uno todavía tiene que pagar.** Por eso suma la parte propia de las filas sin pagar de los mismos egresos que cuentan en el balance, sin las secciones que se pagan solas.
 - **Un porcentaje sobre los ingresos solo significa algo con ingresos positivos.** Por eso, con ingresos de 0 o negativos, no hay porcentaje. Se calcula para todas las secciones, también las de ingreso y las que no cuentan en el total, porque sirve para comparar cuánto pesa cada una.
 - **Las cifras del resumen se redondean igual que la parte propia.** Por eso el porcentaje lleva un decimal, con la mitad hacia afuera del cero (18,25 son 18,3 y −18,25 son −18,3).
 
