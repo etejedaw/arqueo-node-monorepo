@@ -53,6 +53,7 @@ utils/       → funciones puras sin reglas de negocio que solo usa el módulo; 
 
 - **Todo método que escriba asientos o ítems corre dentro de `TransactionsService.trackNotices`.** Compara la sección antes y después, así que una escritura que quede fuera cambia lo que ve el contacto sin avisarle.
 - **Un aviso guarda cómo estaba la sección antes del primer cambio, no la lista de cambios.** El correo sale de comparar eso con lo que hay al enviarlo, y por eso lo que se deshace antes de enviar no se cuenta.
+- **La espera es de 1 minuto fuera de producción**, para probar los avisos sin esperar los 5 de la regla.
 - **El correo se envía sin mantener bloqueado el aviso**, para que un servidor de correo lento no frene a quien anota. Quien lo toma suma un intento y un cambio nuevo lo vuelve a 0: si al terminar no coincide, el aviso no se borra y parte de lo que ya se envió.
 
 ## API HTTP

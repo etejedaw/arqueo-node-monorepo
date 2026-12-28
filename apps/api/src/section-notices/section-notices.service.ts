@@ -1,7 +1,9 @@
-import { Injectable } from "@nestjs/common";
+import { Inject, Injectable } from "@nestjs/common";
+import type { ConfigType } from "@nestjs/config";
 import { InjectRepository } from "@nestjs/typeorm";
 import { EntityManager, IsNull, Not, Repository } from "typeorm";
 
+import sectionNoticesConfig from "../common/config/section-notices.config";
 import { SectionNotice } from "./entities/section-notice.entity";
 import { haveSameAmounts, rowsOfSection } from "./helpers/section-rows.helper";
 import type { ClaimedNotice } from "./interfaces/claimed-notice.interface";
@@ -9,16 +11,15 @@ import type { NoticeMonth } from "./interfaces/notice-month.interface";
 import type { NoticeRow } from "./interfaces/notice-row.interface";
 import type { NoticeSection } from "./interfaces/notice-section.interface";
 import type { TrackedWork } from "./interfaces/tracked-work.interface";
-import {
-	MAX_NOTICE_ATTEMPTS,
-	NOTICE_DELAY_MS
-} from "./section-notices.constants";
+import { MAX_NOTICE_ATTEMPTS } from "./section-notices.constants";
 
 @Injectable()
 export class SectionNoticesService {
 	constructor(
 		@InjectRepository(SectionNotice)
-		private readonly noticesRepository: Repository<SectionNotice>
+		private readonly noticesRepository: Repository<SectionNotice>,
+		@Inject(sectionNoticesConfig.KEY)
+		private readonly config: ConfigType<typeof sectionNoticesConfig>
 	) {}
 
 	async track<Result>(
@@ -91,7 +92,7 @@ export class SectionNoticesService {
 
 				notice.attempts++;
 				notice.sendAt = new Date(
-					Date.now() + NOTICE_DELAY_MS * notice.attempts
+					Date.now() + this.config.delayMs * notice.attempts
 				);
 				await manager.save(notice);
 				const { periodId, userId, year, month } = raw[0];
@@ -162,7 +163,7 @@ export class SectionNoticesService {
 				defaultContactId,
 				JSON.stringify(rowsBefore),
 				reachesFollowing,
-				new Date(Date.now() + NOTICE_DELAY_MS)
+				new Date(Date.now() + this.config.delayMs)
 			]
 		);
 	}
