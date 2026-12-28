@@ -250,4 +250,56 @@ describe("TransactionLine", () => {
 
 		expect(screen.queryByText(/para otra persona/)).not.toBeInTheDocument();
 	});
+
+	it.each([
+		["nobody in particular", null],
+		["the contact who owes it", "c-prici"]
+	])(
+		"shows only what the contact owes when the rest of an income is for %s",
+		async (_owner, splitContactId) => {
+			await renderLine(
+				rowFixture({
+					description: "Deuda",
+					amount: 721995,
+					myShare: 686245,
+					contactId: "c-prici",
+					splitContactId
+				}),
+				{
+					payable: false,
+					contactNames: new Map([["c-prici", "Pricila"]])
+				}
+			);
+
+			const button = screen.getByRole("button", {
+				name: /^Ver Deuda, \$686\.245, contacto Pricila/
+			});
+			expect(button).toHaveTextContent("$686.245");
+			expect(button).not.toHaveTextContent("$721.995");
+			expect(button).not.toHaveTextContent("mía");
+		}
+	);
+
+	it("shows the whole income when the contact owes it and the rest is for another", async () => {
+		await renderLine(
+			rowFixture({
+				amount: 400000,
+				myShare: 240000,
+				contactId: "c-prici",
+				splitContactId: "c-ana"
+			}),
+			{ payable: false, contactNames: new Map([["c-ana", "Ana"]]) }
+		);
+
+		expect(screen.getByText("$400.000")).toBeInTheDocument();
+		expect(screen.getByText("$160.000 para Ana")).toBeInTheDocument();
+		expect(screen.queryByText(/^mía/)).not.toBeInTheDocument();
+	});
+
+	it("keeps the whole amount of an expense that a contact owes", async () => {
+		await renderLine(rowFixture({ myShare: 325000, contactId: "c-prici" }));
+
+		expect(screen.getByText("$650.000")).toBeInTheDocument();
+		expect(screen.getByText("mía $325.000")).toBeInTheDocument();
+	});
 });

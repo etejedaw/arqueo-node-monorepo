@@ -11,6 +11,7 @@ import { UiCheckbox } from "../../../../shared/ui";
 import { formatMoney } from "../../../../shared/utils/money";
 import { MoneyPipe } from "../../../../shared/utils/money-pipe";
 import { incomeRestLabel, restLabel } from "../../contact-label";
+import { passesRestToAnother } from "../../income-debt";
 import { type ContactNames } from "../../month-view.model";
 import { type LineChip, type LineMark } from "./transaction-line.model";
 
@@ -74,9 +75,9 @@ function spoken({
 				<span class="flex-none text-right leading-tight">
 					<span
 						class="block text-row font-medium tabular-nums whitespace-nowrap"
-						>{{ row().amount | money }}</span
+						>{{ shownAmount() | money }}</span
 					>
-					@if (isShared()) {
+					@if (showsMyShare()) {
 						<span class="text-compact tabular-nums text-brand"
 							>mía {{ row().myShare | money }}</span
 						>
@@ -99,6 +100,22 @@ export class TransactionLine {
 
 	protected readonly isShared = computed(
 		() => this.row().myShare !== this.row().amount
+	);
+
+	private readonly isOwedIncome = computed(
+		() => !this.payable() && this.row().contactId !== null
+	);
+
+	protected readonly shownAmount = computed(() => {
+		const { amount, myShare, contactId, splitContactId } = this.row();
+		return this.isOwedIncome() &&
+			!passesRestToAnother(contactId, splitContactId)
+			? myShare
+			: amount;
+	});
+
+	protected readonly showsMyShare = computed(
+		() => this.isShared() && !this.isOwedIncome()
 	);
 
 	private readonly contactChips = computed(() => {
@@ -138,8 +155,11 @@ export class TransactionLine {
 
 	protected readonly openLabel = computed(() => {
 		const row = this.row();
-		const parts = [`Ver ${row.description}`, formatMoney(row.amount)];
-		if (this.isShared()) {
+		const parts = [
+			`Ver ${row.description}`,
+			formatMoney(this.shownAmount())
+		];
+		if (this.showsMyShare()) {
 			parts.push(`mía ${formatMoney(row.myShare)}`);
 		}
 		parts.push(...[...this.marks(), ...this.chips()].map(spoken));

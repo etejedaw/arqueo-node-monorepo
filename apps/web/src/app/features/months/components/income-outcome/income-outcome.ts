@@ -6,6 +6,7 @@ import {
 } from "@angular/core";
 
 import { MoneyPipe } from "../../../../shared/utils/money-pipe";
+import { passesRestToAnother } from "../../income-debt";
 import { type IncomeParts, type OutcomeLine } from "./income-outcome.model";
 
 const UNKNOWN_CONTACT = "un contacto";
@@ -26,7 +27,7 @@ function debtLine(name: string | null, owed: number): OutcomeLine {
 
 function outcomeLines(parts: IncomeParts): readonly OutcomeLine[] {
 	const { amount, myShare, debtorId, restOwnerId } = parts;
-	const passesRest = restOwnerId !== "" && restOwnerId !== debtorId;
+	const passesRest = passesRestToAnother(debtorId, restOwnerId);
 	const debtorOwes = debtorId === "" ? 0 : passesRest ? amount : myShare;
 	const rest = passesRest ? amount - myShare : 0;
 	const lines: OutcomeLine[] = [];

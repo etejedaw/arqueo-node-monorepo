@@ -168,6 +168,23 @@ describe("SectionCard", () => {
 		expect(article.getByText("No suma al total")).toBeInTheDocument();
 	});
 
+	it("shows only my share as the subtotal of an income section", async () => {
+		const { article } = await renderCard(
+			cardData({
+				section: sectionFixture({ type: "income" }),
+				summary: summarySectionFixture({
+					type: "income",
+					total: 721995,
+					myShare: 686245
+				}),
+				rows: []
+			})
+		);
+
+		expect(article.getByText("$686.245")).toBeInTheDocument();
+		expect(article.queryByText(/^de \$/)).not.toBeInTheDocument();
+	});
+
 	it("offers no way to move the only section of its page", async () => {
 		const user = userEvent.setup();
 		const { article } = await renderCard();

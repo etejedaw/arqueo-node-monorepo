@@ -107,7 +107,7 @@ const DELETE_ACTION: UiActionMenuItem = {
 						}}</span
 					>
 				</div>
-				@if (details().length > 0 || isShared()) {
+				@if (details().length > 0 || showsTotal()) {
 					<div
 						class="flex items-baseline gap-2 text-fg-muted"
 						[class.pl-[33px]]="isMovable()"
@@ -123,7 +123,7 @@ const DELETE_ACTION: UiActionMenuItem = {
 								<span>{{ detail }}</span>
 							}
 						</p>
-						@if (isShared()) {
+						@if (showsTotal()) {
 							<span
 								class="flex-none text-caption whitespace-nowrap tabular-nums"
 								>de {{ card().summary.total | money }}</span
@@ -222,6 +222,9 @@ export class SectionCard {
 	});
 	protected readonly isShared = computed(
 		() => this.card().summary.myShare !== this.card().summary.total
+	);
+	protected readonly showsTotal = computed(
+		() => this.isExpense() && this.isShared()
 	);
 	protected readonly shareChip = computed(() => {
 		const { shareType, shareValue } = this.card().section;
