@@ -26,7 +26,12 @@ export function summaryFixture(
 	extra: Partial<ContactSummary> = {}
 ): ContactSummary {
 	return {
-		contact: { id: PRICI_ID, name: "Prici", deletedAt: null },
+		contact: {
+			id: PRICI_ID,
+			name: "Prici",
+			email: "prici@example.com",
+			deletedAt: null
+		},
 		shared: { lines: [lineFixture()], subtotal: 475000 },
 		owed: {
 			lines: [

@@ -52,4 +52,15 @@ describe("ContactSummaryService", () => {
 
 		expect(received).toHaveBeenCalledExactlyOnceWith(summaryFixture());
 	});
+
+	it("asks the API to email the summary, without a body", () => {
+		service.sendByEmail(december, PRICI_ID).subscribe();
+
+		const request = httpTesting.expectOne(
+			`/api/v1/periods/2026/12/contacts/${PRICI_ID}/summary/email`
+		);
+		expect(request.request.method).toBe("POST");
+		expect(request.request.body).toBeNull();
+		request.flush(null, { status: 204, statusText: "No Content" });
+	});
 });

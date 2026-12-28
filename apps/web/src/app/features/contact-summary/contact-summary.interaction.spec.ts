@@ -47,6 +47,7 @@ describe("Contact summary interaction", () => {
 	let serverDown: boolean;
 	let sentBodies: unknown[];
 	let deletedIds: string[];
+	let emailsSent: number;
 	let writtenTexts: string[];
 
 	beforeEach(() => {
@@ -55,6 +56,7 @@ describe("Contact summary interaction", () => {
 		serverDown = false;
 		sentBodies = [];
 		deletedIds = [];
+		emailsSent = 0;
 		({ writtenTexts } = stubCanvas());
 		vi.stubGlobal(
 			"matchMedia",
@@ -109,6 +111,13 @@ describe("Contact summary interaction", () => {
 			return stored
 				? req.flush(structuredClone(stored))
 				: failure(req, 404, "CONTACT_NOT_FOUND");
+		}
+		if (
+			method === "POST" &&
+			url === `${MONTH_URL}/contacts/${PRICI_ID}/summary/email`
+		) {
+			emailsSent += 1;
+			return req.flush(null, { status: 204, statusText: "No Content" });
 		}
 		if (stored && method === "POST" && url === `${MONTH_URL}/adjustments`) {
 			sentBodies.push(body);
@@ -282,6 +291,7 @@ describe("Contact summary interaction", () => {
 			contact: {
 				id: PRICI_ID,
 				name: "Prici",
+				email: "prici@example.com",
 				deletedAt: "2026-12-10T12:00:00.000Z"
 			}
 		});
@@ -342,6 +352,7 @@ describe("Contact summary interaction", () => {
 			contact: {
 				id: PRICI_ID,
 				name: "Prici",
+				email: "prici@example.com",
 				deletedAt: "2026-12-10T12:00:00.000Z"
 			}
 		});
@@ -436,6 +447,47 @@ describe("Contact summary interaction", () => {
 		expect(
 			await screen.findByText(/No se pudo compartir el resumen/)
 		).toBeInTheDocument();
+	});
+
+	it("emails the summary after confirming the address", async () => {
+		const user = await openSummary();
+
+		await user.click(
+			screen.getByRole("button", { name: "Enviar por correo el resumen" })
+		);
+		const dialog = await screen.findByRole("dialog", {
+			name: "Enviar resumen a Prici"
+		});
+		expect(dialog).toHaveAccessibleDescription(/prici@example\.com/);
+		expect(emailsSent).toBe(0);
+		await user.click(
+			within(dialog).getByRole("button", { name: "Enviar" })
+		);
+
+		await untilVisible(() =>
+			expect(
+				screen.getByText("Enviamos el resumen a prici@example.com.")
+			).toBeInTheDocument()
+		);
+		expect(emailsSent).toBe(1);
+	});
+
+	it("explains why it cannot email a contact without an address", async () => {
+		const { contact } = summaryFixture();
+		stored = summaryFixture({ contact: { ...contact, email: null } });
+		const user = await openSummary();
+		const button = screen.getByRole("button", {
+			name: "Enviar por correo el resumen"
+		});
+		expect(button).toHaveAttribute("aria-disabled", "true");
+
+		await user.hover(button);
+		expect(await screen.findByRole("tooltip")).toHaveTextContent(
+			"Prici no tiene un correo asignado."
+		);
+
+		await user.click(button);
+		expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
 	});
 
 	it("explains the empty groups of a contact without movements", async () => {

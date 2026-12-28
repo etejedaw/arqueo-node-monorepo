@@ -5,6 +5,7 @@ import { type Installment } from "./transaction.model";
 export interface ContactSummaryContact {
 	id: string;
 	name: string;
+	email: string | null;
 	deletedAt: string | null;
 }
 

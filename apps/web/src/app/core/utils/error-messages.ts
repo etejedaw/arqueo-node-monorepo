@@ -33,6 +33,7 @@ export const ERROR_MESSAGES: Readonly<Record<string, string>> = {
 	CONTACT_NOT_FOUND: "El contacto no existe o está desactivado.",
 	CONTACT_EMAIL_ALREADY_IN_USE:
 		"Ya tienes otro contacto con ese email. Puede estar desactivado.",
+	CONTACT_WITHOUT_EMAIL: "El contacto no tiene un correo asignado.",
 	CONTACT_STILL_ACTIVE:
 		"El contacto está activo. Desactívalo antes de eliminarlo.",
 	CONTACT_IN_USE:

@@ -7,11 +7,12 @@ import {
 } from "@angular/core";
 import { rxResource, toSignal } from "@angular/core/rxjs-interop";
 import { ActivatedRoute, RouterLink } from "@angular/router";
+import { NgpTooltipTrigger } from "ng-primitives/tooltip";
 
 import { type ContactSummaryAdjustment } from "../../../core/models";
 import { DialogService } from "../../../core/services/dialog";
 import { ToastService } from "../../../core/services/toast";
-import { UiButton, UiEyebrow } from "../../../shared/ui";
+import { UiButton, UiEyebrow, UiTooltip } from "../../../shared/ui";
 import { MoneyPipe, SignedMoneyPipe } from "../../../shared/utils/money-pipe";
 import {
 	monthContactsPath,
@@ -25,6 +26,11 @@ import {
 } from "../components/adjustment-editor/adjustment-editor.model";
 import { AdjustmentLine } from "../components/adjustment-line/adjustment-line";
 import { LoadFailure } from "../components/load-failure/load-failure";
+import { SendSummaryDialog } from "../components/send-summary-dialog/send-summary-dialog";
+import {
+	type SendSummaryData,
+	type SendSummaryResult
+} from "../components/send-summary-dialog/send-summary-dialog.model";
 import { SummaryGroup } from "../components/summary-group/summary-group";
 import { SummaryLine } from "../components/summary-line/summary-line";
 import { SummarySkeleton } from "../components/summary-skeleton/summary-skeleton";
@@ -46,13 +52,15 @@ const SHARE_FAILED_MESSAGE =
 		AdjustmentLine,
 		LoadFailure,
 		MoneyPipe,
+		NgpTooltipTrigger,
 		RouterLink,
 		SignedMoneyPipe,
 		SummaryGroup,
 		SummaryLine,
 		SummarySkeleton,
 		UiButton,
-		UiEyebrow
+		UiEyebrow,
+		UiTooltip
 	],
 	templateUrl: "./contact-summary-page.html",
 	changeDetection: ChangeDetectionStrategy.OnPush
@@ -100,6 +108,24 @@ export class ContactSummaryPage {
 			)
 			.afterClosed.subscribe(result => {
 				if (result?.changed) {
+					this.summary.reload();
+				}
+			});
+	}
+
+	protected openSending() {
+		if (!this.summary.hasValue()) {
+			return;
+		}
+		this.dialogs
+			.open<SendSummaryData, SendSummaryResult>(SendSummaryDialog, {
+				data: {
+					month: this.month(),
+					contact: this.summary.value().contact
+				}
+			})
+			.afterClosed.subscribe(result => {
+				if (result?.contactChanged) {
 					this.summary.reload();
 				}
 			});

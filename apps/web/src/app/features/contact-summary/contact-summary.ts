@@ -23,4 +23,11 @@ export class ContactSummaryService {
 			`${monthApiUrl(month)}/contacts/${contactId}/summary`
 		);
 	}
+
+	sendByEmail(month: MonthRef, contactId: string) {
+		return this.http.post<void>(
+			`${monthApiUrl(month)}/contacts/${contactId}/summary/email`,
+			null
+		);
+	}
 }

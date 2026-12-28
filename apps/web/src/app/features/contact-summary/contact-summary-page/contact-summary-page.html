@@ -39,18 +39,45 @@
 		<p class="m-0 text-sm text-fg-secondary">
 			Su parte de lo compartido, lo que me debe y los ajustes.
 		</p>
-		<button
-			uiButton
-			variant="secondary"
-			type="button"
-			class="mt-1 self-start md:self-end"
-			aria-label="Compartir resumen"
-			[attr.aria-busy]="isSharing() || null"
-			(click)="share()"
-		>
-			<span aria-hidden="true" class="material-icons text-lg">share</span>
-			Compartir
-		</button>
+		<div class="mt-1 flex flex-wrap gap-2 md:justify-end">
+			<button
+				uiButton
+				variant="secondary"
+				type="button"
+				class="tap:min-h-[44px]"
+				aria-label="Compartir resumen"
+				[attr.aria-busy]="isSharing() || null"
+				(click)="share()"
+			>
+				<span aria-hidden="true" class="material-icons text-lg"
+					>share</span
+				>
+				Compartir
+			</button>
+			<button
+				#emailHint="ngpTooltipTrigger"
+				uiButton
+				type="button"
+				class="tap:min-h-[44px]"
+				aria-label="Enviar por correo el resumen"
+				[ngpTooltipTrigger]="withoutEmail"
+				[ngpTooltipTriggerDisabled]="!!current.contact.email"
+				[ngpTooltipTriggerOffset]="6"
+				[disabled]="current.contact.email ? false : 'soft'"
+				(click)="current.contact.email ? openSending() : emailHint.show()"
+			>
+				<span aria-hidden="true" class="material-icons text-lg"
+					>mail</span
+				>
+				Enviar por correo
+			</button>
+			<ng-template #withoutEmail>
+				<ui-tooltip
+					>{{ current.contact.name }} no tiene un correo
+					asignado.</ui-tooltip
+				>
+			</ng-template>
+		</div>
 	</div>
 </header>
 
