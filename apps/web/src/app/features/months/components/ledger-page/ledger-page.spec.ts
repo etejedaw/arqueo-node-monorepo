@@ -156,6 +156,20 @@ describe("LedgerPage", () => {
 		expect(outputs.sectionAdded).toHaveBeenCalledExactlyOnceWith("income");
 	});
 
+	it("offers another section of its type next to its title", async () => {
+		const user = userEvent.setup();
+		const outputs = await renderPage({
+			column: expenseColumn,
+			total: 650000
+		});
+
+		await user.click(
+			screen.getByRole("button", { name: "Nueva sección de salida" })
+		);
+
+		expect(outputs.sectionAdded).toHaveBeenCalledExactlyOnceWith("expense");
+	});
+
 	it("explains what a section is while the page has none", async () => {
 		await renderPage({ column: { type: "income", cards: [] }, total: 0 });
 

@@ -78,6 +78,24 @@ const PAGE_COPY = {
 					class="inline-flex min-h-[24px] items-center rounded-full bg-tint px-2.5 text-compact font-medium text-fg-secondary"
 					>{{ copy().side }}</span
 				>
+				@if (column().cards.length > 0) {
+					<button
+						uiButton
+						variant="secondary"
+						size="sm"
+						type="button"
+						class="ml-auto"
+						[attr.aria-label]="copy().add"
+						(click)="sectionAdded.emit(column().type)"
+					>
+						<span
+							aria-hidden="true"
+							class="material-icons text-base"
+							>add</span
+						>
+						Sección
+					</button>
+				}
 			</div>
 
 			<p role="status" class="sr-only">{{ announcement() }}</p>
@@ -149,8 +167,7 @@ const PAGE_COPY = {
 
 			@let shownBalance = balance();
 			<dl
-				class="m-0 mt-auto grid gap-2.5"
-				[class.grid-cols-2]="shownBalance !== null"
+				class="m-0 mt-auto grid grid-cols-[repeat(auto-fit,minmax(180px,1fr))] gap-2.5"
 			>
 				<div
 					class="flex flex-col items-start gap-1.5 rounded-card bg-tint px-5 py-[18px]"
@@ -168,13 +185,13 @@ const PAGE_COPY = {
 				</div>
 				@if (shownBalance !== null) {
 					<div
-						class="flex flex-col items-start gap-1.5 rounded-card bg-primary px-5 py-[18px] text-on-primary"
+						class="flex flex-col items-start gap-1.5 rounded-card bg-balance-surface px-5 py-[18px]"
 					>
-						<dt class="text-compact font-medium text-on-primary/80">
+						<dt class="text-compact font-medium text-balance-label">
 							Saldo
 						</dt>
 						<dd
-							class="m-0 font-display text-[24px] leading-tight font-semibold tabular-nums"
+							class="m-0 font-display text-[24px] leading-tight font-semibold text-balance-figure tabular-nums"
 						>
 							{{ shownBalance | money }}
 						</dd>
