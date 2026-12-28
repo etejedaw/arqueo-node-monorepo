@@ -18,10 +18,23 @@ export function haveSameAmounts(
 
 function amountsById(rows: NoticeRow[]): Map<string, unknown[]> {
 	return new Map(
-		rows.map(({ id, amount, myShare, contactId, splitContactId }) => [
-			id,
-			[amount, myShare, contactId, splitContactId]
-		])
+		rows.map(
+			({ id, amount, myShare, contactId, splitContactId, items }) => [
+				id,
+				[
+					amount,
+					myShare,
+					contactId,
+					splitContactId,
+					new Map(
+						items.map(item => [
+							item.id,
+							[item.amount, item.myShare]
+						])
+					)
+				]
+			]
+		)
 	);
 }
 

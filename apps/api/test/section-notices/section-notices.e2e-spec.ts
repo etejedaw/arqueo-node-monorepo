@@ -6,7 +6,12 @@ import { Contact } from "../../src/contacts/entities/contact.entity";
 import { MailService } from "../../src/mail/mail.service";
 import { SectionNotice } from "../../src/section-notices/entities/section-notice.entity";
 import { testApp, testMailbox, useTestApp } from "../helpers/app.helper";
-import { monthPath, send, setupMonths } from "../helpers/contacts.helper";
+import {
+	type Method,
+	monthPath,
+	send,
+	setupMonths
+} from "../helpers/contacts.helper";
 import {
 	createContact,
 	createSection,
@@ -17,7 +22,7 @@ import {
 const MONTH = 12;
 const EMAIL = "prici@example.com";
 const OVERDUE = new Date("2026-01-01T00:00:00.000Z");
-const FIVE_MINUTES_MS = 300_000;
+const ONE_MINUTE_MS = 60_000;
 
 useTestApp();
 
@@ -70,7 +75,7 @@ async function addRow(
 }
 
 describe("notices of a shared section", () => {
-	it("waits five minutes without changes before sending", async () => {
+	it("waits without changes before sending", async () => {
 		const { authorization, section } = await setup();
 		const startedAt = Date.now();
 
@@ -80,7 +85,7 @@ describe("notices of a shared section", () => {
 		expect(testMailbox().mails).toHaveLength(0);
 		const [notice] = await notices().find();
 		expect(notice.sendAt.getTime()).toBeGreaterThanOrEqual(
-			startedAt + FIVE_MINUTES_MS
+			startedAt + ONE_MINUTE_MS
 		);
 	});
 
@@ -272,6 +277,30 @@ describe("notices of a shared section", () => {
 		expect(testMailbox().mails).toHaveLength(0);
 	});
 
+	it("does not tell about the rows that a new month copies", async () => {
+		const { authorization, section } = await setup();
+		await addRow(authorization, section.id, { recurring: true });
+		await sendDue();
+		testMailbox().clear();
+
+		const created = await send("post", "/periods", authorization, {
+			year: 2027,
+			month: 1
+		});
+		const copied = await send(
+			"get",
+			"/periods/2027/1/transactions",
+			authorization
+		);
+		const pending = await notices().count();
+		await sendDue();
+
+		expect(created.status).toBe(201);
+		expect(copied.body).toMatchObject([{ description: "Arriendo" }]);
+		expect(pending).toBe(0);
+		expect(testMailbox().mails).toHaveLength(0);
+	});
+
 	it("does not register anything in a section without notices", async () => {
 		const { authorization, months, contact } = await setup();
 		const quiet = await createSection(months[0].id, {
@@ -379,6 +408,120 @@ describe("notices of a shared section", () => {
 
 		expect(response.status).toBe(204);
 		expect(await notices().count()).toBe(0);
+	});
+});
+
+describe("notices of an income section owed by the contact", () => {
+	async function setupDebt() {
+		const { userId, authorization, months } = await setupMonths(MONTH);
+		const contact = await createContact(userId, { email: EMAIL });
+		const section = await createSection(months[0].id, {
+			name: "Deudas",
+			type: "income",
+			defaultContactId: contact.id,
+			notifyContact: true
+		});
+		const row = await createTransaction(section.id, {
+			description: "Préstamo",
+			amount: 50_000
+		});
+		const detailed = await createTransaction(section.id, {
+			description: "Compras",
+			amount: 8_000
+		});
+		const item = await createTransactionItem(detailed.id, {
+			amount: 5_000
+		});
+		await createTransactionItem(detailed.id, { amount: 3_000 });
+		const rowPath = `/transactions/${row.id}`;
+		const itemsPath = `/transactions/${detailed.id}/items`;
+
+		return {
+			authorization,
+			section,
+			rowPath,
+			itemsPath,
+			itemPath: `${itemsPath}/${item.id}`
+		};
+	}
+
+	const NEW_ITEM = { description: "Pan", amount: 5_000, date: "2026-12-03" };
+
+	it.each<
+		[
+			string,
+			(
+				paths: Awaited<ReturnType<typeof setupDebt>>
+			) => [Method, string, object?],
+			string
+		]
+	>([
+		[
+			"adding a row",
+			({ section }) => [
+				"post",
+				"/transactions",
+				{ sectionId: section.id, description: "Cena", amount: 9_000 }
+			],
+			"Se añadió Cena: $9.000"
+		],
+		[
+			"deleting a row",
+			({ rowPath }) => ["delete", rowPath],
+			"Se borró Préstamo: $50.000"
+		],
+		[
+			"editing the amount of a row",
+			({ rowPath }) => ["patch", rowPath, { amount: 60_000 }],
+			"Se editó Préstamo: pasó de $50.000 a $60.000"
+		],
+		[
+			"adding an item",
+			({ itemsPath }) => ["post", itemsPath, NEW_ITEM],
+			"Se editó Compras: pasó de $8.000 a $13.000"
+		],
+		[
+			"editing the amount of an item",
+			({ itemPath }) => ["patch", itemPath, { amount: 6_000 }],
+			"Se editó Compras: pasó de $8.000 a $9.000"
+		],
+		[
+			"deleting an item",
+			({ itemPath }) => ["delete", itemPath],
+			"Se editó Compras: pasó de $8.000 a $3.000"
+		]
+	])("emails the contact after %s", async (_case, requestOf, text) => {
+		const debt = await setupDebt();
+		const [method, path, body] = requestOf(debt);
+
+		const response = await send(
+			method,
+			monthPath(MONTH, path),
+			debt.authorization,
+			body
+		);
+		await sendDue();
+
+		expect(response.status).toBeLessThan(300);
+		expect(testMailbox().mails).toHaveLength(1);
+		expect(testMailbox().assertSent({ to: EMAIL }).text).toContain(text);
+	});
+
+	it("emails the contact when an item is replaced by another of the same amount", async () => {
+		const { authorization, itemPath, itemsPath } = await setupDebt();
+
+		await send("delete", monthPath(MONTH, itemPath), authorization);
+		await send(
+			"post",
+			monthPath(MONTH, itemsPath),
+			authorization,
+			NEW_ITEM
+		);
+		await sendDue();
+
+		expect(testMailbox().assertSent({ to: EMAIL }).text).toContain(
+			"Se editó el detalle de Compras"
+		);
 	});
 });
 

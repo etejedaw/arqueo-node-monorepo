@@ -3,4 +3,5 @@ export interface SectionRowView {
 	description: string;
 	total: number;
 	amount: number;
+	itemAmounts: Map<string, number[]>;
 }

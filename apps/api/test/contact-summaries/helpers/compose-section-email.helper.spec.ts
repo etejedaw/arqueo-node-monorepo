@@ -7,7 +7,8 @@ const VIEW: SectionRowView = {
 	transactionId: "t-rent",
 	description: "Arriendo",
 	total: 950_000,
-	amount: 475_000
+	amount: 475_000,
+	itemAmounts: new Map()
 };
 const EMPTY = { lines: [], subtotal: 0 };
 const REPORT: SectionReport = {
@@ -57,6 +58,13 @@ describe("composeSectionEmail", () => {
 		[
 			{ before: VIEW, after: { ...VIEW, total: 1_000_000 } },
 			"Se editó Arriendo: el total pasó de $950.000 a $1.000.000"
+		],
+		[
+			{
+				before: VIEW,
+				after: { ...VIEW, itemAmounts: new Map([["i", [1, 1]]]) }
+			},
+			"Se editó el detalle de Arriendo"
 		]
 	])("describes the change %#", (change, text) => {
 		expect(

@@ -62,6 +62,9 @@ function describeChange({ before, after }: SectionChange): string {
 	if (!before)
 		return `Se añadió ${after.description}: ${formatMoney(after.amount)}`;
 
+	if (before.amount === after.amount && before.total === after.total)
+		return `Se editó el detalle de ${after.description}`;
+
 	return before.amount === after.amount
 		? `Se editó ${after.description}: el total pasó de ${formatMoney(before.total)} a ${formatMoney(after.total)}`
 		: `Se editó ${after.description}: pasó de ${formatMoney(before.amount)} a ${formatMoney(after.amount)}`;
