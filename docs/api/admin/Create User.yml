@@ -74,12 +74,12 @@ docs: |-
       "name": "Ada Lovelace",
       "email": "ada@arqueo.local",
       "isAdmin": false,
-      "password": "9f3a0c7e"
+      "password": "aK7#mPq2wXz9R-t"
     }
     ```
 
-    `password` es la contraseña generada, en claro: 8 caracteres hexadecimales
-    (`0-9a-f`). Solo se guarda su hash bcrypt (cost 12), así que esta respuesta
+    `password` es la contraseña generada, en claro: siempre 15 caracteres que
+    cumplen la política de `Change Password`. Solo se guarda su hash bcrypt (cost 12), así que esta respuesta
     es la única vez que se puede ver; el administrador tiene que entregársela al
     usuario. La respuesta viaja en claro, así que este endpoint exige TLS en
     cualquier despliegue real.

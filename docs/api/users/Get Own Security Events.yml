@@ -1,0 +1,59 @@
+info:
+    name: Get Own Security Events
+    type: http
+    seq: 7
+
+http:
+    method: GET
+    url: "{{BASE_URL}}/users/me/security-events"
+    auth: inherit
+
+settings:
+    encodeUrl: true
+    timeout: 0
+    followRedirects: true
+    maxRedirects: 5
+    forwardAuthorizationHeader: true
+
+docs: |-
+    # Get Own Security Events
+
+    Lista los eventos de seguridad de la cuenta propia, del más nuevo al más antiguo. Incluye lo que un administrador hizo sobre ella.
+
+    **Auth:** Bearer token, con el permiso `activity:read`
+
+    ## Query
+    - `type` (opcional) — uno de `login_succeeded`, `login_failed`, `login_locked`, `refresh_token_reused`, `password_changed`, `session_closed`, `other_sessions_closed`, `all_sessions_closed`, `app_connected`, `app_disconnected`, `user_created`, `user_updated`, `password_reset`, `user_deactivated`, `user_reactivated`, `user_deleted`.
+    - `from`, `to` (opcionales, `YYYY-MM-DD`) — primer y último día, los dos incluidos, en hora de Santiago.
+    - `cursor` (uuid, opcional) — el `nextCursor` de la página anterior, con los mismos filtros.
+    - `limit` (opcional) — registros por página, de 1 a 100; por defecto, 30.
+
+    ## Response 200
+    ```json
+    {
+      "events": [
+        {
+          "id": "<uuid>",
+          "type": "login_succeeded",
+          "createdAt": "2026-12-28T17:05:00.000Z",
+          "ip": "203.0.113.10",
+          "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:140.0) Gecko/20100101 Firefox/140.0",
+          "appName": null,
+          "appHost": null,
+          "changedFields": null,
+          "byAdmin": false
+        }
+      ],
+      "nextCursor": null
+    }
+    ```
+
+    - `byAdmin` dice que lo hizo un administrador. En ese caso `ip` y `userAgent` son `null`, porque son los suyos.
+    - `appName` y `appHost` vienen solo al conectar o desconectar una app.
+    - `changedFields` viene solo en `user_updated`, con los campos que cambiaron (`name`, `email`, `role`) y sin sus valores.
+    - `nextCursor` es `null` en la última página.
+
+    ## Errors
+    - `401 UNAUTHORIZED` — falta el token, no es válido o expiró, su sesión se cerró o el usuario fue desactivado o borrado.
+    - `422 VALIDATION_FAILED` — un filtro no es válido o no existe. Responde `details: [{ field, messages }]`.
+    - `429 TOO_MANY_REQUESTS` — más de 300 requests por minuto desde la misma IP, sumando todas las rutas.
