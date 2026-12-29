@@ -59,6 +59,10 @@
 			<span class="block text-xs wrap-anywhere text-fg-muted"
 				>{{ details }}</span
 			>
+			} @if (accountOf(contact); as account) {
+			<span class="block text-xs wrap-anywhere text-fg-muted"
+				>Vinculado con la cuenta de {{ account.name }}</span
+			>
 			}
 		</div>
 		<div class="flex gap-1 max-sm:hidden pointer-coarse:hidden">

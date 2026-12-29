@@ -14,6 +14,22 @@ export interface AdministeredUser {
 	isAdmin: boolean;
 }
 
+export interface UserAccount extends AdministeredUser {
+	createdAt: string;
+	updatedAt: string;
+	deletedAt: string | null;
+}
+
+export interface GeneratedPassword {
+	password: string;
+}
+
+export interface CreatedUser extends AdministeredUser, GeneratedPassword {}
+
+export type CreateUserBody = Omit<AdministeredUser, "id">;
+
+export type UpdateUserBody = Partial<CreateUserBody>;
+
 export interface AccountChanges {
 	name?: string;
 	email?: string;

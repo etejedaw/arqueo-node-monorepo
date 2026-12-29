@@ -17,6 +17,7 @@ export type {
 	CreateContactBody,
 	UpdateContactBody
 } from "./contact.model";
+export type { ContactLink } from "./contact-link.model";
 export type {
 	ContactSummary,
 	ContactSummaryAdjustment,
@@ -26,6 +27,15 @@ export type {
 	ContactSummaryLine,
 	ContactSummaryTotal
 } from "./contact-summary.model";
+export type {
+	Creditor,
+	CreditorMonths,
+	Debt,
+	DebtAdjustment,
+	DebtItem,
+	DebtLine,
+	DebtMonth
+} from "./debt.model";
 export type { MonthRef, Period } from "./period.model";
 export type {
 	AvailableUpdate,
@@ -73,6 +83,11 @@ export type {
 export type {
 	AccountChanges,
 	AdministeredUser,
+	CreatedUser,
+	CreateUserBody,
+	GeneratedPassword,
+	UpdateUserBody,
 	User,
+	UserAccount,
 	UserRole
 } from "./user.model";
