@@ -1,0 +1,65 @@
+info:
+    name: Reorder Section Transactions
+    type: http
+    seq: 9
+
+http:
+    method: PUT
+    url: "{{BASE_URL}}/periods/{{YEAR}}/{{MONTH}}/sections/{{SECTION_ID}}/transactions/order"
+    body:
+        type: json
+        data: |-
+            {
+              "transactionIds": ["{{TRANSACTION_ID}}"]
+            }
+    auth: inherit
+
+settings:
+    encodeUrl: true
+    timeout: 0
+    followRedirects: true
+    maxRedirects: 5
+    forwardAuthorizationHeader: true
+
+docs: |-
+    # Reorder Section Transactions
+
+    Guarda de una vez el orden completo de las filas de una sección. Afecta solo a ese mes, aunque las filas sean de una serie, y no avisa al contacto de la sección.
+
+    **Auth:** Bearer token
+
+    El token lo hereda de la carpeta, que usa la variable `{{TOKEN}}` que guarda `Login` en su script `after-response`: hay que loguearse antes.
+
+    Lleva `@Auth("transactions:update")`: `JwtAuthGuard` exige sesión y después `PermissionsGuard` exige el permiso `transactions:update`. El rol `user` y el rol `admin` lo tienen, a través de `transactions:manage`.
+
+    ## Path params
+    - `year` (int) — año del mes, de 2000 a 2100. En la colección es `{{YEAR}}`, que setea `Create Period`.
+    - `month` (int) — mes, de 1 a 12. En la colección es `{{MONTH}}`, que setea `Create Period`.
+    - `id` (uuid) — id de la sección. En la colección es `{{SECTION_ID}}`, que setea `Create Section`.
+
+    ## Request body
+    ```json
+    {
+      "transactionIds": ["<uuid>", "<uuid>"]
+    }
+    ```
+
+    - `transactionIds` (uuid[], obligatorio) — los ids de todas las filas de la sección en el orden nuevo, sin repetidos, faltantes ni filas de otra sección. La primera queda con `sortOrder` 0, la siguiente con 1 y así. Una sección sin filas acepta `[]`.
+
+    ## Response 204
+    Sin body.
+
+    ## Errors
+    - `401 UNAUTHORIZED` — falta el header `Authorization`, el esquema no es `Bearer`, el token está mal formado, expiró o se firmó con otro secreto, el usuario del token fue desactivado o borrado, o la sesión del token se cerró. Todos los casos responden igual.
+    - `403 FORBIDDEN` — el usuario del token no tiene el permiso requerido.
+    - `400 BAD_REQUEST` — `year` o `month` no son enteros escritos en decimal (`abc`, `9.5`, `0x9` o `9e0`).
+    - `400 INVALID_PERIOD` — `year` o `month` están fuera de rango (`year` de 2000 a 2100, `month` de 1 a 12).
+    - `404 PERIOD_NOT_FOUND` — no existe el mes, o es de otro usuario.
+    - `409 PERIOD_CLOSED` — el mes está cerrado: hay que abrirlo con `Reopen Period`.
+    - `400 BAD_REQUEST` — `id` no es un uuid válido.
+    - `404 SECTION_NOT_FOUND` — no existe la sección en ese mes.
+    - `400 BAD_REQUEST` — el body no es JSON válido; lo rechaza el body parser de Express antes de validar el DTO.
+    - `409 TRANSACTION_ORDER_OUTDATED` — `transactionIds` no trae exactamente las filas que la sección tiene ahora: falta una, sobra una, se repite o es de otra sección o de otro usuario. No cambia nada; hay que volver a cargar el mes.
+    - `422 VALIDATION_FAILED` — body inválido según el DTO: `transactionIds` ausente, que no es un arreglo o con un valor que no es un uuid, o campos extra no permitidos. Responde `details: [{ field, messages }]` con un solo mensaje en inglés por campo.
+    - `415 UNSUPPORTED_MEDIA_TYPE` — el request trae body y su `Content-Type` no es `application/json` (con o sin `charset`).
+    - `429 TOO_MANY_REQUESTS` — más de 300 requests por minuto desde la misma IP, sumando todas las rutas. Trae el header `Retry-After` con los segundos que faltan.
