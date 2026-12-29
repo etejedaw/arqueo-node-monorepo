@@ -1,0 +1,151 @@
+<section
+	aria-labelledby="activity-heading"
+	class="rounded-page border border-line-hover bg-surface p-[18px] shadow-card sm:p-8"
+>
+	<h2 id="activity-heading" class="m-0 text-2xl text-fg">Actividad</h2>
+	<p class="m-0 mt-2 max-w-prose text-base text-fg-secondary">
+		{{ description() }}
+	</p>
+
+	@if (isAdmin()) {
+	<ui-segmented-control
+		class="mt-5"
+		label="Qué actividad ver"
+		[options]="scopes"
+		[value]="query().scope"
+		(valueChange)="changeScope($event)"
+	/>
+	}
+
+	<div
+		role="group"
+		aria-label="Filtros"
+		class="mt-5 grid gap-4 sm:grid-cols-2"
+	>
+		<div class="min-w-0">
+			<label uiFieldLabel for="activity-type">Tipo</label>
+			<ui-select
+				selectId="activity-type"
+				[options]="typeOptions()"
+				[value]="query().type"
+				(valueChange)="filterByType($event)"
+			/>
+		</div>
+		@if (showsAll()) {
+		<div class="min-w-0">
+			<label uiFieldLabel for="activity-account">Cuenta</label>
+			<ui-select
+				selectId="activity-account"
+				[options]="accountOptions()"
+				[value]="query().userId"
+				(valueChange)="filterBy({ userId: $event })"
+			/>
+			@if (accounts.error()) {
+			<p class="m-0 mt-1.5 text-caption text-fg-secondary">
+				No pudimos cargar la lista de cuentas.
+			</p>
+			}
+		</div>
+		}
+		<div class="min-w-0 sm:col-start-1">
+			<label uiFieldLabel for="activity-from">Desde</label>
+			<ui-date-picker
+				label="Desde"
+				triggerId="activity-from"
+				placeholder="Cualquier día"
+				clearable
+				[maxDate]="query().to || today"
+				[value]="query().from"
+				(valueChange)="filterBy({ from: $event })"
+			/>
+		</div>
+		<div class="min-w-0">
+			<label uiFieldLabel for="activity-to">Hasta</label>
+			<ui-date-picker
+				label="Hasta"
+				triggerId="activity-to"
+				placeholder="Cualquier día"
+				clearable
+				[minDate]="query().from"
+				[maxDate]="today"
+				[value]="query().to"
+				(valueChange)="filterBy({ to: $event })"
+			/>
+		</div>
+	</div>
+
+	@if (loaded(); as activity) { @if (activity.events.length > 0) {
+	<ul
+		#list
+		aria-label="Actividad"
+		tabindex="-1"
+		class="m-0 mt-4 list-none p-0 outline-none"
+	>
+		@for (event of activity.events; track event.id) {
+		<li class="border-line not-first:border-t">
+			<app-activity-event [event]="event" />
+		</li>
+		}
+	</ul>
+	@if (activity.nextCursor) {
+	<div class="border-t border-line pt-5">
+		<button
+			uiButton
+			variant="secondary"
+			type="button"
+			class="max-sm:!min-h-[44px] max-sm:w-full tap:!min-h-[44px]"
+			[attr.aria-busy]="isLoadingMore() ? true : null"
+			(click)="loadMore()"
+		>
+			{{ isLoadingMore() ? "Cargando…" : "Cargar más" }}
+		</button>
+	</div>
+	} } @else {
+	<div
+		class="mt-5 rounded-page border border-dashed border-line-hover px-6 py-6"
+	>
+		<p class="m-0 text-row text-fg-secondary">{{ emptyHint() }}</p>
+		@if (hasFilters()) {
+		<button
+			uiButton
+			variant="secondary"
+			type="button"
+			class="mt-4 max-sm:!min-h-[44px] max-sm:w-full tap:!min-h-[44px]"
+			(click)="clearFilters()"
+		>
+			Quitar los filtros
+		</button>
+		}
+	</div>
+	}
+	<p class="sr-only" role="status">{{ countLabel() }}</p>
+	} @else if (firstPage.error()) {
+	<ui-alert class="mt-5"
+		>No pudimos cargar la actividad. Puede ser la conexión o el
+		servidor.</ui-alert
+	>
+	<button
+		uiButton
+		variant="secondary"
+		type="button"
+		class="mt-4 max-sm:!min-h-[44px] max-sm:w-full tap:!min-h-[44px]"
+		(click)="reload()"
+	>
+		<span aria-hidden="true" class="material-icons text-lg">refresh</span>
+		Reintentar
+	</button>
+	} @else {
+	<div aria-hidden="true" class="mt-4">
+		@for (placeholder of placeholders; track placeholder) {
+		<div class="flex items-center gap-4 py-4">
+			<ui-skeleton class="size-[44px] !rounded-full" />
+			<div class="flex flex-col gap-3">
+				<ui-skeleton variant="text" class="w-32" />
+				<ui-skeleton variant="text" class="w-52" />
+			</div>
+		</div>
+		}
+	</div>
+	<p class="sr-only" role="status">Cargando la actividad</p>
+	}
+</section>

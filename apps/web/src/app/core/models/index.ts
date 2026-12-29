@@ -41,6 +41,16 @@ export type {
 	ShareType,
 	UpdateSectionBody
 } from "./section.model";
+export type {
+	ActivityEvent,
+	AuditedEvent,
+	SecurityChangedField,
+	SecurityEventAccount,
+	SecurityEventFilters,
+	SecurityEventPage,
+	SecurityEventPerson,
+	SecurityEventType
+} from "./security-event.model";
 export type { SessionScope, UserSession } from "./session.model";
 export type { MonthSummary, SummarySection } from "./summary.model";
 export type {

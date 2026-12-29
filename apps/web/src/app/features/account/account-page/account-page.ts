@@ -14,6 +14,7 @@ import { type AccountSection } from "./account-page.model";
 const SECTIONS: readonly AccountSection[] = [
 	{ path: "profile", name: "Perfil", icon: "person" },
 	{ path: "security", name: "Seguridad", icon: "lock" },
+	{ path: "activity", name: "Actividad", icon: "history" },
 	{ path: "integrations", name: "Integraciones", icon: "extension" },
 	{ path: "releases", name: "Novedades", icon: "campaign" }
 ];

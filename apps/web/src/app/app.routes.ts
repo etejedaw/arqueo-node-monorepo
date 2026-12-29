@@ -82,6 +82,14 @@ export const routes: Routes = [
 							)
 					},
 					{
+						path: "activity",
+						title: "Actividad · Arqueo",
+						loadComponent: () =>
+							import("./features/account/activity-page/activity-page").then(
+								m => m.ActivityPage
+							)
+					},
+					{
 						path: "integrations",
 						title: "Integraciones · Arqueo",
 						loadComponent: () =>

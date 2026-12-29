@@ -73,6 +73,7 @@ describe("AccountPage", () => {
 		).toEqual([
 			"/account/profile",
 			"/account/security",
+			"/account/activity",
 			"/account/integrations",
 			"/account/releases"
 		]);

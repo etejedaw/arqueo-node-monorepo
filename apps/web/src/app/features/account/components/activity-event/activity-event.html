@@ -1,0 +1,48 @@
+<div
+	class="flex items-start gap-4 py-4"
+	[class]="
+		isReuse()
+			? 'my-2 rounded-card border border-danger/25 bg-danger/8 px-4'
+			: ''
+	"
+>
+	<span
+		aria-hidden="true"
+		class="grid size-[44px] shrink-0 place-items-center rounded-full"
+		[class]="iconClass()"
+	>
+		<span class="material-icons text-xl">{{ look().icon }}</span>
+	</span>
+	<div class="min-w-0 flex-1">
+		<p class="m-0 text-row font-semibold wrap-anywhere text-fg">
+			@if (isReuse()) {
+			<span class="text-danger">Alerta:</span>{{ " " }} } {{ title() }}
+		</p>
+		@if (isReuse()) {
+		<p class="m-0 mt-1 max-w-prose text-base text-fg">
+			{{ advice() }} @if (!audited()) {
+			<a
+				routerLink="/account/security"
+				class="inline-flex items-center font-semibold text-fg underline tap:min-h-[44px]"
+				>Cambiar mi contraseña</a
+			>
+			}
+		</p>
+		} @if (account(); as account) {
+		<p class="m-0 mt-1 text-base wrap-anywhere text-fg-secondary">
+			{{ account }}
+		</p>
+		} @if (performer(); as performer) {
+		<p class="m-0 mt-1 text-base wrap-anywhere text-fg-secondary">
+			Lo hizo {{ performer }}
+		</p>
+		}
+		<p
+			class="m-0 mt-1 text-caption wrap-anywhere"
+			[class]="isReuse() ? 'text-fg-secondary' : 'text-fg-muted'"
+		>
+			<time [attr.datetime]="event().createdAt">{{ moment() }}</time>
+			@if (origin(); as origin) { · {{ origin }} }
+		</p>
+	</div>
+</div>
