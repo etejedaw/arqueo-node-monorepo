@@ -5,7 +5,7 @@ Las decisiones del negocio que no se pueden inferir leyendo el código, con su r
 ## La instancia y sus cuentas
 
 - **Arqueo es para una persona que administra sus finanzas y que puede dar una cuenta a quienes comparten gastos o deudas con ella, como su familia.** Quien ya entra a ver lo que debe puede llevar ahí también sus propias finanzas. Por eso cada instancia la monta alguien para sí y para quienes elija, no hay registro y las cuentas las crea el administrador. Una instancia que arranca sin ningún administrador activo crea uno.
-- **Las finanzas de cada persona son solo suyas.** Por eso cada dato financiero tiene un dueño y nadie más lo ve, tampoco el administrador: administra cuentas, no finanzas. Quien está [vinculado con un contacto](#lo-que-debo) ve solo su propio resumen, lo mismo que ya podía recibir por correo, y nada más de las finanzas del dueño.
+- **Las finanzas de cada persona son solo suyas.** Por eso cada dato financiero tiene un dueño y nadie más lo ve, tampoco el administrador: administra cuentas, no finanzas. A quien le [comparten un contacto](#lo-que-debo) ve solo su propio resumen, lo mismo que ya podía recibir por correo, y nada más de las finanzas del dueño.
 - **La cuenta de administrador es la cuenta personal de quien administra**, no una aparte que se usa solo para administrar: quien monta la instancia es el primero que lleva sus finanzas en ella. Por eso un administrador tiene lo mismo que un usuario más la administración de cuentas.
 - **La instancia siempre necesita a alguien que la administre.** Puede haber varios administradores, y uno puede quitarle el rol, desactivar o borrar a otro, pero no al último administrador activo.
 - **Una persona se identifica por su email**, aunque esté desactivada. Por eso no puede haber dos cuentas con el mismo email, y a quien vuelve se le reactiva la cuenta en vez de crearle otra.
@@ -92,8 +92,8 @@ Las decisiones del negocio que no se pueden inferir leyendo el código, con su r
 
 ## Los contactos
 
-- **Un contacto es alguien con quien se llevan cuentas, no un usuario.** Por eso no tiene login, es solo de quien lo anota y dos pueden llamarse igual. Si esa persona tiene una cuenta, el contacto puede apuntar a ella, pero siguen siendo dos cosas: borrar la cuenta quita el vínculo y deja el contacto con su historia.
-- **El alias y el email de un contacto son solo datos.** Por eso son opcionales y no lo vinculan con la cuenta de un usuario, aunque el email coincida: el [vínculo](#lo-que-debo) se hace siempre a mano. El email identifica a una persona, así que no se repite entre los contactos del mismo dueño, aunque uno esté desactivado; el alias sí puede repetirse.
+- **Un contacto es alguien con quien se llevan cuentas, no un usuario.** Por eso no tiene login, es solo de quien lo anota y dos pueden llamarse igual. Aunque esa persona tenga una cuenta, siguen siendo dos cosas: borrar la cuenta no toca el contacto ni su historia.
+- **El alias y el email de un contacto son solo datos.** Por eso son opcionales y no lo conectan con la cuenta de un usuario, aunque el email coincida: mostrarle algo a esa cuenta [lo decide siempre el dueño](#lo-que-debo). El email identifica a una persona, así que no se repite entre los contactos del mismo dueño, aunque uno esté desactivado; el alias sí puede repetirse.
 - **Dejar de llevar cuentas con alguien no borra lo que ya hubo.** Por eso un contacto se desactiva y se reactiva: desactivado sigue en las filas, secciones, ajustes y resúmenes que ya lo tenían, y no se puede asignar a nada nuevo. Mantenerlo donde ya estaba no es asignarlo, así que editar otra cosa de ese registro no se rechaza.
 - **Eliminar un contacto es definitivo y no puede cambiar lo que ya hubo.** Por eso solo se elimina uno desactivado que no se usa en ningún mes ni en ninguna serie: sin él, las cuentas de esos meses quedarían sin la persona a la que corresponden. Una compra que ya no tiene filas en ningún mes no cuenta como uso, y se borra con él.
 - **Con una misma persona se suele compartir una sección entera.** Por eso la sección tiene un contacto por defecto, que recibe el resto de sus filas (el monto menos la parte propia), y una fila puede mandar su resto a otro contacto.
@@ -123,12 +123,14 @@ Las decisiones del negocio que no se pueden inferir leyendo el código, con su r
 
 ## Lo que debo
 
-- **Quien tiene una cuenta puede ver lo que debe sin esperar un correo.** Por eso un administrador puede vincular un contacto suyo con la cuenta de esa persona, que ve en solo lectura y en vivo el resumen de cada mes. Una misma cuenta puede estar vinculada desde contactos de varios administradores.
-- **Vincular abre datos propios a otra persona, así que se decide a mano y se corta de inmediato.** Por eso solo se vincula un contacto activo con una cuenta activa, un contacto con una sola cuenta y una cuenta con un solo contacto de cada dueño, y cambiar la cuenta exige desvincular primero. Nadie se vincula consigo mismo.
+- **Quien tiene una cuenta puede ver lo que debe sin esperar un correo.** Por eso cualquiera puede compartir un contacto suyo, y quien entra con el email de ese contacto ve, en solo lectura y en vivo, su resumen de cada mes. Si varias personas comparten con la misma cuenta, ve lo de cada una por separado.
+- **Compartir lo decide siempre el dueño del contacto**, porque abre toda la historia que tiene con esa persona. Por eso crear una cuenta con el email de un contacto no comparte nada por sí solo, y se puede dejar de compartir cuando se quiera, con efecto inmediato.
+- **Compartir no dice si existe una cuenta con ese email**, porque solo el administrador sabe quiénes están en la instancia. Por eso responde igual en los dos casos, y si la cuenta se crea después, también lo ve. El email basta para reconocer a la persona porque [solo el administrador los asigna](#la-instancia-y-sus-cuentas).
+- **Cambiar el email de un contacto deja de compartirlo**, para no mostrarle toda la historia a otra persona por un email mal escrito.
 - **La vista nombra al dueño por su cuenta y no muestra cómo organiza sus finanzas.** Por eso no salen sus secciones, sus notas ni el nombre o alias que le puso al contacto. Pedir un mes o una persona que no corresponde responde igual que si no existiera.
 - **Un mes futuro es una proyección del dueño, no una cuenta.** Por eso solo se ven el mes actual y los pasados, y solo los que tienen algo que mostrar.
-- **Desactivar el contacto no corta el vínculo**, porque lo que ya hubo sigue siendo su cuenta. Para cortar el acceso se desvincula, y eso se puede hacer también con el contacto desactivado.
-- **Solo se ve lo de alguien que todavía puede cortarlo.** Por eso, mientras la cuenta del dueño está desactivada o ya no es administrador, quien estaba vinculado deja de verlo, y vuelve si se reactiva.
+- **Desactivar el contacto no corta el acceso**, porque lo que ya hubo sigue siendo su cuenta. Para cortarlo se deja de compartir, y eso se puede hacer también con el contacto desactivado.
+- **Solo se ve lo de alguien que todavía puede cortarlo.** Por eso, mientras la cuenta del dueño está desactivada, nadie ve lo que compartió, y vuelve si se reactiva.
 - **Una app conectada no ve lo que uno debe**, porque son finanzas de otra persona, que no le dio permiso.
 
 ## El resumen del mes
