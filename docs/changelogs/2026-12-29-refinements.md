@@ -20,12 +20,14 @@ Cambios pequeños e independientes: el saldo del mes como porcentaje de las entr
 
 - Los campos de fecha se veían deshabilitados en el celular, aunque se podían usar.
 - El spec de los pipes de montos dependía de que otro registrara el locale `es-CL`.
+- Los tests e2e corrían sin la protección de `oidc-provider` contra direcciones internas, porque Jest aísla el `globalThis` donde Node guarda el despachador de `fetch`. `E2eEnvironment` se lo entrega, y un test comprueba el bloqueo. En la app siempre estuvo activa.
 
 ## Files of interest
 
 - `.github/workflows/tag-image.yml`
 - `apps/web/src/app/features/months/components/month-hero/month-hero.ts`
 - `apps/web/src/styles/ui.css`
+- `apps/api/test/e2e-environment.ts`
 - `apps/landing/src/utils/render-ledger.ts`
 
 ## Commits
@@ -35,3 +37,4 @@ Cambios pequeños e independientes: el saldo del mes como porcentaje de las entr
 - `11b17b5` — feat(web): show the balance as a percentage of the income
 - `aa0a53a` — feat(landing): show the balance percentage and drop the debit and credit labels
 - `ad05e8b` — fix(web): stop showing the date fields as disabled on phones
+- `83f6458` — test(oauth): protect the fetch of the e2e tests from internal addresses
