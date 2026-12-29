@@ -1,11 +1,11 @@
 info:
-    name: Unlink Contact
+    name: Share Contact
     type: http
-    seq: 3
+    seq: 8
 
 http:
-    method: DELETE
-    url: "{{BASE_URL}}/contact-links/{{CONTACT_ID}}"
+    method: PUT
+    url: "{{BASE_URL}}/contacts/{{CONTACT_ID}}/sharing"
     auth: inherit
 
 settings:
@@ -16,25 +16,26 @@ settings:
     forwardAuthorizationHeader: true
 
 docs: |-
-    # Unlink Contact
+    # Share Contact
 
-    Quita el vínculo de un contacto propio, activo o desactivado. La cuenta deja de ver lo que debe de inmediato. El contacto y la cuenta siguen igual.
+    Deja que la cuenta de esta instancia con el email del contacto vea su resumen de cada mes (`Debts`). Responde igual exista o no esa cuenta, y si se crea después, también lo ve. Repetirlo no cambia nada.
 
     **Auth:** Bearer token
 
     El token lo hereda de la carpeta, que usa la variable `{{TOKEN}}` que guarda `Login` en su script `after-response`: hay que loguearse antes.
 
-    Lleva `@Auth("contact-links:delete")`: `JwtAuthGuard` exige sesión y después `PermissionsGuard` exige el permiso `contact-links:delete`. Solo el rol `admin` lo tiene, a través de `contact-links:manage`; un usuario normal recibe 403.
+    Lleva `@Auth("contacts:update")`: `JwtAuthGuard` exige sesión y después `PermissionsGuard` exige el permiso `contacts:update`. El rol `user` y el rol `admin` lo tienen, a través de `contacts:manage`.
 
     ## Path params
-    - `contactId` (uuid) — id de un contacto propio. En la colección es `{{CONTACT_ID}}`, que setea `Create Contact`.
+    - `id` (uuid) — id del contacto. En la colección es `{{CONTACT_ID}}`, que setea `Create Contact`.
 
     ## Response 204
-    Sin body, también si el contacto no estaba vinculado.
+    Sin body.
 
     ## Errors
     - `401 UNAUTHORIZED` — falta el header `Authorization`, el esquema no es `Bearer`, el token está mal formado, expiró o se firmó con otro secreto, el usuario del token fue desactivado o borrado, o la sesión del token se cerró. Todos los casos responden igual.
     - `403 FORBIDDEN` — el usuario del token no tiene el permiso requerido.
-    - `400 BAD_REQUEST` — `contactId` no es un uuid válido.
-    - `404 CONTACT_NOT_FOUND` — el contacto no existe o es de otro usuario.
+    - `400 BAD_REQUEST` — `id` no es un uuid válido.
+    - `404 CONTACT_NOT_FOUND` — no existe el contacto, está desactivado, o es de otro usuario.
+    - `409 CONTACT_WITHOUT_EMAIL` — el contacto no tiene email.
     - `429 TOO_MANY_REQUESTS` — más de 300 requests por minuto desde la misma IP, sumando todas las rutas. Trae el header `Retry-After` con los segundos que faltan.

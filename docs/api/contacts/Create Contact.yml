@@ -51,7 +51,7 @@ docs: |-
 
     - `name` (string, obligatorio, 1 a 80 caracteres, con al menos una letra o un número). Se guarda sin espacios en los extremos. No es único.
     - `alias` (string o `null`, opcional), con las mismas reglas que `name`. No es único.
-    - `email` (string o `null`, opcional, email válido). Se guarda sin espacios en los extremos y en minúsculas. No se repite entre los contactos del usuario. No vincula el contacto con un usuario.
+    - `email` (string o `null`, opcional, email válido). Se guarda sin espacios en los extremos y en minúsculas. No se repite entre los contactos del usuario. No comparte nada con quien tenga una cuenta con ese email: eso lo hace `Share Contact`.
 
     ## Response 201
     ```json
@@ -60,6 +60,7 @@ docs: |-
       "name": "Prici",
       "alias": "La Pri",
       "email": "prici@correo.cl",
+      "sharedByEmail": false,
       "createdAt": "2026-12-01T12:00:00.000Z",
       "updatedAt": "2026-12-01T12:00:00.000Z",
       "deletedAt": null

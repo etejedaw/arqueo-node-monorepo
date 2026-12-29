@@ -45,6 +45,6 @@ docs: |-
     - `401 UNAUTHORIZED` — falta el header `Authorization`, el esquema no es `Bearer`, el token está mal formado, expiró o se firmó con otro secreto, el usuario del token fue desactivado o borrado, o la sesión del token se cerró. Todos los casos responden igual.
     - `403 FORBIDDEN` — el usuario del token no tiene el permiso requerido.
     - `400 BAD_REQUEST` — `creditorId` no es un uuid válido.
-    - `404 DEBT_NOT_FOUND` — esa persona no existe o no vinculó a quien pregunta. Todos los casos responden igual.
+    - `404 DEBT_NOT_FOUND` — esa persona no existe o no comparte con quien pregunta. Todos los casos responden igual.
     - `422 SUMMARY_OUT_OF_RANGE` — una línea, un subtotal o el total de un mes pasa de ±`Number.MAX_SAFE_INTEGER`.
     - `429 TOO_MANY_REQUESTS` — más de 300 requests por minuto desde la misma IP, sumando todas las rutas. Trae el header `Retry-After` con los segundos que faltan.

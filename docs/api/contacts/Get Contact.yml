@@ -36,6 +36,7 @@ docs: |-
       "name": "Prici",
       "alias": "La Pri",
       "email": "prici@correo.cl",
+      "sharedByEmail": false,
       "createdAt": "2026-12-01T12:00:00.000Z",
       "updatedAt": "2026-12-01T12:00:00.000Z",
       "deletedAt": null
