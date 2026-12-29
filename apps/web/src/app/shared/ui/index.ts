@@ -43,6 +43,8 @@ export type {
 	UiSegmentedControlSemantics,
 	UiSegmentedOption
 } from "./segmented-control/ui-segmented-control.model";
+export { UiSelect } from "./select/ui-select";
+export type { UiSelectOption } from "./select/ui-select.model";
 export type { UiSkeletonVariant } from "./skeleton/ui-skeleton";
 export { UiSkeleton } from "./skeleton/ui-skeleton";
 export { UiSwitch } from "./switch/ui-switch";
