@@ -148,6 +148,34 @@ describe("ContactSummariesService", () => {
 		});
 	});
 
+	describe("findAllOfContact", () => {
+		it("summarizes the months where the contact has lines, in one snapshot", async () => {
+			const november = { id: "p-11", year: 2026, month: 11 };
+			const december = { id: "p-12", year: 2026, month: 12 };
+			transactionsService.findAllByPeriod.mockImplementation(
+				(periodId: string) =>
+					Promise.resolve(periodId === december.id ? [ROW] : [])
+			);
+
+			const summaries = await service.findAllOfContact(
+				{ ...PRICI, email: null },
+				[
+					{ ...november, closedAt: null },
+					{ ...december, closedAt: null }
+				]
+			);
+
+			expect(
+				summaries.map(({ year, month, total }) => [year, month, total])
+			).toEqual([[2026, 12, 600]]);
+			expect(dataSource.transaction).toHaveBeenCalledTimes(1);
+			expect(sectionsService.findAllByPeriod).toHaveBeenCalledWith(
+				november.id,
+				manager
+			);
+		});
+	});
+
 	describe("findOneToSend", () => {
 		it("answers the summary with the address of its contact", async () => {
 			contactsService.findOne.mockResolvedValue({

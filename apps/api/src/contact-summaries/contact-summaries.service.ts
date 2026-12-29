@@ -11,7 +11,10 @@ import { hasLines, summarizeContact } from "./helpers/summarize-contact.helper";
 import type { ContactMonth } from "./interfaces/contact-month.interface";
 import type { ContactSummary } from "./interfaces/contact-summary.interface";
 import type { MonthContactSummary } from "./interfaces/month-contact-summary.interface";
+import type { PeriodSummary } from "./interfaces/period-summary.interface";
 import type { SendableSummary } from "./interfaces/sendable-summary.interface";
+import type { SummaryContact } from "./interfaces/summary-contact.interface";
+import type { SummaryPeriod } from "./interfaces/summary-period.interface";
 
 @Injectable()
 export class ContactSummariesService {
@@ -80,6 +83,28 @@ export class ContactSummariesService {
 		);
 	}
 
+	async findAllOfContact(
+		contact: SummaryContact,
+		periods: SummaryPeriod[]
+	): Promise<PeriodSummary[]> {
+		return await this.dataSource.transaction(
+			"REPEATABLE READ",
+			async manager => {
+				const summaries: PeriodSummary[] = [];
+				for (const period of periods) {
+					const contactMonth = await this.readPeriod(manager, period);
+					summaries.push({
+						year: period.year,
+						month: period.month,
+						...summarizeContact(contact, contactMonth)
+					});
+				}
+
+				return summaries.filter(summary => hasLines(summary));
+			}
+		);
+	}
+
 	async findOneToSend(
 		userId: string,
 		year: number,
@@ -99,13 +124,20 @@ export class ContactSummariesService {
 		year: number,
 		month: number
 	): Promise<ContactMonth> {
-		const { id, closedAt } = await this.periodsService.findOne(
+		const period = await this.periodsService.findOne(
 			userId,
 			year,
 			month,
 			manager
 		);
 
+		return await this.readPeriod(manager, period);
+	}
+
+	private async readPeriod(
+		manager: EntityManager,
+		{ id, closedAt }: SummaryPeriod
+	): Promise<ContactMonth> {
 		return {
 			closedAt,
 			sections: await this.sectionsService.findAllByPeriod(id, manager),

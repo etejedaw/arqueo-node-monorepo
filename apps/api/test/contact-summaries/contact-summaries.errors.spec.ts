@@ -3,7 +3,8 @@ import { ArgumentsHost } from "@nestjs/common";
 import {
 	ContactSummariesErrorsFilter,
 	ContactSummaryOutOfRangeError,
-	ContactWithoutEmailError
+	ContactWithoutEmailError,
+	DebtNotFoundError
 } from "../../src/contact-summaries/contact-summaries.errors";
 
 describe("contact-summaries errors", () => {
@@ -45,6 +46,23 @@ describe("contact-summaries errors", () => {
 			statusCode: 409,
 			code: "CONTACT_WITHOUT_EMAIL",
 			message: "The contact has no email"
+		});
+	});
+
+	it("answers DEBT_NOT_FOUND with status 404", () => {
+		const json = jest.fn();
+		const status = jest.fn(() => ({ json }));
+		const host = {
+			switchToHttp: () => ({ getResponse: () => ({ status }) })
+		} as unknown as ArgumentsHost;
+
+		new ContactSummariesErrorsFilter().catch(new DebtNotFoundError(), host);
+
+		expect(status).toHaveBeenCalledWith(404);
+		expect(json).toHaveBeenCalledWith({
+			statusCode: 404,
+			code: "DEBT_NOT_FOUND",
+			message: "There is nothing to show for that person or month"
 		});
 	});
 });

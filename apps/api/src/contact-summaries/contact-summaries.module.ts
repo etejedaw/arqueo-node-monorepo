@@ -12,6 +12,8 @@ import { UsersModule } from "../users/users.module";
 import { ContactSummariesController } from "./contact-summaries.controller";
 import { ContactSummariesErrorsFilter } from "./contact-summaries.errors";
 import { ContactSummariesService } from "./contact-summaries.service";
+import { DebtsController } from "./debts.controller";
+import { DebtsService } from "./debts.service";
 import { SectionNoticesMailerService } from "./section-notices-mailer.service";
 
 @Module({
@@ -25,9 +27,10 @@ import { SectionNoticesMailerService } from "./section-notices-mailer.service";
 		MailModule,
 		SectionNoticesModule
 	],
-	controllers: [ContactSummariesController],
+	controllers: [ContactSummariesController, DebtsController],
 	providers: [
 		ContactSummariesService,
+		DebtsService,
 		SectionNoticesMailerService,
 		{ provide: APP_FILTER, useClass: ContactSummariesErrorsFilter }
 	],

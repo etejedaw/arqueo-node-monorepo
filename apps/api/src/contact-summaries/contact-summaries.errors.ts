@@ -19,7 +19,16 @@ export class ContactWithoutEmailError extends DomainError {
 	}
 }
 
+export class DebtNotFoundError extends DomainError {
+	readonly code = "DEBT_NOT_FOUND";
+
+	constructor() {
+		super("There is nothing to show for that person or month");
+	}
+}
+
 export const ContactSummariesErrorsFilter = createErrorsFilter([
 	[ContactSummaryOutOfRangeError, HttpStatus.UNPROCESSABLE_ENTITY],
-	[ContactWithoutEmailError, HttpStatus.CONFLICT]
+	[ContactWithoutEmailError, HttpStatus.CONFLICT],
+	[DebtNotFoundError, HttpStatus.NOT_FOUND]
 ]);
