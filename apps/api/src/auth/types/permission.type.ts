@@ -5,6 +5,8 @@ export type Resource =
 	| "sections"
 	| "transactions"
 	| "contacts"
+	| "contact-links"
+	| "debts"
 	| "adjustments"
 	| "updates"
 	| "activity"

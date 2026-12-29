@@ -16,6 +16,7 @@ import { AddClosedAtToPeriods1798484703412 } from "../../../src/database/migrati
 import { AddSectionNotices1798488000000 } from "../../../src/database/migrations/1798488000000-AddSectionNotices";
 import { CreateSessions1798491770341 } from "../../../src/database/migrations/1798491770341-CreateSessions";
 import { CreateSecurityEvents1798525000000 } from "../../../src/database/migrations/1798525000000-CreateSecurityEvents";
+import { AddLinkedUserToContacts1798526000000 } from "../../../src/database/migrations/1798526000000-AddLinkedUserToContacts";
 import { SnakeNamingStrategy } from "../../../src/database/snake-naming.strategy";
 
 describe("databaseConfig", () => {
@@ -119,7 +120,8 @@ describe("databaseConfig", () => {
 			AddClosedAtToPeriods1798484703412,
 			AddSectionNotices1798488000000,
 			CreateSessions1798491770341,
-			CreateSecurityEvents1798525000000
+			CreateSecurityEvents1798525000000,
+			AddLinkedUserToContacts1798526000000
 		]);
 	});
 
