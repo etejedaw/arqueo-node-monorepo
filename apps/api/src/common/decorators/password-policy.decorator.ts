@@ -1,15 +1,18 @@
 import { applyDecorators } from "@nestjs/common";
-import { IsAlphanumeric, MaxLength, MinLength } from "class-validator";
+import { MaxLength, MinLength, ValidateBy } from "class-validator";
 
-export const PASSWORD_POLICY = {
-	minLength: 8,
-	maxLength: 15
-} as const;
+import {
+	hasRequiredCharacters,
+	PASSWORD_POLICY
+} from "../passwords/password-policy";
 
 export function PasswordPolicy(): PropertyDecorator {
 	return applyDecorators(
-		MinLength(PASSWORD_POLICY.minLength),
+		ValidateBy({
+			name: "hasRequiredCharacters",
+			validator: { validate: hasRequiredCharacters }
+		}),
 		MaxLength(PASSWORD_POLICY.maxLength),
-		IsAlphanumeric()
+		MinLength(PASSWORD_POLICY.minLength)
 	);
 }

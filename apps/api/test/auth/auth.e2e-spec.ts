@@ -114,6 +114,20 @@ useTestApp();
 
 describe("POST /api/v1/auth/login", () => {
 	describe("successful login", () => {
+		it.each(["9f3a0c7e", "Arriendo475000", "corta"])(
+			"still accepts the password %p, set before the current policy",
+			async password => {
+				await createAda(password);
+
+				const response = await loginRequest({
+					email: ADA_EMAIL,
+					password
+				});
+
+				expect(response.status).toBe(200);
+			}
+		);
+
 		it("answers 200 with only the access token", async () => {
 			await createAda();
 
