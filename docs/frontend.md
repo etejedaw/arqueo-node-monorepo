@@ -89,7 +89,7 @@ Los tokens y su rotación están en [`architecture.md`](architecture.md#autentic
 ### Idioma
 
 - **Lo que lee el usuario va en español; el código y los nombres de los tests, en inglés.**
-- **La interfaz habla como un libro contable:** "asiento" en vez de "fila", "entrada" y "salida" en vez de "ingreso" y "egreso", "Debe" y "Haber" en las páginas del libro, y "Libro" en la navegación. En el código siguen siendo `transaction`, `income` y `expense`.
+- **La interfaz habla como un libro contable:** "asiento" en vez de "fila", "entrada" y "salida" en vez de "ingreso" y "egreso", y "Libro" en la navegación. En el código siguen siendo `transaction`, `income` y `expense`.
 - **Los montos se formatean con el locale `es-CL` y van con `tabular-nums`**, para que las cifras de una columna queden alineadas. Siempre con `money` o `signedMoney`, nunca con el pipe `currency`, que escribe los negativos como "$-15.000" en vez de "−$15.000".
 - **Los montos parten ocultos en cada carga y al cerrar la sesión**, porque alguien puede estar mirando la pantalla; el ojo de la barra superior los muestra y no se recuerda. Por eso todo monto se pinta con `money`, `signedMoney` o `injectPrivateMoney()`, que lo tapan sin dejar ver su largo ni su signo. Las excepciones son los formularios de edición (`alwaysVisibleMoney`), donde hay que ver lo que se corrige, y lo que se comparte con un contacto.
 - **Una cuota se escribe "cuota 3 de 8"**, no "(3/8)", para que se lea igual en pantalla y en un lector.
