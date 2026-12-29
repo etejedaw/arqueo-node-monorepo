@@ -277,6 +277,27 @@ describe("notices of a shared section", () => {
 		expect(testMailbox().mails).toHaveLength(0);
 	});
 
+	it("does not tell about a new order of the rows, nor delays what is pending", async () => {
+		const { authorization, section } = await setup();
+		const first = await createTransaction(section.id, { sortOrder: 0 });
+		const second = await createTransaction(section.id, { sortOrder: 1 });
+		const reorder = async (transactionIds: string[]) =>
+			await send(
+				"put",
+				monthPath(MONTH, `/sections/${section.id}/transactions/order`),
+				authorization,
+				{ transactionIds }
+			);
+
+		expect((await reorder([second.id, first.id])).status).toBe(204);
+		expect(await notices().count()).toBe(0);
+
+		const added = await addRow(authorization, section.id);
+		const [pending] = await notices().find();
+		expect((await reorder([added, first.id, second.id])).status).toBe(204);
+		expect(await notices().find()).toEqual([pending]);
+	});
+
 	it("does not tell about the rows that a new month copies", async () => {
 		const { authorization, section } = await setup();
 		await addRow(authorization, section.id, { recurring: true });

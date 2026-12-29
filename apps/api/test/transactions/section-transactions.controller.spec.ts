@@ -16,12 +16,16 @@ const SECTION_ID = "c4e1a7d2-52b8-4f0c-8a39-6e7d1b2f9c03";
 describe("SectionTransactionsController", () => {
 	let controller: SectionTransactionsController;
 	let periodsService: { findOne: jest.Mock };
-	let transactionsService: { payAllInSection: jest.Mock };
+	let transactionsService: {
+		payAllInSection: jest.Mock;
+		reorderSection: jest.Mock;
+	};
 
 	beforeEach(async () => {
 		periodsService = { findOne: jest.fn().mockResolvedValue(PERIOD) };
 		transactionsService = {
-			payAllInSection: jest.fn().mockResolvedValue(undefined)
+			payAllInSection: jest.fn().mockResolvedValue(undefined),
+			reorderSection: jest.fn().mockResolvedValue(undefined)
 		};
 
 		const moduleRef = await Test.createTestingModule({
@@ -52,16 +56,35 @@ describe("SectionTransactionsController", () => {
 		);
 	});
 
-	it("asks for the permission to update transactions", () => {
-		const handler = Object.getOwnPropertyDescriptor(
-			SectionTransactionsController.prototype,
-			"payAll"
-		)?.value as object;
+	it("saves the order of the rows of a section", async () => {
+		const order = { transactionIds: [SECTION_ID] };
 
-		expect(Reflect.getMetadata(PERMISSIONS_KEY, handler)).toEqual([
-			"transactions:update"
-		]);
+		await expect(
+			controller.reorder(USER, 2026, 9, SECTION_ID, order)
+		).resolves.toBeUndefined();
+
+		expect(transactionsService.reorderSection).toHaveBeenCalledWith(
+			USER.id,
+			2026,
+			9,
+			SECTION_ID,
+			order
+		);
 	});
+
+	it.each(["payAll", "reorder"])(
+		"asks for the permission to update transactions in %s",
+		method => {
+			const handler = Object.getOwnPropertyDescriptor(
+				SectionTransactionsController.prototype,
+				method
+			)?.value as object;
+
+			expect(Reflect.getMetadata(PERMISSIONS_KEY, handler)).toEqual([
+				"transactions:update"
+			]);
+		}
+	);
 
 	it("propagates PeriodNotFoundError without calling the transactions service", async () => {
 		periodsService.findOne.mockRejectedValue(

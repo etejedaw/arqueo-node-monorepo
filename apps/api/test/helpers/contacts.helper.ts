@@ -5,7 +5,7 @@ import { api } from "./app.helper";
 import { createUserWithSession } from "./auth.helper";
 import { createPeriod } from "./factories.helper";
 
-export type Method = "get" | "post" | "patch" | "delete";
+export type Method = "get" | "post" | "put" | "patch" | "delete";
 
 export const YEAR = 2026;
 export const UNKNOWN_ID = "00000000-0000-4000-8000-000000000000";

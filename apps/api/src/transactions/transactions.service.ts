@@ -15,6 +15,7 @@ import { SectionNoticesService } from "../section-notices/section-notices.servic
 import { SectionsService } from "../sections/sections.service";
 import { CreateTransactionDto } from "./dto/create-transaction.dto";
 import { CreateTransactionItemDto } from "./dto/create-transaction-item.dto";
+import { ReorderSectionTransactionsDto } from "./dto/reorder-section-transactions.dto";
 import { UpdateTransactionDto } from "./dto/update-transaction.dto";
 import { Transaction } from "./entities/transaction.entity";
 import { TransactionItem } from "./entities/transaction-item.entity";
@@ -54,6 +55,7 @@ import {
 	ItemsWithOwnAmountError,
 	TransactionAmountFromItemsError,
 	TransactionNotFoundError,
+	TransactionOrderOutdatedError,
 	TransactionSeriesChangedError
 } from "./transactions.errors";
 import type { SeriesChange } from "./types/series-change.type";
@@ -370,6 +372,48 @@ export class TransactionsService {
 				{ id: In(unpaid.map(({ id }) => id)) },
 				{ paid: true, paidAt: new Date() }
 			);
+		});
+	}
+
+	async reorderSection(
+		userId: string,
+		year: number,
+		month: number,
+		sectionId: string,
+		{ transactionIds }: ReorderSectionTransactionsDto
+	): Promise<void> {
+		const orderedIds = transactionIds.map(id => id.toLowerCase());
+
+		await this.transactionsRepository.manager.transaction(async manager => {
+			const period = await this.periodsService.findOpenForUpdate(
+				userId,
+				year,
+				month,
+				manager
+			);
+			await this.lockSectionForShare(manager, period.id, sectionId);
+			const transactions = await manager.find(Transaction, {
+				where: { sectionId },
+				order: { id: "ASC" },
+				lock: { mode: "pessimistic_write" }
+			});
+			const transactionsById = new Map(
+				transactions.map(transaction => [transaction.id, transaction])
+			);
+			const ordered = orderedIds.flatMap(
+				id => transactionsById.get(id) ?? []
+			);
+			if (
+				orderedIds.length !== transactions.length ||
+				new Set(ordered).size !== transactions.length
+			)
+				throw new TransactionOrderOutdatedError(sectionId);
+
+			ordered.forEach((transaction, sortOrder) => {
+				transaction.sortOrder = sortOrder;
+			});
+
+			await manager.save(ordered);
 		});
 	}
 

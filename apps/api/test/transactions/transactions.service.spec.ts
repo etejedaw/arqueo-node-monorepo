@@ -23,6 +23,7 @@ import {
 	TransactionAlreadyInSeriesError,
 	TransactionAmountFromItemsError,
 	TransactionNotFoundError,
+	TransactionOrderOutdatedError,
 	TransactionSeriesChangedError
 } from "../../src/transactions/transactions.errors";
 import { TransactionsService } from "../../src/transactions/transactions.service";
@@ -207,7 +208,7 @@ function createManagerMock() {
 describe("TransactionsService", () => {
 	let service: TransactionsService;
 	let manager: ReturnType<typeof createManagerMock>;
-	let periodsService: { assertOpen: jest.Mock };
+	let periodsService: { assertOpen: jest.Mock; findOpenForUpdate: jest.Mock };
 	let sectionsService: { findOne: jest.Mock };
 	let splitsService: { findAll: jest.Mock; replace: jest.Mock };
 	let debtorsService: Record<
@@ -231,7 +232,8 @@ describe("TransactionsService", () => {
 	beforeEach(async () => {
 		manager = createManagerMock();
 		periodsService = {
-			assertOpen: jest.fn().mockResolvedValue(undefined)
+			assertOpen: jest.fn().mockResolvedValue(undefined),
+			findOpenForUpdate: jest.fn().mockResolvedValue(PERIOD)
 		};
 		sectionsService = { findOne: jest.fn() };
 		splitsService = {
@@ -1028,6 +1030,86 @@ describe("TransactionsService", () => {
 				service.payAllInSection(PERIOD_ID, SECTION_ID)
 			).rejects.toBe(notFound);
 			expect(manager.update).not.toHaveBeenCalled();
+		});
+	});
+
+	describe("reorderSection", () => {
+		const reorder = (transactionIds: string[]) =>
+			service.reorderSection(PERIOD.userId, 2026, 9, SECTION_ID, {
+				transactionIds
+			});
+
+		beforeEach(() => {
+			manager.find.mockResolvedValue([
+				buildLockedTransaction({ sortOrder: 7 }),
+				buildLockedTransaction({ id: FOLLOWING_ID, sortOrder: 7 })
+			]);
+		});
+
+		it("locks the month, the section and then its rows, ordered by id", async () => {
+			await reorder([TRANSACTION_ID, FOLLOWING_ID]);
+
+			expect(periodsService.findOpenForUpdate).toHaveBeenCalledWith(
+				PERIOD.userId,
+				2026,
+				9,
+				manager
+			);
+			expect(manager.findOne).toHaveBeenCalledWith("Section", {
+				where: { id: SECTION_ID, periodId: PERIOD_ID },
+				lock: { mode: "pessimistic_read" }
+			});
+			expect(manager.find).toHaveBeenCalledWith(Transaction, {
+				where: { sectionId: SECTION_ID },
+				order: { id: "ASC" },
+				lock: { mode: "pessimistic_write" }
+			});
+			const [monthLocked, sectionLocked, rowsLocked] = [
+				periodsService.findOpenForUpdate,
+				manager.findOne,
+				manager.find
+			].map(({ mock }) => mock.invocationCallOrder[0]);
+			expect(monthLocked).toBeLessThan(sectionLocked);
+			expect(sectionLocked).toBeLessThan(rowsLocked);
+		});
+
+		it("numbers the rows from zero in the given order, whatever the case of the ids", async () => {
+			await reorder([FOLLOWING_ID.toUpperCase(), TRANSACTION_ID]);
+
+			expect(manager.save).toHaveBeenCalledTimes(1);
+			const [saved] = manager.save.mock.calls[0] as unknown as [
+				Transaction[]
+			];
+			expect(saved.map(({ id, sortOrder }) => [id, sortOrder])).toEqual([
+				[FOLLOWING_ID, 0],
+				[TRANSACTION_ID, 1]
+			]);
+		});
+
+		it.each([
+			["a missing row", [TRANSACTION_ID]],
+			["a repeated row", [TRANSACTION_ID, TRANSACTION_ID]],
+			["a row of another section", [TRANSACTION_ID, CONTACT_ID]],
+			[
+				"an extra repeated row",
+				[TRANSACTION_ID, FOLLOWING_ID, TRANSACTION_ID]
+			],
+			["no rows", []]
+		])(
+			"throws TransactionOrderOutdatedError with %s",
+			async (_label, transactionIds) => {
+				await expect(reorder(transactionIds)).rejects.toBeInstanceOf(
+					TransactionOrderOutdatedError
+				);
+				expect(manager.save).not.toHaveBeenCalled();
+			}
+		);
+
+		it("propagates the error of a section that is not in the month", async () => {
+			const notFound = givenSectionMissing();
+
+			await expect(reorder([])).rejects.toBe(notFound);
+			expect(manager.find).not.toHaveBeenCalled();
 		});
 	});
 

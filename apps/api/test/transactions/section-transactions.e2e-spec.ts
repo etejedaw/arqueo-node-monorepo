@@ -632,6 +632,394 @@ describe("PATCH /api/v1/periods/:year/:month/sections/:id/transactions", () => {
 	});
 });
 
+describe("PUT /api/v1/periods/:year/:month/sections/:id/transactions/order", () => {
+	async function setupOrder() {
+		const context = await setupSection();
+		const rows = [0, 1, 5].map(
+			async sortOrder =>
+				await createTransaction(context.section.id, { sortOrder })
+		);
+		const [rent, water, power] = await Promise.all(rows);
+		const before: [string, number][] = [
+			[rent.id, 0],
+			[water.id, 1],
+			[power.id, 5]
+		];
+
+		return { ...context, rent, water, power, before };
+	}
+
+	it("saves the whole order from zero and lists the rows in it", async () => {
+		const { authorization, section, rent, water, power } =
+			await setupOrder();
+
+		expectNoContent(
+			await putOrder(authorization, section.id, [
+				power.id,
+				rent.id,
+				water.id
+			])
+		);
+
+		expect(await orderOf(section.id)).toEqual([
+			[power.id, 0],
+			[rent.id, 1],
+			[water.id, 2]
+		]);
+		const listed = await api()
+			.get(`/api/v1/periods/${YEAR}/${MONTH}/transactions`)
+			.set("Authorization", authorization);
+		expect((listed.body as Transaction[]).map(({ id }) => id)).toEqual([
+			power.id,
+			rent.id,
+			water.id
+		]);
+	});
+
+	it("changes only the order of the rows", async () => {
+		const { authorization, section } = await setupSection();
+		const first = await createPaidRow(section.id);
+		const second = await createTransaction(section.id, {
+			notes: "Con boleta",
+			shareType: "fixed",
+			shareValue: 10_000,
+			sortOrder: 4
+		});
+		await createTransactionItem(second.id);
+		const before = await storedRows([first, second]);
+
+		expectNoContent(
+			await putOrder(authorization, section.id, [second.id, first.id])
+		);
+
+		const after = await storedRows([first, second]);
+		expect(after).toEqual([
+			Object.assign(before[0], {
+				sortOrder: 1,
+				updatedAt: after[0].updatedAt
+			}),
+			Object.assign(before[1], {
+				sortOrder: 0,
+				updatedAt: after[1].updatedAt
+			})
+		]);
+	});
+
+	it("accepts the same order twice and ids in uppercase", async () => {
+		const { authorization, section, rent, water, power } =
+			await setupOrder();
+		const ids = [water.id, power.id, rent.id].map(id => id.toUpperCase());
+
+		expectNoContent(await putOrder(authorization, section.id, ids));
+		expectNoContent(await putOrder(authorization, section.id, ids));
+
+		expect(await orderOf(section.id)).toEqual([
+			[water.id, 0],
+			[power.id, 1],
+			[rent.id, 2]
+		]);
+	});
+
+	it("accepts an empty order for a section without rows", async () => {
+		const { authorization, section } = await setupSection();
+
+		expectNoContent(await putOrder(authorization, section.id, []));
+	});
+
+	it("does not touch the other sections nor the same series in the next months", async () => {
+		const { user, authorization, periodId, section } = await setupSection({
+			code: "hogar"
+		});
+		const october = await createPeriod(user.id, YEAR, MONTH + 1);
+		const next = await createSection(october.id, { code: "hogar" });
+		const sibling = await createSection(periodId);
+		await createRows(sibling.id, 2);
+		const ids: string[] = [];
+		for (const sortOrder of [3, 4]) {
+			const { id: seriesId } = await createSeries(user.id);
+			const row = await createTransaction(section.id, {
+				seriesId,
+				sortOrder
+			});
+			await createTransaction(next.id, { seriesId, sortOrder });
+			ids.push(row.id);
+		}
+		const before = [await orderOf(sibling.id), await orderOf(next.id)];
+
+		expectNoContent(
+			await putOrder(authorization, section.id, ids.reverse())
+		);
+
+		expect([await orderOf(sibling.id), await orderOf(next.id)]).toEqual(
+			before
+		);
+	});
+
+	it.each(["missing", "repeated", "repeated extra", "unknown", "empty"])(
+		"answers 409 for an order with rows %s and changes nothing",
+		async kind => {
+			const { authorization, section, rent, water, power, before } =
+				await setupOrder();
+			const orders: Record<string, string[]> = {
+				missing: [power.id, water.id],
+				repeated: [power.id, water.id, water.id],
+				"repeated extra": [power.id, water.id, rent.id, water.id],
+				unknown: [power.id, water.id, UNKNOWN_ID],
+				empty: []
+			};
+
+			expectError(
+				await putOrder(authorization, section.id, orders[kind]),
+				409,
+				"TRANSACTION_ORDER_OUTDATED"
+			);
+			expect(await orderOf(section.id)).toEqual(before);
+		}
+	);
+
+	it("answers 409 for a row of another section or another user", async () => {
+		const { authorization, periodId, section, rent, water, power, before } =
+			await setupOrder();
+		const other = await setupSection();
+		const foreign = [
+			await createTransaction((await createSection(periodId)).id),
+			await createTransaction(other.section.id)
+		];
+
+		for (const { id } of foreign)
+			for (const ids of [
+				[rent.id, water.id, id],
+				[rent.id, water.id, power.id, id]
+			])
+				expectError(
+					await putOrder(authorization, section.id, ids),
+					409,
+					"TRANSACTION_ORDER_OUTDATED"
+				);
+
+		expect(await orderOf(section.id)).toEqual(before);
+	});
+
+	it.each([null, "abc", {}, 9, ["abc"], [null], [9], [[]]])(
+		"answers 422 for transactionIds %j",
+		async transactionIds => {
+			const { authorization, section, before } = await setupOrder();
+
+			expectValidationError(
+				await sendOrder(authorization, section.id, { transactionIds }),
+				["transactionIds"]
+			);
+			expect(await orderOf(section.id)).toEqual(before);
+		}
+	);
+
+	it("answers 422 without transactionIds and for a field it does not know", async () => {
+		const { authorization, section } = await setupSection();
+
+		expectValidationError(await sendOrder(authorization, section.id, {}), [
+			"transactionIds"
+		]);
+		expectUnknownFields(
+			await sendOrder(authorization, section.id, {
+				transactionIds: [],
+				scope: "following"
+			}),
+			["scope"]
+		);
+	});
+
+	it("answers 401 without a token and changes nothing", async () => {
+		const { section, rent, water, power, before } = await setupOrder();
+
+		expectError(
+			await api()
+				.put(`${sectionTransactionsPath(section.id)}/order`)
+				.send({ transactionIds: [power.id, water.id, rent.id] }),
+			401,
+			"UNAUTHORIZED"
+		);
+		expect(await orderOf(section.id)).toEqual(before);
+	});
+
+	it("answers 404 for a section of another user, of another month or unknown", async () => {
+		const { user, authorization } = await setupSection();
+		const other = await setupOrder();
+		const october = await createPeriod(user.id, YEAR, MONTH + 1);
+		const next = await createSection(october.id);
+
+		for (const id of [other.section.id, next.id, UNKNOWN_ID])
+			expectError(
+				await putOrder(authorization, id, []),
+				404,
+				"SECTION_NOT_FOUND"
+			);
+		expect(await orderOf(other.section.id)).toEqual(other.before);
+	});
+
+	it("answers 404 when the month does not exist", async () => {
+		const { authorization, section } = await setupSection();
+
+		expectError(
+			await sendOrder(
+				authorization,
+				section.id,
+				{ transactionIds: [] },
+				MONTH + 1
+			),
+			404,
+			"PERIOD_NOT_FOUND"
+		);
+	});
+
+	it.each(["0", "13", "abc", "9.5"])(
+		"answers 400 for the month %p",
+		async month => {
+			const { authorization, section } = await setupSection();
+
+			expectError(
+				await sendOrder(
+					authorization,
+					section.id,
+					{ transactionIds: [] },
+					month
+				),
+				400
+			);
+		}
+	);
+
+	it("answers 400 for a section id that is not a uuid", async () => {
+		const { authorization } = await setupSection();
+
+		expectError(
+			await putOrder(authorization, "abc", []),
+			400,
+			"BAD_REQUEST"
+		);
+	});
+
+	it("keeps one whole order when two arrive at once", async () => {
+		const { authorization, section, rent, water, power } =
+			await setupOrder();
+		const orders = [
+			[power.id, water.id, rent.id],
+			[water.id, rent.id, power.id]
+		];
+
+		const responses = await Promise.all(
+			orders.map(ids => putOrder(authorization, section.id, ids))
+		);
+
+		responses.forEach(expectNoContent);
+		const saved = await orderOf(section.id);
+		expect(saved.map(([, sortOrder]) => sortOrder)).toEqual([0, 1, 2]);
+		expect(orders).toContainEqual(saved.map(([id]) => id));
+	});
+
+	it("answers 409 when a row was being added", async () => {
+		const { authorization, periodId, section, rent, water, power, before } =
+			await setupOrder();
+		const otherTab = await holdChange(
+			"SELECT id FROM periods WHERE id = $1 FOR SHARE",
+			[periodId]
+		);
+		await otherTab.manager.insert(Transaction, {
+			sectionId: section.id,
+			description: "Gas",
+			amount: 10_000,
+			sortOrder: 6
+		});
+
+		const ordering = putOrder(authorization, section.id, [
+			power.id,
+			water.id,
+			rent.id
+		]);
+		const wasWaiting = await waitForLockWaiter();
+		await commit(otherTab);
+
+		expectError(await ordering, 409, "TRANSACTION_ORDER_OUTDATED");
+		expect(wasWaiting).toBe(true);
+		expect((await orderOf(section.id)).slice(0, 3)).toEqual(before);
+	});
+
+	it("answers 409 when a row was being deleted", async () => {
+		const { authorization, section, rent, water, power } =
+			await setupOrder();
+		const otherTab = await holdChange(
+			"DELETE FROM transactions WHERE id = $1",
+			[water.id]
+		);
+
+		const ordering = putOrder(authorization, section.id, [
+			power.id,
+			water.id,
+			rent.id
+		]);
+		const wasWaiting = await waitForLockWaiter();
+		await commit(otherTab);
+
+		expectError(await ordering, 409, "TRANSACTION_ORDER_OUTDATED");
+		expect(wasWaiting).toBe(true);
+		expect(await orderOf(section.id)).toEqual([
+			[rent.id, 0],
+			[power.id, 5]
+		]);
+	});
+
+	it("never answers 500 when rows are added, edited, moved, paid and deleted at once", async () => {
+		const { authorization, periodId, section, rent, water, power } =
+			await setupOrder();
+		const other = await createSection(periodId);
+
+		const [ordered, ...others] = await Promise.all([
+			putOrder(authorization, section.id, [power.id, water.id, rent.id]),
+			patchRow(authorization, rent.id, { amount: 1 }),
+			patchRow(authorization, water.id, { sectionId: other.id }),
+			paySection(authorization, section.id),
+			api().delete(rowPath(power.id)).set("Authorization", authorization),
+			api()
+				.post(`/api/v1/periods/${YEAR}/${MONTH}/transactions`)
+				.set("Authorization", authorization)
+				.send({ sectionId: section.id, description: "Gas", amount: 1 })
+		]);
+
+		expect([204, 409]).toContain(ordered.status);
+		expect(others.map(({ status }) => status)).toEqual([
+			200, 200, 204, 200, 201
+		]);
+	});
+});
+
+async function sendOrder(
+	authorization: string,
+	sectionId: string,
+	body: object,
+	month: number | string = MONTH
+): Promise<Response> {
+	return await api()
+		.put(`${sectionTransactionsPath(sectionId, YEAR, month)}/order`)
+		.set("Authorization", authorization)
+		.send(body);
+}
+
+async function putOrder(
+	authorization: string,
+	sectionId: string,
+	transactionIds: string[]
+): Promise<Response> {
+	return await sendOrder(authorization, sectionId, { transactionIds });
+}
+
+async function orderOf(sectionId: string): Promise<[string, number][]> {
+	const rows = await testApp()
+		.get(DataSource)
+		.getRepository(Transaction)
+		.find({ where: { sectionId }, order: { sortOrder: "ASC" } });
+
+	return rows.map(({ id, sortOrder }) => [id, sortOrder]);
+}
+
 function sectionTransactionsPath(
 	sectionId: string,
 	year: number | string = YEAR,

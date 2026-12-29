@@ -15,12 +15,14 @@ import {
 	TransactionHasOwnAmountError,
 	TransactionItemNotFoundError,
 	TransactionNotFoundError,
+	TransactionOrderOutdatedError,
 	TransactionSeriesChangedError,
 	TransactionsErrorsFilter,
 	TransactionShareOutOfRangeError
 } from "../../src/transactions/transactions.errors";
 
 const TRANSACTION_ID = "5d0c8f3e-7a21-4b6e-9f43-2c1d0e9b8a76";
+const SECTION_ID = "0f1e2d3c-4b5a-4968-8776-655443322110";
 const ITEM_ID = "1b2c3d4e-5f60-4718-8a9b-0c1d2e3f4a5b";
 
 describe("transactions errors", () => {
@@ -91,6 +93,13 @@ describe("transactions errors", () => {
 			statusCode: 409,
 			code: "TRANSACTION_ALREADY_IN_SERIES",
 			message: "The transaction already belongs to a series"
+		},
+		{
+			error: new TransactionOrderOutdatedError(SECTION_ID),
+			statusCode: 409,
+			code: "TRANSACTION_ORDER_OUTDATED",
+			message:
+				"The order does not match the current transactions of the section"
 		}
 	])(
 		"answers $code with status $statusCode and its Spanish message",
@@ -180,7 +189,8 @@ describe("transactions errors", () => {
 			InvalidDebtorError,
 			InvalidPaidError,
 			InstallmentAlreadySetError,
-			TransactionAlreadyInSeriesError
+			TransactionAlreadyInSeriesError,
+			TransactionOrderOutdatedError
 		]);
 	});
 

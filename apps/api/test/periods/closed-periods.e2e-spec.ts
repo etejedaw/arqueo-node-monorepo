@@ -356,6 +356,22 @@ describe("writing in a closed month", () => {
 		);
 	});
 
+	it("rejects reordering the rows of a section", async () => {
+		const { authorization, section, transaction } = await givenLedger();
+		await close(authorization);
+
+		expectError(
+			await send(
+				authorization,
+				"put",
+				`${MONTH_PATH}/sections/${section.id}/transactions/order`,
+				{ transactionIds: [transaction.id] }
+			),
+			409,
+			"PERIOD_CLOSED"
+		);
+	});
+
 	it("never changes a row after the month was closed at the same time", async () => {
 		const { authorization, transaction } = await givenLedger();
 

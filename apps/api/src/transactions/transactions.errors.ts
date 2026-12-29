@@ -142,6 +142,16 @@ export class TransactionAlreadyInSeriesError extends DomainError {
 	}
 }
 
+export class TransactionOrderOutdatedError extends DomainError {
+	readonly code = "TRANSACTION_ORDER_OUTDATED";
+
+	constructor(readonly sectionId: string) {
+		super(
+			"The order does not match the current transactions of the section"
+		);
+	}
+}
+
 export class TransactionSeriesChangedError extends Error {
 	constructor(readonly transactionId: string) {
 		super(
@@ -164,5 +174,6 @@ export const TransactionsErrorsFilter = createErrorsFilter([
 	[InvalidDebtorError, HttpStatus.UNPROCESSABLE_ENTITY],
 	[InvalidPaidError, HttpStatus.UNPROCESSABLE_ENTITY],
 	[InstallmentAlreadySetError, HttpStatus.CONFLICT],
-	[TransactionAlreadyInSeriesError, HttpStatus.CONFLICT]
+	[TransactionAlreadyInSeriesError, HttpStatus.CONFLICT],
+	[TransactionOrderOutdatedError, HttpStatus.CONFLICT]
 ]);
