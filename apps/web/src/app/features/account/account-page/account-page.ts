@@ -1,6 +1,7 @@
 import {
 	ChangeDetectionStrategy,
 	Component,
+	computed,
 	inject,
 	signal
 } from "@angular/core";
@@ -16,6 +17,7 @@ const SECTIONS: readonly AccountSection[] = [
 	{ path: "security", name: "Seguridad", icon: "lock" },
 	{ path: "activity", name: "Actividad", icon: "history" },
 	{ path: "integrations", name: "Integraciones", icon: "extension" },
+	{ path: "users", name: "Usuarios", icon: "group", adminOnly: true },
 	{ path: "releases", name: "Novedades", icon: "campaign" }
 ];
 
@@ -38,7 +40,9 @@ export class AccountPage {
 		this.auth.user() === null
 	).asReadonly();
 
-	protected readonly sections = SECTIONS;
+	protected readonly sections = computed(() =>
+		SECTIONS.filter(({ adminOnly }) => !adminOnly || this.auth.isAdmin())
+	);
 	protected readonly user = this.auth.user;
 	protected readonly missingProfile = rxResource({
 		params: () => this.openedWithoutProfile() || undefined,

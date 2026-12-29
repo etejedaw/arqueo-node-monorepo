@@ -1,0 +1,135 @@
+<section
+	aria-labelledby="users-heading"
+	class="rounded-page border border-line-hover bg-surface p-[18px] shadow-card sm:p-8"
+>
+	<div class="flex flex-wrap items-start justify-between gap-x-6 gap-y-4">
+		<div class="min-w-0 flex-1 basis-[260px]">
+			<h2 id="users-heading" class="m-0 text-2xl text-fg">Usuarios</h2>
+			<p class="m-0 mt-2 max-w-prose text-base text-fg-secondary">
+				Quienes pueden entrar a este Arqueo. Administras sus cuentas,
+				pero no ves sus finanzas.
+			</p>
+		</div>
+		@if (users.hasValue()) {
+		<button
+			uiButton
+			type="button"
+			class="shrink-0 max-sm:!min-h-[44px] max-sm:w-full tap:!min-h-[44px]"
+			(click)="openEditor(null)"
+		>
+			<span aria-hidden="true" class="material-icons text-lg"
+				>person_add</span
+			>
+			Nuevo usuario
+		</button>
+		}
+	</div>
+
+	@if (users.hasValue()) {
+	<ul aria-label="Usuarios" class="m-0 mt-4 list-none p-0">
+		@for (user of rows(); track user.id) {
+		<li
+			class="flex items-center gap-4 border-line py-4 not-first:border-t last:pb-0"
+			[attr.aria-busy]="busyIds().has(user.id) || null"
+		>
+			<span
+				aria-hidden="true"
+				class="grid size-[44px] shrink-0 place-items-center rounded-full font-semibold max-sm:hidden"
+				[class]="
+					user.deletedAt
+						? 'bg-tint text-fg-muted'
+						: 'bg-brand-subtle text-brand'
+				"
+				>{{ user.name.charAt(0).toUpperCase() }}</span
+			>
+			<div class="min-w-0 flex-1">
+				<p
+					class="m-0 flex flex-wrap items-center gap-x-2 gap-y-1 text-row font-semibold text-fg"
+				>
+					<span class="min-w-0 wrap-anywhere">{{ user.name }}</span>
+					@for (badge of badgesOf(user); track badge) {
+					<span
+						class="inline-flex min-h-[24px] items-center rounded-full px-2.5 text-compact font-medium"
+						[class]="
+							badge === 'Tú'
+								? 'bg-brand-subtle text-brand'
+								: 'bg-tint text-fg-secondary'
+						"
+						>{{ badge }}</span
+					>
+					}
+				</p>
+				<p class="m-0 text-base wrap-anywhere text-fg-secondary">
+					{{ user.email }}
+				</p>
+				@if (linkedContactOf(user); as contact) {
+				<p
+					class="m-0 mt-1 flex items-center gap-1.5 text-caption text-fg-muted"
+				>
+					<span aria-hidden="true" class="material-icons !text-sm"
+						>link</span
+					>
+					<span class="min-w-0 wrap-anywhere"
+						>Vinculado con {{ contact.name }}{{ contact.deletedAt ?
+						" (desactivado)" : "" }}, en tus contactos</span
+					>
+				</p>
+				}
+			</div>
+			<ui-action-menu
+				[label]="'Acciones de ' + user.name"
+				[heading]="user.name"
+				[items]="actionsOf(user)"
+				(selected)="onAction(user, $event)"
+			/>
+		</li>
+		}
+	</ul>
+	<p class="m-0 mt-5 border-t border-line pt-4 text-caption text-fg-muted">
+		Tu propia cuenta no se desactiva ni se borra desde aquí: eso lo hace
+		otro administrador. Tu contraseña se cambia en Seguridad.
+	</p>
+	@if (linking.error()) {
+	<ui-alert class="mt-4" tone="warning"
+		>No pudimos cargar tus contactos, así que por ahora no se pueden
+		vincular.
+		<button
+			type="button"
+			class="inline-flex min-h-[24px] cursor-pointer items-center border-0 bg-transparent p-0 font-medium underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand tap:min-h-[44px]"
+			(click)="linking.reload()"
+		>
+			Reintentar
+		</button></ui-alert
+	>
+	} } @else if (users.error()) {
+	<ui-alert class="mt-5"
+		>No pudimos cargar los usuarios. Puede ser la conexión o el
+		servidor.</ui-alert
+	>
+	<button
+		uiButton
+		variant="secondary"
+		type="button"
+		class="mt-4 max-sm:!min-h-[44px] max-sm:w-full tap:!min-h-[44px]"
+		(click)="reload()"
+	>
+		<span aria-hidden="true" class="material-icons text-lg">refresh</span>
+		Reintentar
+	</button>
+	} @else {
+	<div aria-hidden="true" class="mt-4">
+		@for (row of skeletonRows; track row) {
+		<div
+			class="flex items-center gap-4 border-line py-4 not-first:border-t"
+		>
+			<ui-skeleton class="size-[44px] !rounded-full max-sm:hidden" />
+			<div class="flex flex-col gap-3">
+				<ui-skeleton variant="text" class="w-32" />
+				<ui-skeleton variant="text" class="w-52" />
+			</div>
+		</div>
+		}
+	</div>
+	<p class="sr-only" role="status">Cargando los usuarios</p>
+	}
+</section>

@@ -1,5 +1,6 @@
 import { type Routes } from "@angular/router";
 
+import { adminGuard } from "./core/guards/admin-guard";
 import { authGuard } from "./core/guards/auth-guard";
 import { guestGuard } from "./core/guards/guest-guard";
 import {
@@ -7,6 +8,7 @@ import {
 	isContactPath,
 	monthContactsTitle
 } from "./features/contact-summary/contact-summary-route";
+import { creditorPath } from "./features/debts/debts-route";
 import {
 	isMonthPath,
 	monthTitle,
@@ -58,6 +60,23 @@ export const routes: Routes = [
 					)
 			},
 			{
+				path: "debts",
+				pathMatch: "full",
+				title: "Lo que debo · Arqueo",
+				loadComponent: () =>
+					import("./features/debts/debts-page/debts-page").then(
+						m => m.DebtsPage
+					)
+			},
+			{
+				matcher: creditorPath,
+				title: "Lo que debo · Arqueo",
+				loadComponent: () =>
+					import("./features/debts/creditor-page/creditor-page").then(
+						m => m.CreditorPage
+					)
+			},
+			{
 				path: "account",
 				loadComponent: () =>
 					import("./features/account/account-page/account-page").then(
@@ -95,6 +114,15 @@ export const routes: Routes = [
 						loadComponent: () =>
 							import("./features/account/components/connected-apps/connected-apps").then(
 								m => m.ConnectedApps
+							)
+					},
+					{
+						path: "users",
+						title: "Usuarios · Arqueo",
+						canActivate: [adminGuard],
+						loadComponent: () =>
+							import("./features/account/users-page/users-page").then(
+								m => m.UsersPage
 							)
 					},
 					{

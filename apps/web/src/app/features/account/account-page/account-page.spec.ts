@@ -43,7 +43,7 @@ class TestShell {}
 describe("AccountPage", () => {
 	let httpTesting: HttpTestingController;
 
-	async function renderPage(profileLoaded: boolean) {
+	async function renderPage(profileLoaded: boolean, profile = ada) {
 		await render(TestShell, {
 			routes,
 			initialRoute: "/account/profile",
@@ -52,7 +52,7 @@ describe("AccountPage", () => {
 				httpTesting = testBed.inject(HttpTestingController);
 				if (profileLoaded) {
 					testBed.inject(AuthService).loadUser().subscribe();
-					httpTesting.expectOne("/api/v1/users/me").flush(ada);
+					httpTesting.expectOne("/api/v1/users/me").flush(profile);
 				}
 			}
 		});
@@ -96,6 +96,18 @@ describe("AccountPage", () => {
 			sections.getByRole("link", { name: "Perfil" })
 		).not.toHaveAttribute("aria-current");
 		httpTesting.expectOne(CONNECTIONS_URL).flush([]);
+	});
+
+	it("offers the users only to an admin", async () => {
+		await renderPage(true, { ...ada, role: "admin" });
+
+		expect(
+			within(
+				screen.getByRole("navigation", {
+					name: "Secciones de Mi cuenta"
+				})
+			).getByRole("link", { name: "Usuarios" })
+		).toHaveAttribute("href", "/account/users");
 	});
 
 	it("loads the profile when it is missing and offers a retry if that fails", async () => {

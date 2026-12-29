@@ -1,0 +1,150 @@
+@if (created(); as account) {
+<ui-dialog heading="Cuenta creada" size="sm" [dismissible]="false">
+	<p class="m-0 mb-4 text-row text-fg">
+		{{ account.name }} entra con
+		<span class="font-medium wrap-anywhere">{{ account.email }}</span> y
+		esta contraseña.
+	</p>
+	<app-password-reveal
+		[password]="account.password"
+		[userName]="account.name"
+	/>
+	@if (chosenContact(); as contact) { @switch (linkProgress()) { @case
+	("failed") {
+	<ui-alert class="mt-5" tone="warning"
+		>La cuenta quedó creada, pero no se pudo vincular con {{ contact.name
+		}}. Reintenta ahora o vincúlala después desde la lista.</ui-alert
+	>
+	<button
+		uiButton
+		variant="secondary"
+		type="button"
+		class="mt-3 max-sm:!min-h-[44px] max-sm:w-full tap:!min-h-[44px]"
+		(click)="link()"
+	>
+		<span aria-hidden="true" class="material-icons text-lg">refresh</span>
+		Reintentar el vínculo
+	</button>
+	} @case ("linked") {
+	<ui-alert class="mt-5" tone="success"
+		>Vinculada con {{ contact.name }}: ya puede ver lo que tiene
+		contigo.</ui-alert
+	>
+	} @default {
+	<p role="status" class="m-0 mt-5 text-base text-fg-secondary">
+		Vinculando con {{ contact.name }}…
+	</p>
+	} } }
+	<ng-container dialogFooter>
+		<button
+			uiButton
+			type="button"
+			[attr.aria-busy]="linkProgress() === 'linking' || null"
+			(click)="finish()"
+		>
+			Listo
+		</button>
+	</ng-container>
+</ui-dialog>
+} @else {
+<ui-dialog
+	[heading]="user ? 'Editar usuario' : 'Nuevo usuario'"
+	size="sm"
+	[dismissible]="!isSaving()"
+	(closed)="dismiss()"
+>
+	<form
+		id="user-editor-form"
+		novalidate
+		class="grid gap-[18px]"
+		(submit)="onSubmit($event)"
+	>
+		@if (!user && contactOptions.length > 1) {
+		<div>
+			<span uiFieldLabel aria-hidden="true">Contacto (opcional)</span>
+			<ui-chip-group
+				mode="single"
+				label="Contacto que se vincula"
+				[allowEmpty]="false"
+				[options]="contactOptions"
+				[value]="[contactId()]"
+				(valueChange)="chooseContact($event)"
+			/>
+			<p class="m-0 mt-1.5 text-xs text-fg-muted">
+				Si es uno de tus contactos, verá mes a mes lo que tiene contigo.
+			</p>
+		</div>
+		}
+		<div>
+			<label uiFieldLabel for="user-name">Nombre</label>
+			<input
+				#nameInput
+				uiInput
+				id="user-name"
+				autocomplete="off"
+				placeholder="Ej: Ana"
+				[formField]="userForm.name"
+				[attr.aria-invalid]="shownError(userForm.name()) ? true : null"
+				[attr.aria-describedby]="
+					shownError(userForm.name()) ? 'user-name-error' : null
+				"
+			/>
+			@if (shownError(userForm.name()); as message) {
+			<ui-field-error id="user-name-error">{{ message }}</ui-field-error>
+			}
+		</div>
+		<div>
+			<label uiFieldLabel for="user-email">Email</label>
+			<input
+				#emailInput
+				uiInput
+				id="user-email"
+				type="email"
+				autocomplete="off"
+				placeholder="Ej: ana@correo.cl"
+				[formField]="userForm.email"
+				[attr.aria-invalid]="shownError(userForm.email()) ? true : null"
+				[attr.aria-describedby]="
+					shownError(userForm.email())
+						? 'user-email-error'
+						: 'user-email-hint'
+				"
+			/>
+			@if (shownError(userForm.email()); as message) {
+			<ui-field-error id="user-email-error">{{ message }}</ui-field-error>
+			} @else {
+			<p id="user-email-hint" class="m-0 mt-1.5 text-xs text-fg-muted">
+				Con este email entra a Arqueo. No se le envía ningún correo.
+			</p>
+			}
+		</div>
+		<div>
+			<ui-checkbox
+				class="tap:min-h-[44px]"
+				label="Administrador"
+				[disabled]="isOwnAccount"
+				[(checked)]="isAdmin"
+			/>
+			<p class="m-0 mt-1.5 text-xs text-fg-muted">
+				{{ isOwnAccount ? "Este rol te lo puede quitar otro
+				administrador." : "Puede crear, editar y borrar cuentas. No ve
+				las finanzas de nadie." }}
+			</p>
+		</div>
+	</form>
+
+	<ng-container dialogFooter>
+		<button uiButton variant="ghost" type="button" (click)="dismiss()">
+			Cancelar
+		</button>
+		<button
+			uiButton
+			type="submit"
+			form="user-editor-form"
+			[attr.aria-busy]="isSaving() || null"
+		>
+			{{ submitLabel() }}
+		</button>
+	</ng-container>
+</ui-dialog>
+}

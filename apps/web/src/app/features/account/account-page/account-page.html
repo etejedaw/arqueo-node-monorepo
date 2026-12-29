@@ -13,7 +13,7 @@
 		aria-label="Secciones de Mi cuenta"
 		class="flex max-lg:-mx-1 max-lg:gap-1 max-lg:overflow-x-auto max-lg:p-1 lg:sticky lg:top-5 lg:flex-col lg:gap-1"
 	>
-		@for (section of sections; track section.path) {
+		@for (section of sections(); track section.path) {
 		<a
 			routerLinkActive="!bg-brand-subtle !text-brand"
 			ariaCurrentWhenActive="page"
