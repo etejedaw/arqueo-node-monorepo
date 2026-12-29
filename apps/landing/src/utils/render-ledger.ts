@@ -41,6 +41,11 @@ export function describeLedger(state: LedgerState): string {
 		: `Saldo de ${currentMonth(state).name}: ${money(totals.balance)}. Por pagar: ${money(totals.pending)}.`;
 }
 
+function percentOf(amount: number, income: number): string {
+	const sign = amount < 0 ? "−" : "";
+	return `${sign}${percent.format((Math.abs(amount) / income) * 100)}%`;
+}
+
 function icon(name: string, className = "text-lg"): string {
 	return `<span class="material-icons leading-none select-none ${className}" aria-hidden="true">${name}</span>`;
 }
@@ -82,8 +87,8 @@ function renderMonth(
 			<button type="button" data-action="collapse" class="${GHOST_PILL} max-sm:w-11 max-sm:justify-center max-sm:!px-0">${icon("unfold_less")}<span class="max-sm:sr-only">Contraer todo</span></button>
 		</div>
 		<div class="grid overflow-hidden rounded-3xl bg-surface shadow-card ring-1 ring-line-strong lg:grid-cols-2">
-			${renderPage("income", "Entradas", "Debe", state.page, incomePage)}
-			${renderPage("expense", "Salidas", "Haber", state.page, expensePage)}
+			${renderPage("income", "Entradas", state.page, incomePage)}
+			${renderPage("expense", "Salidas", state.page, expensePage)}
 		</div>`;
 }
 
@@ -119,6 +124,7 @@ function renderBalance(totals: LedgerTotals): string {
 			<div>
 				<p class="text-[13px] font-medium text-fg-muted">Saldo del mes</p>
 				<p class="mt-2.5 font-display text-[clamp(40px,14vw,54px)] leading-[0.95] font-semibold tracking-[-0.05em] whitespace-nowrap tabular-nums md:text-[64px] lg:text-[88px]">${money(totals.balance)}</p>
+				${totals.income > 0 ? `<p class="mt-2.5 text-[13px] text-fg-muted tabular-nums">${percentOf(totals.balance, totals.income)} de las entradas</p>` : ""}
 			</div>
 			<dl class="lg:w-[290px]">
 				${figure("Entradas", money(totals.income), "text-income")}
@@ -137,7 +143,6 @@ function renderPageSwitch(current: PageId): string {
 function renderPage(
 	page: PageId,
 	title: string,
-	side: string,
 	current: PageId,
 	content: string
 ): string {
@@ -145,7 +150,7 @@ function renderPage(
 	const divider = page === "expense" ? "lg:border-l lg:border-line" : "";
 	return `
 		<section class="${PAGE} ${visibility} ${divider}" aria-label="${title}">
-			<div class="flex items-center gap-2.5"><h3 class="font-display text-[28px] leading-none font-semibold tracking-[-0.02em]">${title}</h3><span class="tag">${side}</span></div>
+			<h3 class="font-display text-[28px] leading-none font-semibold tracking-[-0.02em]">${title}</h3>
 			${content}
 		</section>`;
 }
@@ -215,7 +220,7 @@ function renderExpenses(
 		section.name,
 		state,
 		{
-			percent: `${percent.format((spent / income) * 100)}%`,
+			percent: percentOf(spent, income),
 			amount: money(spent),
 			details
 		},
