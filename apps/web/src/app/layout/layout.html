@@ -35,6 +35,15 @@
 				>
 					Contactos
 				</a>
+				@if (hasCreditors()) {
+				<a
+					routerLink="/debts"
+					[class]="debtsLinkClass()"
+					[attr.aria-current]="isDebtsActive() ? 'page' : null"
+				>
+					Lo que debo
+				</a>
+				}
 			</nav>
 
 			<div class="ml-auto flex min-w-0 items-center gap-[8px]">
@@ -98,7 +107,11 @@
 					<span aria-hidden="true" class="material-icons text-lg"
 						>logout</span
 					>
-					<span class="max-sm:sr-only">Cerrar sesión</span>
+					<span
+						class="max-sm:sr-only"
+						[class.max-md:sr-only]="hasCreditors()"
+						>Cerrar sesión</span
+					>
 				</button>
 			</div>
 		</div>
@@ -116,7 +129,7 @@
 
 	<nav
 		aria-label="Principal"
-		class="grid shrink-0 grid-cols-2 gap-[8px] border-t border-line bg-surface px-[var(--page-pad-x)] pt-[6px] pb-[max(6px,env(safe-area-inset-bottom))] sm:hidden"
+		class="grid shrink-0 auto-cols-fr grid-flow-col gap-[8px] border-t border-line bg-surface px-[var(--page-pad-x)] pt-[6px] pb-[max(6px,env(safe-area-inset-bottom))] sm:hidden"
 	>
 		<a
 			routerLink="/"
@@ -138,6 +151,18 @@
 			>
 			Contactos
 		</a>
+		@if (hasCreditors()) {
+		<a
+			routerLink="/debts"
+			[class]="debtsTabClass()"
+			[attr.aria-current]="isDebtsActive() ? 'page' : null"
+		>
+			<span aria-hidden="true" class="material-icons text-[22px]"
+				>receipt_long</span
+			>
+			Lo que debo
+		</a>
+		}
 	</nav>
 </div>
 

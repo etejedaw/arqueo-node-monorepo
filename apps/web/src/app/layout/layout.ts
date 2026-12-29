@@ -2,13 +2,17 @@ import {
 	ChangeDetectionStrategy,
 	Component,
 	computed,
+	DestroyRef,
 	inject,
 	signal
 } from "@angular/core";
+import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
 import { isActive, Router, RouterLink, RouterOutlet } from "@angular/router";
+import { catchError, EMPTY } from "rxjs";
 
 import { AmountsService } from "../core/services/amounts";
 import { AuthService } from "../core/services/auth";
+import { DebtsService } from "../core/services/debts";
 import { ThemeService } from "../core/services/theme";
 import { UiButton, UiIconButton, UiToastContainer } from "../shared/ui";
 import { PageScroller } from "./page-scroller/page-scroller";
@@ -71,6 +75,7 @@ export class Layout {
 	private readonly themeService = inject(ThemeService);
 	private readonly router = inject(Router);
 	private readonly amounts = inject(AmountsService);
+	private readonly debts = inject(DebtsService);
 
 	protected readonly user = this.auth.user;
 	protected readonly userInitial = computed(
@@ -78,6 +83,8 @@ export class Layout {
 	);
 	protected readonly isAdmin = this.auth.isAdmin;
 	protected readonly isLoggingOut = signal(false);
+
+	protected readonly hasCreditors = this.debts.hasCreditors;
 
 	protected readonly amountsHidden = this.amounts.hidden;
 	protected readonly amountsToggleLabel = computed(() =>
@@ -93,6 +100,7 @@ export class Layout {
 
 	protected readonly isBookActive = isActive("/months", this.router);
 	protected readonly isContactsActive = isActive("/contacts", this.router);
+	protected readonly isDebtsActive = isActive("/debts", this.router);
 	protected readonly isAccountActive = isActive("/account", this.router);
 	protected readonly accountLinkClass = computed(() =>
 		accountLinkClass(this.isAccountActive())
@@ -109,6 +117,24 @@ export class Layout {
 	protected readonly contactsTabClass = computed(() =>
 		navTabClass(this.isContactsActive())
 	);
+
+	protected readonly debtsLinkClass = computed(() =>
+		navPillClass(this.isDebtsActive())
+	);
+	protected readonly debtsTabClass = computed(() =>
+		navTabClass(this.isDebtsActive())
+	);
+
+	constructor() {
+		this.debts
+			.loadCreditors()
+			.pipe(
+				takeUntilDestroyed(),
+				catchError(() => EMPTY)
+			)
+			.subscribe();
+		inject(DestroyRef).onDestroy(() => this.debts.forgetCreditors());
+	}
 
 	protected toggleAmounts() {
 		this.amounts.toggle();

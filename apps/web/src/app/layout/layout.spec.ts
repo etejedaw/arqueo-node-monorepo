@@ -25,6 +25,7 @@ class EmptyPage {}
 const routes: Routes = [
 	{ path: "months/:year/:month", component: EmptyPage },
 	{ path: "contacts", component: EmptyPage },
+	{ path: "debts", component: EmptyPage },
 	{ path: "account", component: EmptyPage }
 ];
 
@@ -119,6 +120,7 @@ describe("Layout", () => {
 		const { fixture } = await renderLayout();
 		const httpTesting = TestBed.inject(HttpTestingController);
 		httpTesting.expectNone("/api/v1/releases/update");
+		httpTesting.expectOne("/api/v1/debts").flush([]);
 
 		user.update(current => current && { ...current, role: "admin" });
 		fixture.detectChanges();
@@ -154,6 +156,38 @@ describe("Layout", () => {
 				navigation.getByRole("link", { name: "Contactos" })
 			).toHaveAttribute("href", "/contacts");
 		}
+	});
+
+	it("shows what the user owes only when someone linked them", async () => {
+		const { fixture } = await renderLayout("/debts");
+		for (const navigation of mainNavigations()) {
+			expect(
+				navigation.queryByRole("link", { name: "Lo que debo" })
+			).not.toBeInTheDocument();
+		}
+
+		TestBed.inject(HttpTestingController)
+			.expectOne("/api/v1/debts")
+			.flush([{ id: "d-1", name: "Esteban" }]);
+		fixture.detectChanges();
+
+		for (const navigation of mainNavigations()) {
+			const link = navigation.getByRole("link", { name: "Lo que debo" });
+			expect(link).toHaveAttribute("href", "/debts");
+			expect(link).toHaveAttribute("aria-current", "page");
+		}
+	});
+
+	it("hides what the user owes when it cannot be loaded", async () => {
+		await renderLayout();
+
+		TestBed.inject(HttpTestingController)
+			.expectOne("/api/v1/debts")
+			.flush(null, { status: 500, statusText: "Server Error" });
+
+		expect(
+			topNavigation().queryByRole("link", { name: "Lo que debo" })
+		).not.toBeInTheDocument();
 	});
 
 	it("shows the top navigation from sm up and the bottom bar only below sm", async () => {

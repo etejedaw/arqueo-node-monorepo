@@ -1,0 +1,58 @@
+<header class="pt-7 pb-8 max-sm:pt-4 max-sm:pb-6">
+	<h1
+		class="m-0 font-display text-[46px] leading-[0.95] font-semibold tracking-[-0.05em] text-fg md:text-[72px]"
+	>
+		Lo que debo
+	</h1>
+	<p class="m-0 mt-4 max-w-prose text-row text-fg-secondary">
+		Lo que tengo con cada persona que lleva cuentas conmigo.
+	</p>
+</header>
+
+@if (people(); as people) { @if (people.length > 0) {
+<ul
+	aria-label="Personas"
+	class="m-0 max-w-3xl list-none rounded-page border border-line-hover bg-surface px-[10px] py-2 shadow-card sm:px-4"
+>
+	@for (creditor of people; track creditor.id) {
+	<li class="border-t border-line first:border-t-0">
+		<app-creditor-row [creditor]="creditor" />
+	</li>
+	}
+</ul>
+} @else {
+<ui-empty-state
+	class="max-w-3xl rounded-page border border-line-hover bg-surface shadow-card"
+	icon="receipt_long"
+	heading="Nadie lleva cuentas contigo por ahora"
+	hint="Cuando quien administra Arqueo vincule tu cuenta con uno de sus contactos, aquí verás lo que tienes con esa persona."
+/>
+} } @else if (creditors.error()) {
+<ui-empty-state
+	class="max-w-3xl rounded-page border border-line-hover bg-surface shadow-card"
+	icon="cloud_off"
+	heading="No pudimos cargar lo que debes"
+	hint="Puede ser la conexión o el servidor. Tus datos no se tocaron."
+>
+	<button uiButton type="button" (click)="retry()">
+		<span aria-hidden="true" class="material-icons text-lg">refresh</span>
+		Reintentar
+	</button>
+</ui-empty-state>
+} @else {
+<div
+	aria-hidden="true"
+	class="max-w-3xl rounded-page border border-line-hover bg-surface px-[10px] py-2 sm:px-4"
+>
+	@for (row of skeletonRows; track row) {
+	<div
+		class="flex min-h-[72px] items-center gap-3.5 border-line px-2 not-first:border-t"
+	>
+		<ui-skeleton variant="circle" class="size-8" />
+		<ui-skeleton variant="text" class="flex-1" />
+		<ui-skeleton variant="text" class="w-24" />
+	</div>
+	}
+</div>
+<p class="sr-only" role="status">Cargando lo que debes</p>
+}

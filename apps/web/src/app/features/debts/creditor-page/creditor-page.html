@@ -1,0 +1,137 @@
+@if (hasManyCreditors()) {
+<a
+	class="inline-flex min-h-[44px] items-center gap-1.5 text-sm text-fg-secondary no-underline transition hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+	routerLink="/debts"
+>
+	<span aria-hidden="true" class="material-icons !text-base">arrow_back</span>
+	Todas las personas
+</a>
+}
+
+<header
+	class="flex flex-wrap items-end justify-between gap-x-10 gap-y-6 pt-3 pb-7 max-sm:pb-5"
+>
+	<div class="min-w-0 max-w-full">
+		<span uiEyebrow>Lo que debo</span>
+		<h1
+			class="m-0 mt-3 max-w-full font-display text-[46px] leading-[0.95] font-semibold tracking-[-0.05em] break-words text-fg md:text-[72px]"
+		>
+			@if (creditorName(); as name) { {{ name }} } @else if (isMissing())
+			{ Sin cuentas } @else if (hasFailed()) { Mis cuentas } @else {
+			<ui-skeleton
+				aria-hidden="true"
+				class="h-[44px] w-56 max-w-full md:h-[68px] md:w-80"
+			/>
+			<span class="sr-only">Cargando la persona</span>
+			}
+		</h1>
+	</div>
+	@if (total(); as total) {
+	<div class="flex max-w-sm flex-col gap-3 md:items-end md:text-right">
+		<p class="m-0 text-sm font-medium text-fg-secondary">
+			{{ total.label }}
+		</p>
+		<p
+			class="m-0 font-display text-[52px] leading-[0.9] font-semibold tracking-[-0.045em] text-fg tabular-nums md:text-[64px]"
+		>
+			{{ total.amount | money }}
+		</p>
+		<p class="m-0 text-sm text-fg-secondary">{{ total.explanation }}</p>
+	</div>
+	} @else if (isLoading()) {
+	<div aria-hidden="true" class="flex flex-col gap-3 md:items-end">
+		<ui-skeleton variant="text" class="w-36" />
+		<ui-skeleton class="h-[48px] w-64 max-w-full md:h-[60px]" />
+		<ui-skeleton variant="text" class="w-52" />
+	</div>
+	}
+</header>
+
+@if (availableMonths().length > 0) {
+<app-month-links
+	class="-mx-1 mb-5"
+	[creditorId]="creditorId()"
+	[months]="availableMonths()"
+	[shown]="month()"
+/>
+} @if (columns(); as columns) {
+<h2 class="sr-only">{{ monthName() }}</h2>
+<div
+	class="mb-24 grid overflow-hidden rounded-page border border-line-hover bg-surface shadow-card"
+	[class.min-[900px]:grid-cols-2]="columns.length > 1"
+	[class.max-w-3xl]="columns.length === 1"
+>
+	@for (groups of columns; track $index) {
+	<div
+		class="flex flex-col gap-11 border-line px-[18px] py-7 not-first:border-t sm:px-8 min-[900px]:px-12 min-[900px]:py-11 min-[900px]:not-first:border-t-0 min-[900px]:not-first:border-l"
+	>
+		@for (group of groups; track group.heading) {
+		<app-debt-group [group]="group" />
+		}
+	</div>
+	}
+</div>
+} @else if (isMissing()) {
+<ui-empty-state
+	class="max-w-3xl rounded-page border border-line-hover bg-surface shadow-card"
+	icon="receipt_long"
+	heading="No hay cuentas que mostrar aquí"
+	hint="Puede que el enlace esté incompleto o que esa persona ya no comparta sus cuentas contigo."
+>
+	<a uiButton routerLink="/debts">Ver lo que debo</a>
+</ui-empty-state>
+} @else if (hasFailed()) {
+<ui-empty-state
+	class="max-w-3xl rounded-page border border-line-hover bg-surface shadow-card"
+	icon="cloud_off"
+	heading="No pudimos cargar estas cuentas"
+	hint="Puede ser la conexión o el servidor. Tus datos no se tocaron."
+>
+	<button uiButton type="button" (click)="retry()">
+		<span aria-hidden="true" class="material-icons text-lg">refresh</span>
+		Reintentar
+	</button>
+</ui-empty-state>
+} @else if (isMissingMonth()) {
+<ui-empty-state
+	class="max-w-3xl rounded-page border border-line-hover bg-surface shadow-card"
+	icon="event_note"
+	[heading]="'No hay nada en ' + monthName().toLowerCase()"
+	[hint]="
+		availableMonths().length > 0
+			? 'Ese mes no tiene cuentas con ' + creditorName() + '. Elige otro mes de la lista.'
+			: 'Todavía no hay cuentas con ' + creditorName() + '.'
+	"
+/>
+} @else if (isEmpty()) {
+<ui-empty-state
+	class="max-w-3xl rounded-page border border-line-hover bg-surface shadow-card"
+	icon="receipt_long"
+	[heading]="'Todavía no hay cuentas con ' + creditorName()"
+	hint="Aquí aparecerá cada mes en que compartan un gasto o quede algo por pagar."
+/>
+} @else {
+<div
+	aria-hidden="true"
+	class="grid overflow-hidden rounded-page border border-line-hover bg-surface min-[900px]:grid-cols-2"
+>
+	@for (page of skeletonPages; track page) {
+	<div
+		class="flex flex-col gap-3 border-line px-[18px] py-7 not-first:border-t sm:px-8 min-[900px]:px-12 min-[900px]:py-11 min-[900px]:not-first:border-t-0 min-[900px]:not-first:border-l"
+	>
+		<ui-skeleton class="h-6 w-44" />
+		<ui-skeleton variant="text" class="w-56 max-w-full" />
+		@for (row of skeletonRows; track row) {
+		<div
+			class="flex min-h-[52px] items-center gap-3.5 border-t border-line"
+		>
+			<ui-skeleton variant="text" class="flex-1" />
+			<ui-skeleton variant="text" class="w-20" />
+		</div>
+		}
+		<ui-skeleton class="h-[60px] w-full rounded-card" />
+	</div>
+	}
+</div>
+<p class="sr-only" role="status">Cargando las cuentas</p>
+}
