@@ -4,6 +4,7 @@ import { ChangeDetectionStrategy, Component } from "@angular/core";
 import { TestBed } from "@angular/core/testing";
 import { render, screen } from "@testing-library/angular";
 
+import { provideAppLocale } from "../../core/locale/app-locale";
 import {
 	AMOUNTS_START_HIDDEN,
 	AmountsService
@@ -28,7 +29,10 @@ class Amounts {}
 describe("money pipes", () => {
 	it("hide the figure, its length and its sign until the amounts are shown", async () => {
 		const { fixture } = await render(Amounts, {
-			providers: [{ provide: AMOUNTS_START_HIDDEN, useValue: true }]
+			providers: [
+				provideAppLocale(),
+				{ provide: AMOUNTS_START_HIDDEN, useValue: true }
+			]
 		});
 		expect(screen.getByTestId("money")).toHaveTextContent(/^\$ •••••$/);
 		expect(screen.getByTestId("signed")).toHaveTextContent(/^\$ •••••$/);
