@@ -1,0 +1,8 @@
+info:
+    name: Contact Links
+    seq: 12
+
+request:
+    auth:
+        type: bearer
+        token: "{{TOKEN}}"

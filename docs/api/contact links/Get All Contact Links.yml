@@ -1,0 +1,39 @@
+info:
+    name: Get All Contact Links
+    type: http
+    seq: 1
+
+http:
+    method: GET
+    url: "{{BASE_URL}}/contact-links"
+    auth: inherit
+
+settings:
+    encodeUrl: true
+    timeout: 0
+    followRedirects: true
+    maxRedirects: 5
+    forwardAuthorizationHeader: true
+
+docs: |-
+    # Get All Contact Links
+
+    Lista los contactos propios que están vinculados con una cuenta de la instancia, también los desactivados.
+
+    **Auth:** Bearer token
+
+    El token lo hereda de la carpeta, que usa la variable `{{TOKEN}}` que guarda `Login` en su script `after-response`: hay que loguearse antes.
+
+    Lleva `@Auth("contact-links:read")`: `JwtAuthGuard` exige sesión y después `PermissionsGuard` exige el permiso `contact-links:read`. Solo el rol `admin` lo tiene, a través de `contact-links:manage`; un usuario normal recibe 403.
+
+    ## Response 200
+    ```json
+    [{ "contactId": "<uuid>", "userId": "<uuid>" }]
+    ```
+
+    El vínculo no sale en los endpoints de `Contacts`, que también usa un usuario común.
+
+    ## Errors
+    - `401 UNAUTHORIZED` — falta el header `Authorization`, el esquema no es `Bearer`, el token está mal formado, expiró o se firmó con otro secreto, el usuario del token fue desactivado o borrado, o la sesión del token se cerró. Todos los casos responden igual.
+    - `403 FORBIDDEN` — el usuario del token no tiene el permiso requerido.
+    - `429 TOO_MANY_REQUESTS` — más de 300 requests por minuto desde la misma IP, sumando todas las rutas. Trae el header `Retry-After` con los segundos que faltan.
