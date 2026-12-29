@@ -32,6 +32,11 @@ describe("money formatting", () => {
 		expect(formatPercentOfIncome(0)).toBe("0%");
 	});
 
+	it("puts the same minus as the money before a negative percent", () => {
+		expect(formatPercentOfIncome(-18.3)).toBe("−18,3%");
+		expect(formatPercentOfIncome(-0.2)).toBe("−0,2%");
+	});
+
 	it("shows <1% for a share above zero and below one", () => {
 		expect(formatPercentOfIncome(0.2)).toBe("<1%");
 		expect(formatPercentOfIncome(1)).toBe("1%");

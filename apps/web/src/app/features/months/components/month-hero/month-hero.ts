@@ -20,6 +20,7 @@ import {
 	UiButton,
 	UiSkeleton
 } from "../../../../shared/ui";
+import { formatPercentOfIncome } from "../../../../shared/utils/money";
 import { MoneyPipe } from "../../../../shared/utils/money-pipe";
 import {
 	includesMonth,
@@ -129,6 +130,13 @@ const FIGURE_CLASS =
 					>
 						{{ summary.balance | money }}
 					</p>
+					@if (balancePercent(); as percent) {
+						<p
+							class="m-0 mt-2.5 text-compact text-fg-muted tabular-nums"
+						>
+							{{ percent }} de las entradas
+						</p>
+					}
 				</div>
 				<dl class="m-0 lg:w-[290px] lg:flex-none">
 					<div [class]="figureClass">
@@ -171,6 +179,7 @@ const FIGURE_CLASS =
 					<ui-skeleton
 						class="mt-2.5 h-[52px] w-72 max-w-full lg:h-[84px] lg:w-[440px]"
 					/>
+					<ui-skeleton variant="text" class="mt-2.5 w-36" />
 				</div>
 				<div class="lg:w-[290px] lg:flex-none">
 					@for (figure of skeletonFigures; track figure) {
@@ -209,6 +218,11 @@ export class MonthHero {
 	protected readonly actions = computed(() =>
 		this.isClosed() ? CLOSED_MONTH_ACTIONS : OPEN_MONTH_ACTIONS
 	);
+
+	protected readonly balancePercent = computed(() => {
+		const percent = this.summary()?.balancePercentOfIncome ?? null;
+		return percent === null ? null : formatPercentOfIncome(percent);
+	});
 
 	protected readonly figureClass = FIGURE_CLASS;
 	protected readonly skeletonFigures = [0, 1, 2];

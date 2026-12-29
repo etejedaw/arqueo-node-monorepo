@@ -32,5 +32,6 @@ export function formatPercentOfIncome(value: number): string {
 	if (value > 0 && value < 1) {
 		return "<1%";
 	}
-	return `${PERCENT_FORMAT.format(value)}%`;
+	const percent = `${PERCENT_FORMAT.format(Math.abs(value))}%`;
+	return value < 0 ? `${MINUS_SIGN}${percent}` : percent;
 }

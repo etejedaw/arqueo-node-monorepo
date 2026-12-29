@@ -127,6 +127,31 @@ describe("MonthHero", () => {
 		expect(screen.getByText("Nada")).toBeInTheDocument();
 	});
 
+	it("tells which part of the income the balance is", async () => {
+		await renderHero();
+
+		expect(screen.getByText("54,2% de las entradas")).toBeInTheDocument();
+	});
+
+	it("keeps the minus in the percentage of a negative balance", async () => {
+		await renderHero({
+			summary: summaryFixture({
+				balance: -15000,
+				balancePercentOfIncome: -12.5
+			})
+		});
+
+		expect(screen.getByText("−12,5% de las entradas")).toBeInTheDocument();
+	});
+
+	it("leaves the percentage out when the month has no income", async () => {
+		await renderHero({
+			summary: summaryFixture({ balancePercentOfIncome: null })
+		});
+
+		expect(screen.queryByText(/de las entradas/)).not.toBeInTheDocument();
+	});
+
 	it("links to the contact summaries without offering to create anything", async () => {
 		await renderHero();
 
