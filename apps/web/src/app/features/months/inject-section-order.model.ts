@@ -7,9 +7,3 @@ export interface SectionOrderOptions {
 	sections: Signal<readonly Section[] | undefined>;
 	saved: () => void;
 }
-
-export interface SectionOrderSave {
-	month: MonthRef;
-	latest: readonly string[];
-	confirmed: readonly string[] | null;
-}
