@@ -5,7 +5,6 @@ import { environment } from "../../../environments/environment";
 import {
 	type ActivityEvent,
 	type AuditedEvent,
-	type SecurityEventAccount,
 	type SecurityEventFilters,
 	type SecurityEventPage
 } from "../../core/models";
@@ -25,12 +24,6 @@ export class SecurityEventsService {
 		return this.http.get<SecurityEventPage<AuditedEvent>>(
 			`${environment.apiUrl}/admin/security-events`,
 			{ params: definedParams({ ...filters, userId, cursor }) }
-		);
-	}
-
-	listAccounts() {
-		return this.http.get<SecurityEventAccount[]>(
-			`${environment.apiUrl}/admin/users`
 		);
 	}
 }

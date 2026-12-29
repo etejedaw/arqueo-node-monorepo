@@ -55,7 +55,6 @@ export type {
 	ActivityEvent,
 	AuditedEvent,
 	SecurityChangedField,
-	SecurityEventAccount,
 	SecurityEventFilters,
 	SecurityEventPage,
 	SecurityEventPerson,

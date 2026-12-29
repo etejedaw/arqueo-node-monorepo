@@ -54,7 +54,3 @@ export interface SecurityEventFilters {
 	from: string;
 	to: string;
 }
-
-export interface SecurityEventAccount extends SecurityEventPerson {
-	deletedAt: string | null;
-}

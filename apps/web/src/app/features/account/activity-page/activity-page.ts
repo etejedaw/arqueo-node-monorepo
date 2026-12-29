@@ -19,6 +19,7 @@ import {
 } from "../../../core/models";
 import { AuthService } from "../../../core/services/auth";
 import { ToastService } from "../../../core/services/toast";
+import { UsersService } from "../../../core/services/users";
 import { reportHttpFailure } from "../../../core/utils/http-failure";
 import {
 	UiAlert,
@@ -77,6 +78,7 @@ function todayValue(): string {
 })
 export class ActivityPage {
 	private readonly securityEvents = inject(SecurityEventsService);
+	private readonly users = inject(UsersService);
 	private readonly toast = inject(ToastService);
 	private readonly destroyRef = inject(DestroyRef);
 	private readonly list = viewChild<ElementRef<HTMLElement>>("list");
@@ -116,7 +118,7 @@ export class ActivityPage {
 
 	protected readonly accounts = rxResource({
 		params: () => this.showsAll() || undefined,
-		stream: () => this.securityEvents.listAccounts()
+		stream: () => this.users.list()
 	});
 	protected readonly accountOptions = computed<UiSelectOption[]>(() => [
 		{ value: "", label: "Todas" },
