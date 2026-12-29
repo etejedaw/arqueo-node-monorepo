@@ -232,7 +232,7 @@
 }
 
 .ui-input:disabled,
-.ui-input[data-disabled] {
+.ui-input[data-disabled]:not(button) {
 	background: var(--color-tint);
 	opacity: 0.6;
 	cursor: not-allowed;
