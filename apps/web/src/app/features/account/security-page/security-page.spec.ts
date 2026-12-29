@@ -35,11 +35,11 @@ describe("SecurityPage", () => {
 		);
 		await clicker.type(
 			screen.getByLabelText("Contraseña nueva"),
-			"Arriendo475000"
+			"Arriendo-475000"
 		);
 		await clicker.type(
 			screen.getByLabelText("Confirmar contraseña nueva"),
-			"Arriendo475000{Enter}"
+			"Arriendo-475000{Enter}"
 		);
 		httpTesting
 			.expectOne("/api/v1/users/me/password")

@@ -21,13 +21,20 @@ import {
 	UiInput
 } from "../../../../shared/ui";
 import { shownError } from "../../../../shared/utils/field-error";
+import {
+	containsPersonalData,
+	DIGIT,
+	LOWERCASE_LETTER,
+	PASSWORD_MAX_LENGTH,
+	PASSWORD_MIN_LENGTH,
+	passwordLength,
+	SYMBOL,
+	UPPERCASE_LETTER
+} from "../../password-policy";
 import { PasswordRules } from "../password-rules/password-rules";
 import { type PasswordRule } from "../password-rules/password-rules.model";
 import { type PasswordFormModel } from "./password-form.model";
 
-const PASSWORD_MIN_LENGTH = 8;
-const PASSWORD_MAX_LENGTH = 15;
-const ONLY_ASCII_LETTERS_AND_DIGITS = /^[A-Za-z0-9]*$/;
 const CURRENT_PASSWORD_INCORRECT = "CURRENT_PASSWORD_INCORRECT";
 const EMPTY_FORM: PasswordFormModel = {
 	current: "",
@@ -75,18 +82,31 @@ export class PasswordForm {
 	protected readonly model = signal<PasswordFormModel>(EMPTY_FORM);
 	protected readonly policyRules = computed<PasswordRule[]>(() => {
 		const { password } = this.model();
+		const length = passwordLength(password);
+		const user = this.user();
 		return [
 			{
 				label: `Entre ${PASSWORD_MIN_LENGTH} y ${PASSWORD_MAX_LENGTH} caracteres`,
 				isMet:
-					password.length >= PASSWORD_MIN_LENGTH &&
-					password.length <= PASSWORD_MAX_LENGTH
+					length >= PASSWORD_MIN_LENGTH &&
+					length <= PASSWORD_MAX_LENGTH
 			},
 			{
-				label: "Solo números y letras sin tilde ni ñ",
+				label: "Una mayúscula y una minúscula",
+				isMet:
+					UPPERCASE_LETTER.test(password) &&
+					LOWERCASE_LETTER.test(password)
+			},
+			{ label: "Un número", isMet: DIGIT.test(password) },
+			{
+				label: "Un símbolo, como - ! # o ?",
+				isMet: SYMBOL.test(password)
+			},
+			{
+				label: "Sin tu nombre ni tu email",
 				isMet:
 					password !== "" &&
-					ONLY_ASCII_LETTERS_AND_DIGITS.test(password)
+					!(user && containsPersonalData(password, user))
 			}
 		];
 	});

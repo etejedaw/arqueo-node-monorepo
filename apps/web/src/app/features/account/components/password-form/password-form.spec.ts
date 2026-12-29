@@ -90,23 +90,32 @@ describe("PasswordForm", () => {
 	it("marks each rule while the password is written, and unmarks it when it breaks", async () => {
 		const { clicker } = await renderForm();
 		const length = "Entre 8 y 15 caracteres";
-		const characters = "Solo números y letras sin tilde ni ñ";
+		const letters = "Una mayúscula y una minúscula";
+		const digit = "Un número";
+		const symbol = "Un símbolo, como - ! # o ?";
+		const personal = "Sin tu nombre ni tu email";
 		const match = "Las dos contraseñas coinciden";
-		for (const label of [length, characters, match]) {
+		for (const label of [length, letters, digit, symbol, personal, match]) {
 			expect(rule(label)).toHaveTextContent("(pendiente)");
 		}
 
 		await clicker.type(passwordField(), "Arriendo");
-		expect(rule(length)).toHaveTextContent("(cumplido)");
-		expect(rule(characters)).toHaveTextContent("(cumplido)");
-		expect(rule(match)).toHaveTextContent("(pendiente)");
+		for (const label of [length, letters, personal]) {
+			expect(rule(label)).toHaveTextContent("(cumplido)");
+		}
+		for (const label of [digit, symbol, match]) {
+			expect(rule(label)).toHaveTextContent("(pendiente)");
+		}
 
-		await clicker.type(repeatedField(), "Arriendo");
-		expect(rule(match)).toHaveTextContent("(cumplido)");
+		await clicker.type(passwordField(), "-1");
+		await clicker.type(repeatedField(), "Arriendo-1");
+		for (const label of [digit, symbol, match]) {
+			expect(rule(label)).toHaveTextContent("(cumplido)");
+		}
 
-		await clicker.type(passwordField(), "-2027-2028");
+		await clicker.type(passwordField(), "-ADA-2027");
 		expect(rule(length)).toHaveTextContent("(pendiente)");
-		expect(rule(characters)).toHaveTextContent("(pendiente)");
+		expect(rule(personal)).toHaveTextContent("(pendiente)");
 		expect(repeatedField()).toHaveAccessibleDescription(
 			"Las contraseñas no coinciden."
 		);
@@ -128,11 +137,13 @@ describe("PasswordForm", () => {
 
 	it.each([
 		["", "Escribe la contraseña nueva."],
-		["corta12", "Revisa los requisitos que faltan."],
-		["dieciseis1234567", "Revisa los requisitos que faltan."],
-		["contraseña1", "Revisa los requisitos que faltan."],
-		["con espacio1", "Revisa los requisitos que faltan."],
-		["simbolos-123", "Revisa los requisitos que faltan."]
+		["Cor-t12", "Revisa los requisitos que faltan."],
+		["Dieciseis-123456", "Revisa los requisitos que faltan."],
+		["arriendo-2026", "Revisa los requisitos que faltan."],
+		["ARRIENDO-2026", "Revisa los requisitos que faltan."],
+		["Arriendo-marzo", "Revisa los requisitos que faltan."],
+		["Arriendo 2026", "Revisa los requisitos que faltan."],
+		["Lovelace-2026", "Revisa los requisitos que faltan."]
 	])("rejects %j without calling the API", async (password, message) => {
 		const { clicker } = await renderForm();
 
@@ -154,8 +165,8 @@ describe("PasswordForm", () => {
 		const { clicker } = await renderForm();
 
 		await clicker.type(currentField(), CURRENT);
-		await clicker.type(passwordField(), "Arriendo475000");
-		await clicker.type(repeatedField(), "Arriendo475001{Enter}");
+		await clicker.type(passwordField(), "Arriendo-475000");
+		await clicker.type(repeatedField(), "Arriendo-475001{Enter}");
 
 		httpTesting.expectNone(PASSWORD_URL);
 		expect(repeatedField()).toHaveAccessibleDescription(
@@ -167,8 +178,8 @@ describe("PasswordForm", () => {
 	it("asks for the current password", async () => {
 		const { clicker } = await renderForm();
 
-		await clicker.type(passwordField(), "Arriendo475000");
-		await clicker.type(repeatedField(), "Arriendo475000{Enter}");
+		await clicker.type(passwordField(), "Arriendo-475000");
+		await clicker.type(repeatedField(), "Arriendo-475000{Enter}");
 
 		httpTesting.expectNone(PASSWORD_URL);
 		expect(currentField()).toHaveAccessibleDescription(
@@ -181,13 +192,13 @@ describe("PasswordForm", () => {
 		const { clicker } = await renderForm();
 
 		await clicker.type(currentField(), CURRENT);
-		await clicker.type(passwordField(), "Arriendo475000");
-		await clicker.type(repeatedField(), "Arriendo475000{Enter}{Enter}");
+		await clicker.type(passwordField(), "Arriendo-475000");
+		await clicker.type(repeatedField(), "Arriendo-475000{Enter}{Enter}");
 		const request = httpTesting.expectOne(PASSWORD_URL);
 		expect(request.request.method).toBe("PATCH");
 		expect(request.request.body).toEqual({
 			currentPassword: CURRENT,
-			password: "Arriendo475000"
+			password: "Arriendo-475000"
 		});
 		request.flush(null, { status: 204, statusText: "No Content" });
 
@@ -206,8 +217,8 @@ describe("PasswordForm", () => {
 		const { clicker } = await renderForm();
 
 		await clicker.type(currentField(), CURRENT);
-		await clicker.type(passwordField(), "Arriendo475000");
-		await clicker.type(repeatedField(), "Arriendo475000{Enter}");
+		await clicker.type(passwordField(), "Arriendo-475000");
+		await clicker.type(repeatedField(), "Arriendo-475000{Enter}");
 		httpTesting.expectOne(PASSWORD_URL).flush(
 			{
 				statusCode: 400,
@@ -223,7 +234,7 @@ describe("PasswordForm", () => {
 			)
 		);
 		expect(currentField()).toHaveFocus();
-		expect(passwordField()).toHaveValue("Arriendo475000");
+		expect(passwordField()).toHaveValue("Arriendo-475000");
 		expect(toast.error).not.toHaveBeenCalled();
 
 		await clicker.type(currentField(), "4");
@@ -235,8 +246,8 @@ describe("PasswordForm", () => {
 		const auth = TestBed.inject(AuthService);
 
 		await clicker.type(currentField(), CURRENT);
-		await clicker.type(passwordField(), "Arriendo475000");
-		await clicker.type(repeatedField(), "Arriendo475000{Enter}");
+		await clicker.type(passwordField(), "Arriendo-475000");
+		await clicker.type(repeatedField(), "Arriendo-475000{Enter}");
 		httpTesting
 			.expectOne(PASSWORD_URL)
 			.flush(null, { status: 401, statusText: "Unauthorized" });
@@ -254,8 +265,8 @@ describe("PasswordForm", () => {
 		const { clicker } = await renderForm();
 
 		await clicker.type(currentField(), CURRENT);
-		await clicker.type(passwordField(), "Arriendo475000");
-		await clicker.type(repeatedField(), "Arriendo475000{Enter}");
+		await clicker.type(passwordField(), "Arriendo-475000");
+		await clicker.type(repeatedField(), "Arriendo-475000{Enter}");
 		httpTesting
 			.expectOne(PASSWORD_URL)
 			.flush(null, { status: 429, statusText: "Too Many Requests" });
@@ -265,7 +276,7 @@ describe("PasswordForm", () => {
 		);
 		expect(toast.warning).toHaveBeenCalledTimes(1);
 		expect(toast.error).not.toHaveBeenCalled();
-		expect(passwordField()).toHaveValue("Arriendo475000");
+		expect(passwordField()).toHaveValue("Arriendo-475000");
 		expect(TestBed.inject(AuthService).isLoggedIn()).toBe(true);
 	});
 
