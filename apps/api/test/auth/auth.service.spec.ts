@@ -11,6 +11,7 @@ import { LockoutsService } from "../../src/auth/lockouts/lockouts.service";
 import { InvalidRefreshTokenError } from "../../src/auth/sessions/sessions.errors";
 import { SessionsService } from "../../src/auth/sessions/sessions.service";
 import { HashingService } from "../../src/common/hashing/hashing.service";
+import { SecurityLogService } from "../../src/security-log/security-log.service";
 import { User } from "../../src/users/entities/user.entity";
 import {
 	CurrentPasswordIncorrectError,
@@ -26,6 +27,7 @@ const REFRESH_TOKEN = "current-refresh-token";
 const SESSION_ID = "6a0d5c0e-7f52-4b8e-9d0b-3f3c0e9a1b22";
 const USER_AGENT = "Mozilla/5.0 (Macintosh) Firefox/140.0";
 const IP = "203.0.113.10";
+const ORIGIN = { ip: IP, userAgent: USER_AGENT };
 const LOCKED_UNTIL = new Date("2026-09-01T13:00:00.000Z");
 const ISSUED_REFRESH_TOKEN = {
 	sessionId: SESSION_ID,
@@ -73,6 +75,7 @@ describe("AuthService", () => {
 		revoke: jest.Mock;
 		keepOnlyAfterPasswordChange: jest.Mock;
 	};
+	let securityLogService: { record: jest.Mock; recordFailedLogin: jest.Mock };
 	let lockoutsService: {
 		tryReserveAttempt: jest.Mock;
 		releaseAttempt: jest.Mock;
@@ -99,10 +102,14 @@ describe("AuthService", () => {
 			revoke: jest.fn(),
 			keepOnlyAfterPasswordChange: jest.fn()
 		};
+		securityLogService = {
+			record: jest.fn(),
+			recordFailedLogin: jest.fn()
+		};
 		lockoutsService = {
 			tryReserveAttempt: jest.fn().mockResolvedValue(true),
 			releaseAttempt: jest.fn().mockResolvedValue(undefined),
-			recordFailure: jest.fn().mockResolvedValue(undefined),
+			recordFailure: jest.fn().mockResolvedValue(false),
 			reset: jest.fn().mockResolvedValue(undefined),
 			lockedUntil: jest.fn().mockResolvedValue(LOCKED_UNTIL)
 		};
@@ -115,6 +122,7 @@ describe("AuthService", () => {
 				{ provide: JwtService, useValue: jwtService },
 				{ provide: SessionsService, useValue: sessionsService },
 				{ provide: LockoutsService, useValue: lockoutsService },
+				{ provide: SecurityLogService, useValue: securityLogService },
 				{ provide: DataSource, useValue: dataSource }
 			]
 		}).compile();
@@ -128,9 +136,7 @@ describe("AuthService", () => {
 			usersService.findByEmail.mockResolvedValue(buildUser());
 			hashingService.verify.mockResolvedValue(true);
 
-			await expect(
-				service.login(CREDENTIALS, IP, USER_AGENT)
-			).resolves.toEqual({
+			await expect(service.login(CREDENTIALS, ORIGIN)).resolves.toEqual({
 				accessToken: ACCESS_TOKEN,
 				refreshToken: ISSUED_REFRESH_TOKEN
 			});
@@ -139,7 +145,7 @@ describe("AuthService", () => {
 			);
 			expect(sessionsService.create).toHaveBeenCalledWith(
 				USER_ID,
-				USER_AGENT
+				ORIGIN
 			);
 		});
 
@@ -147,7 +153,7 @@ describe("AuthService", () => {
 			usersService.findByEmail.mockResolvedValue(buildUser());
 			hashingService.verify.mockResolvedValue(true);
 
-			await service.login(CREDENTIALS, IP, USER_AGENT);
+			await service.login(CREDENTIALS, ORIGIN);
 
 			expect(jwtService.signAsync).toHaveBeenCalledWith({
 				sub: USER_ID,
@@ -160,7 +166,7 @@ describe("AuthService", () => {
 			usersService.findByEmail.mockResolvedValue(user);
 			hashingService.verify.mockResolvedValue(true);
 
-			await service.login(CREDENTIALS, IP, USER_AGENT);
+			await service.login(CREDENTIALS, ORIGIN);
 
 			expect(hashingService.verify).toHaveBeenCalledWith(
 				CREDENTIALS.password,
@@ -173,7 +179,7 @@ describe("AuthService", () => {
 			hashingService.verify.mockResolvedValue(false);
 
 			await expect(
-				service.login(CREDENTIALS, IP, USER_AGENT)
+				service.login(CREDENTIALS, ORIGIN)
 			).rejects.toBeInstanceOf(InvalidCredentialsError);
 			expect(jwtService.signAsync).not.toHaveBeenCalled();
 			expect(sessionsService.create).not.toHaveBeenCalled();
@@ -184,7 +190,7 @@ describe("AuthService", () => {
 			hashingService.verify.mockResolvedValue(false);
 
 			await expect(
-				service.login(CREDENTIALS, IP, USER_AGENT)
+				service.login(CREDENTIALS, ORIGIN)
 			).rejects.toBeInstanceOf(InvalidCredentialsError);
 			expect(hashingService.verify).toHaveBeenCalledWith(
 				CREDENTIALS.password,
@@ -199,7 +205,7 @@ describe("AuthService", () => {
 			hashingService.verify.mockResolvedValue(true);
 
 			await expect(
-				service.login(CREDENTIALS, IP, USER_AGENT)
+				service.login(CREDENTIALS, ORIGIN)
 			).rejects.toBeInstanceOf(InvalidCredentialsError);
 			expect(jwtService.signAsync).not.toHaveBeenCalled();
 			expect(sessionsService.create).not.toHaveBeenCalled();
@@ -210,10 +216,10 @@ describe("AuthService", () => {
 			hashingService.verify.mockResolvedValue(false);
 
 			await expect(
-				service.login(CREDENTIALS, IP, USER_AGENT)
+				service.login(CREDENTIALS, ORIGIN)
 			).rejects.toBeInstanceOf(InvalidCredentialsError);
 			await expect(
-				service.login(CREDENTIALS, IP, USER_AGENT)
+				service.login(CREDENTIALS, ORIGIN)
 			).rejects.toBeInstanceOf(InvalidCredentialsError);
 
 			expect(hashingService.hash).toHaveBeenCalledTimes(1);
@@ -232,9 +238,9 @@ describe("AuthService", () => {
 			const error = new Error("connection lost");
 			usersService.findByEmail.mockRejectedValue(error);
 
-			await expect(
-				service.login(CREDENTIALS, IP, USER_AGENT)
-			).rejects.toBe(error);
+			await expect(service.login(CREDENTIALS, ORIGIN)).rejects.toBe(
+				error
+			);
 		});
 
 		describe("lockout by failed attempts", () => {
@@ -242,7 +248,7 @@ describe("AuthService", () => {
 				usersService.findByEmail.mockResolvedValue(buildUser());
 				hashingService.verify.mockResolvedValue(true);
 
-				await service.login(CREDENTIALS, IP, USER_AGENT);
+				await service.login(CREDENTIALS, ORIGIN);
 
 				expect(lockoutsService.tryReserveAttempt).toHaveBeenCalledWith(
 					CREDENTIALS.email,
@@ -260,7 +266,7 @@ describe("AuthService", () => {
 				usersService.findByEmail.mockResolvedValue(buildUser());
 				hashingService.verify.mockResolvedValue(true);
 
-				await service.login(CREDENTIALS, IP, USER_AGENT);
+				await service.login(CREDENTIALS, ORIGIN);
 
 				expect(lockoutsService.reset).toHaveBeenCalledWith(
 					CREDENTIALS.email,
@@ -278,7 +284,7 @@ describe("AuthService", () => {
 				hashingService.verify.mockResolvedValue(false);
 
 				await expect(
-					service.login(CREDENTIALS, IP, USER_AGENT)
+					service.login(CREDENTIALS, ORIGIN)
 				).rejects.toBeInstanceOf(InvalidCredentialsError);
 				expect(lockoutsService.recordFailure).toHaveBeenCalledWith(
 					CREDENTIALS.email,
@@ -296,7 +302,7 @@ describe("AuthService", () => {
 				hashingService.verify.mockResolvedValue(false);
 
 				await expect(
-					service.login(CREDENTIALS, IP, USER_AGENT)
+					service.login(CREDENTIALS, ORIGIN)
 				).rejects.toBeInstanceOf(InvalidCredentialsError);
 				expect(lockoutsService.recordFailure).toHaveBeenCalledWith(
 					CREDENTIALS.email,
@@ -308,11 +314,44 @@ describe("AuthService", () => {
 				);
 			});
 
+			it.each([true, false])(
+				"logs the failed login, telling whether it caused a lock (%s)",
+				async causedLock => {
+					usersService.findByEmail.mockResolvedValue(null);
+					hashingService.verify.mockResolvedValue(false);
+					lockoutsService.recordFailure.mockResolvedValue(causedLock);
+
+					await expect(
+						service.login(CREDENTIALS, ORIGIN)
+					).rejects.toBeInstanceOf(InvalidCredentialsError);
+
+					expect(
+						securityLogService.recordFailedLogin
+					).toHaveBeenCalledWith(
+						CREDENTIALS.email,
+						ORIGIN,
+						causedLock
+					);
+				}
+			);
+
+			it("does not hide that the failed login could not be logged", async () => {
+				usersService.findByEmail.mockResolvedValue(null);
+				hashingService.verify.mockResolvedValue(false);
+				securityLogService.recordFailedLogin.mockRejectedValue(
+					new Error("connection lost")
+				);
+
+				await expect(
+					service.login(CREDENTIALS, ORIGIN)
+				).rejects.toThrow("connection lost");
+			});
+
 			it("throws LoginLockedError with the end of the lock without looking the account up, verifying the password or counting a failure", async () => {
 				lockoutsService.tryReserveAttempt.mockResolvedValue(false);
 
 				const error: unknown = await service
-					.login(CREDENTIALS, IP, USER_AGENT)
+					.login(CREDENTIALS, ORIGIN)
 					.catch((rejection: unknown) => rejection);
 
 				expect(error).toBeInstanceOf(LoginLockedError);
@@ -326,6 +365,9 @@ describe("AuthService", () => {
 				expect(usersService.findByEmail).not.toHaveBeenCalled();
 				expect(hashingService.verify).not.toHaveBeenCalled();
 				expect(lockoutsService.recordFailure).not.toHaveBeenCalled();
+				expect(
+					securityLogService.recordFailedLogin
+				).not.toHaveBeenCalled();
 				expect(lockoutsService.releaseAttempt).not.toHaveBeenCalled();
 				expect(sessionsService.create).not.toHaveBeenCalled();
 			});
@@ -335,7 +377,7 @@ describe("AuthService", () => {
 				lockoutsService.lockedUntil.mockResolvedValue(null);
 
 				await expect(
-					service.login(CREDENTIALS, IP, USER_AGENT)
+					service.login(CREDENTIALS, ORIGIN)
 				).rejects.toEqual(new LoginLockedError(null));
 			});
 
@@ -345,7 +387,7 @@ describe("AuthService", () => {
 				);
 
 				await expect(
-					service.login(CREDENTIALS, IP, USER_AGENT)
+					service.login(CREDENTIALS, ORIGIN)
 				).rejects.toThrow("connection lost");
 				expect(lockoutsService.recordFailure).not.toHaveBeenCalled();
 				expect(lockoutsService.releaseAttempt).toHaveBeenCalledWith(
@@ -368,7 +410,7 @@ describe("AuthService", () => {
 
 		it("rotates the token and signs a new access token for its owner", async () => {
 			await expect(
-				service.refresh(REFRESH_TOKEN, USER_AGENT)
+				service.refresh(REFRESH_TOKEN, ORIGIN)
 			).resolves.toEqual({
 				accessToken: ACCESS_TOKEN,
 				refreshToken: ISSUED_REFRESH_TOKEN
@@ -379,7 +421,7 @@ describe("AuthService", () => {
 			);
 			expect(sessionsService.rotate).toHaveBeenCalledWith(
 				REFRESH_TOKEN,
-				USER_AGENT
+				ORIGIN
 			);
 			expect(jwtService.signAsync).toHaveBeenCalledWith({
 				sub: USER_ID,
@@ -389,7 +431,7 @@ describe("AuthService", () => {
 
 		it("throws InvalidRefreshTokenError without a token", async () => {
 			await expect(
-				service.refresh(undefined, USER_AGENT)
+				service.refresh(undefined, ORIGIN)
 			).rejects.toBeInstanceOf(InvalidRefreshTokenError);
 			expect(sessionsService.findOwnerId).not.toHaveBeenCalled();
 		});
@@ -398,7 +440,7 @@ describe("AuthService", () => {
 			sessionsService.findOwnerId.mockResolvedValue(null);
 
 			await expect(
-				service.refresh(REFRESH_TOKEN, USER_AGENT)
+				service.refresh(REFRESH_TOKEN, ORIGIN)
 			).rejects.toBeInstanceOf(InvalidRefreshTokenError);
 			expect(sessionsService.rotate).not.toHaveBeenCalled();
 		});
@@ -409,7 +451,7 @@ describe("AuthService", () => {
 			);
 
 			await expect(
-				service.refresh(REFRESH_TOKEN, USER_AGENT)
+				service.refresh(REFRESH_TOKEN, ORIGIN)
 			).rejects.toBeInstanceOf(InvalidRefreshTokenError);
 			expect(sessionsService.rotate).not.toHaveBeenCalled();
 			expect(jwtService.signAsync).not.toHaveBeenCalled();
@@ -419,9 +461,9 @@ describe("AuthService", () => {
 			const error = new Error("connection lost");
 			usersService.findById.mockRejectedValue(error);
 
-			await expect(
-				service.refresh(REFRESH_TOKEN, USER_AGENT)
-			).rejects.toBe(error);
+			await expect(service.refresh(REFRESH_TOKEN, ORIGIN)).rejects.toBe(
+				error
+			);
 		});
 	});
 
@@ -432,7 +474,7 @@ describe("AuthService", () => {
 		};
 
 		it("changes the password and keeps only the current session, in the same transaction", async () => {
-			await service.changePassword(USER_ID, SESSION_ID, change);
+			await service.changePassword(USER_ID, SESSION_ID, change, ORIGIN);
 
 			expect(usersService.changePassword).toHaveBeenCalledWith(
 				manager,
@@ -442,6 +484,12 @@ describe("AuthService", () => {
 			expect(
 				sessionsService.keepOnlyAfterPasswordChange
 			).toHaveBeenCalledWith(manager, USER_ID, SESSION_ID);
+			expect(securityLogService.record).toHaveBeenCalledWith(manager, {
+				type: "password_changed",
+				userId: USER_ID,
+				actorId: USER_ID,
+				origin: ORIGIN
+			});
 		});
 
 		it("closes no session when the password was not changed", async () => {
@@ -449,11 +497,12 @@ describe("AuthService", () => {
 			usersService.changePassword.mockRejectedValue(error);
 
 			await expect(
-				service.changePassword(USER_ID, SESSION_ID, change)
+				service.changePassword(USER_ID, SESSION_ID, change, ORIGIN)
 			).rejects.toBe(error);
 			expect(
 				sessionsService.keepOnlyAfterPasswordChange
 			).not.toHaveBeenCalled();
+			expect(securityLogService.record).not.toHaveBeenCalled();
 		});
 	});
 

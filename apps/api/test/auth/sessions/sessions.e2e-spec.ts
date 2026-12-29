@@ -35,7 +35,7 @@ const PARALLEL_LOGINS = 3;
 const EPOCH = new Date(0);
 const ADA_EMAIL = "ada@arqueo.local";
 const JOURNEY_ADMIN_EMAIL = "grace@arqueo.local";
-const NEW_PASSWORD = "Arriendo475000";
+const NEW_PASSWORD = "Arriendo-475000";
 const LOCK_WAIT_ATTEMPTS = 500;
 const LOCK_POLL_INTERVAL_MS = 10;
 

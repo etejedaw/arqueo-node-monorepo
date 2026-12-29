@@ -9,6 +9,8 @@ import {
 } from "@nestjs/common";
 import { SkipThrottle } from "@nestjs/throttler";
 
+import type { ClientOrigin } from "../common/client-origin/client-origin.interface";
+import { RequestOrigin } from "../common/client-origin/request-origin.decorator";
 import { RouteThrottlerGuard } from "../common/throttling/route-throttler.guard";
 import {
 	LOGIN_THROTTLER,
@@ -40,13 +42,15 @@ export class PasswordController {
 	async change(
 		@CurrentUser() user: AuthUser,
 		@CurrentSessionId() sessionId: string,
-		@Body() changePasswordDto: ChangePasswordDto
+		@Body() changePasswordDto: ChangePasswordDto,
+		@RequestOrigin() origin: ClientOrigin
 	): Promise<void> {
 		try {
 			await this.authService.changePassword(
 				user.id,
 				sessionId,
-				changePasswordDto
+				changePasswordDto,
+				origin
 			);
 		} catch (error) {
 			if (

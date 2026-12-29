@@ -9,6 +9,8 @@ import {
 	Query
 } from "@nestjs/common";
 
+import type { ClientOrigin } from "../../common/client-origin/client-origin.interface";
+import { RequestOrigin } from "../../common/client-origin/request-origin.decorator";
 import { Serialize } from "../../common/decorators/serialize.decorator";
 import { Auth } from "../decorators/auth.decorator";
 import { CurrentSessionId } from "../decorators/current-session-id.decorator";
@@ -39,10 +41,12 @@ export class SessionsController {
 	async closeMany(
 		@CurrentUser() user: AuthUser,
 		@CurrentSessionId() sessionId: string,
-		@Query() { scope }: SessionScopeDto
+		@Query() { scope }: SessionScopeDto,
+		@RequestOrigin() origin: ClientOrigin
 	): Promise<void> {
-		if (scope === "all") await this.sessionsService.closeAll(user.id);
-		else await this.sessionsService.closeOthers(user.id, sessionId);
+		if (scope === "all")
+			await this.sessionsService.closeAll(user.id, origin);
+		else await this.sessionsService.closeOthers(user.id, sessionId, origin);
 	}
 
 	@Auth()
@@ -50,8 +54,9 @@ export class SessionsController {
 	@Delete(":id")
 	async close(
 		@CurrentUser() user: AuthUser,
-		@Param("id", ParseUUIDPipe) id: string
+		@Param("id", ParseUUIDPipe) id: string,
+		@RequestOrigin() origin: ClientOrigin
 	): Promise<void> {
-		await this.sessionsService.close(user.id, id);
+		await this.sessionsService.close(user.id, id, origin);
 	}
 }

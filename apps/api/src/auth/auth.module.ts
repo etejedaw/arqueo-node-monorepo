@@ -4,6 +4,7 @@ import { JwtModule } from "@nestjs/jwt";
 
 import authConfig from "../common/config/auth.config";
 import { HashingModule } from "../common/hashing/hashing.module";
+import { SecurityLogModule } from "../security-log/security-log.module";
 import { UsersModule } from "../users/users.module";
 import { AuthController } from "./auth.controller";
 import { AuthErrorsFilter, LoginLockedErrorFilter } from "./auth.errors";
@@ -18,7 +19,8 @@ import { SessionsModule } from "./sessions/sessions.module";
 		HashingModule,
 		JwtModule.registerAsync({ ...authConfig.asProvider(), global: true }),
 		SessionsModule,
-		LockoutsModule
+		LockoutsModule,
+		SecurityLogModule
 	],
 	controllers: [AuthController, PasswordController],
 	providers: [

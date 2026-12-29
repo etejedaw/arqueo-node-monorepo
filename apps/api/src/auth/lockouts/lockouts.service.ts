@@ -41,15 +41,15 @@ export class LockoutsService {
 		return Promise.resolve();
 	}
 
-	recordFailure(email: string, ip: string): Promise<void> {
+	recordFailure(email: string, ip: string): Promise<boolean> {
 		const now = new Date();
-		this.failuresByEmail.recordFailure(email, now);
-		this.failuresByEmailAndIp.recordFailure(
+		const lockedEmail = this.failuresByEmail.recordFailure(email, now);
+		const lockedEmailAndIp = this.failuresByEmailAndIp.recordFailure(
 			toEmailAndIpKey(email, ip),
 			now
 		);
 
-		return Promise.resolve();
+		return Promise.resolve(lockedEmail || lockedEmailAndIp);
 	}
 
 	reset(email: string, ip: string): Promise<void> {

@@ -33,12 +33,13 @@ export class FailedAttempts {
 		else this.pendingAttemptsByKey.set(key, pendingAttempts - 1);
 	}
 
-	recordFailure(key: string, now: Date): void {
+	recordFailure(key: string, now: Date): boolean {
 		this.removeExpired(now);
-		this.attemptsByKey.set(
-			key,
-			registerFailure(this.attemptsByKey.get(key), this.policy, now)
-		);
+		const previous = this.attemptsByKey.get(key);
+		const attempt = registerFailure(previous, this.policy, now);
+		this.attemptsByKey.set(key, attempt);
+
+		return !isLocked(previous, now) && isLocked(attempt, now);
 	}
 
 	reset(key: string): void {

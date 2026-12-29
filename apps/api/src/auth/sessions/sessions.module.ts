@@ -4,6 +4,7 @@ import { APP_FILTER } from "@nestjs/core";
 import { TypeOrmModule } from "@nestjs/typeorm";
 
 import { sessionsConfig } from "../../common/config/auth.config";
+import { SecurityLogModule } from "../../security-log/security-log.module";
 import { UsersModule } from "../../users/users.module";
 import { RefreshToken } from "./entities/refresh-token.entity";
 import { Session } from "./entities/session.entity";
@@ -17,7 +18,8 @@ import { SessionsService } from "./sessions.service";
 	imports: [
 		TypeOrmModule.forFeature([RefreshToken, Session]),
 		ConfigModule.forFeature(sessionsConfig),
-		UsersModule
+		UsersModule,
+		SecurityLogModule
 	],
 	controllers: [SessionsController],
 	providers: [

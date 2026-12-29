@@ -4,7 +4,9 @@ import { Injectable, OnModuleInit } from "@nestjs/common";
 import { JwtService } from "@nestjs/jwt";
 import { DataSource } from "typeorm";
 
+import type { ClientOrigin } from "../common/client-origin/client-origin.interface";
 import { HashingService } from "../common/hashing/hashing.service";
+import { SecurityLogService } from "../security-log/security-log.service";
 import { UserNotFoundError } from "../users/users.errors";
 import { UsersService } from "../users/users.service";
 import { DUMMY_PASSWORD_BYTES } from "./auth.constants";
@@ -27,6 +29,7 @@ export class AuthService implements OnModuleInit {
 		private readonly jwtService: JwtService,
 		private readonly sessionsService: SessionsService,
 		private readonly lockoutsService: LockoutsService,
+		private readonly securityLogService: SecurityLogService,
 		private readonly dataSource: DataSource
 	) {}
 
@@ -38,10 +41,10 @@ export class AuthService implements OnModuleInit {
 
 	async login(
 		loginUserDto: LoginUserDto,
-		ip: string,
-		userAgent: string | null
+		origin: ClientOrigin
 	): Promise<AuthTokens> {
 		const { email, password } = loginUserDto;
+		const { ip } = origin;
 		if (!(await this.lockoutsService.tryReserveAttempt(email, ip)))
 			throw new LoginLockedError(
 				await this.lockoutsService.lockedUntil(email, ip)
@@ -54,7 +57,15 @@ export class AuthService implements OnModuleInit {
 				user?.password ?? this.dummyPasswordHash
 			);
 			if (!user || !matchPassword) {
-				await this.lockoutsService.recordFailure(email, ip);
+				const causedLock = await this.lockoutsService.recordFailure(
+					email,
+					ip
+				);
+				await this.securityLogService.recordFailedLogin(
+					email,
+					origin,
+					causedLock
+				);
 				throw new InvalidCredentialsError();
 			}
 
@@ -62,7 +73,7 @@ export class AuthService implements OnModuleInit {
 
 			const refreshToken = await this.sessionsService.create(
 				user.id,
-				userAgent
+				origin
 			);
 
 			return {
@@ -79,7 +90,7 @@ export class AuthService implements OnModuleInit {
 
 	async refresh(
 		refreshToken: string | undefined,
-		userAgent: string | null
+		origin: ClientOrigin
 	): Promise<AuthTokens> {
 		if (!refreshToken) throw new InvalidRefreshTokenError();
 
@@ -87,10 +98,7 @@ export class AuthService implements OnModuleInit {
 		if (!ownerId || !(await this.isActiveUser(ownerId)))
 			throw new InvalidRefreshTokenError();
 
-		const rotated = await this.sessionsService.rotate(
-			refreshToken,
-			userAgent
-		);
+		const rotated = await this.sessionsService.rotate(refreshToken, origin);
 
 		return {
 			accessToken: await this.signAccessToken(
@@ -108,7 +116,8 @@ export class AuthService implements OnModuleInit {
 	async changePassword(
 		userId: string,
 		sessionId: string,
-		changePasswordDto: ChangePasswordDto
+		changePasswordDto: ChangePasswordDto,
+		origin: ClientOrigin
 	): Promise<void> {
 		await this.dataSource.transaction(async manager => {
 			await this.usersService.changePassword(
@@ -121,6 +130,12 @@ export class AuthService implements OnModuleInit {
 				userId,
 				sessionId
 			);
+			await this.securityLogService.record(manager, {
+				type: "password_changed",
+				userId,
+				actorId: userId,
+				origin
+			});
 		});
 	}
 

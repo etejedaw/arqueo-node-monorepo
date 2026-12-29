@@ -3,7 +3,10 @@ import type { ConfigType } from "@nestjs/config";
 import { InjectRepository } from "@nestjs/typeorm";
 import { EntityManager, LessThan, MoreThan, Not, Repository } from "typeorm";
 
+import type { ClientOrigin } from "../../common/client-origin/client-origin.interface";
 import { sessionsConfig } from "../../common/config/auth.config";
+import { SecurityLogService } from "../../security-log/security-log.service";
+import type { SecurityEventType } from "../../security-log/types/security-event-type.type";
 import { RefreshToken } from "./entities/refresh-token.entity";
 import { Session } from "./entities/session.entity";
 import {
@@ -37,12 +40,13 @@ export class SessionsService {
 		@InjectRepository(Session)
 		private readonly sessionsRepository: Repository<Session>,
 		@Inject(sessionsConfig.KEY)
-		private readonly config: ConfigType<typeof sessionsConfig>
+		private readonly config: ConfigType<typeof sessionsConfig>,
+		private readonly securityLogService: SecurityLogService
 	) {}
 
 	async create(
 		userId: string,
-		userAgent: string | null
+		origin: ClientOrigin
 	): Promise<IssuedRefreshToken> {
 		const now = new Date();
 
@@ -51,7 +55,7 @@ export class SessionsService {
 				const session = await manager.save(
 					manager.create(Session, {
 						userId,
-						userAgent,
+						userAgent: origin.userAgent,
 						lastUsedAt: now,
 						expiresAt: sessionExpiresAt(
 							now,
@@ -59,7 +63,19 @@ export class SessionsService {
 						)
 					})
 				);
-				return await this.issueRefreshToken(manager, session, now);
+				const refreshToken = await this.issueRefreshToken(
+					manager,
+					session,
+					now
+				);
+				await this.recordOwn(
+					manager,
+					"login_succeeded",
+					userId,
+					origin
+				);
+
+				return refreshToken;
 			}
 		);
 	}
@@ -116,20 +132,33 @@ export class SessionsService {
 			.sort((a, b) => Number(b.isCurrent) - Number(a.isCurrent));
 	}
 
-	async close(userId: string, id: string): Promise<void> {
-		const { affected } = await this.sessionsRepository.delete({
-			id,
-			userId
-		});
-		if (!affected) throw new SessionNotFoundError(id);
+	async close(
+		userId: string,
+		id: string,
+		origin: ClientOrigin
+	): Promise<void> {
+		const closed = await this.closeLocked(
+			{ userId, id },
+			"session_closed",
+			origin
+		);
+		if (!closed) throw new SessionNotFoundError(id);
 	}
 
-	async closeOthers(userId: string, currentSessionId: string): Promise<void> {
-		await this.closeLocked({ userId, id: Not(currentSessionId) });
+	async closeOthers(
+		userId: string,
+		currentSessionId: string,
+		origin: ClientOrigin
+	): Promise<void> {
+		await this.closeLocked(
+			{ userId, id: Not(currentSessionId) },
+			"other_sessions_closed",
+			origin
+		);
 	}
 
-	async closeAll(userId: string): Promise<void> {
-		await this.closeLocked({ userId });
+	async closeAll(userId: string, origin: ClientOrigin): Promise<void> {
+		await this.closeLocked({ userId }, "all_sessions_closed", origin);
 	}
 
 	async keepOnlyAfterPasswordChange(
@@ -149,14 +178,14 @@ export class SessionsService {
 
 	async rotate(
 		token: string,
-		userAgent: string | null
+		origin: ClientOrigin
 	): Promise<RotatedRefreshToken> {
 		const tokenHash = hashRefreshToken(token);
 		const now = new Date();
 
 		const rotated = await this.refreshTokensRepository.manager.transaction(
 			async manager =>
-				await this.rotateLocked(manager, tokenHash, userAgent, now)
+				await this.rotateLocked(manager, tokenHash, origin, now)
 		);
 		if (!rotated) throw new InvalidRefreshTokenError();
 
@@ -171,17 +200,42 @@ export class SessionsService {
 			await this.sessionsRepository.delete(refreshToken.sessionId);
 	}
 
-	private async closeLocked(sessions: UserSessions): Promise<void> {
-		await this.sessionsRepository.manager.transaction(async manager => {
-			await this.lockOwner(manager, sessions.userId);
-			await manager.delete(Session, sessions);
+	private async closeLocked(
+		sessions: UserSessions,
+		type: SecurityEventType,
+		origin: ClientOrigin
+	): Promise<boolean> {
+		return await this.sessionsRepository.manager.transaction(
+			async manager => {
+				await this.lockOwner(manager, sessions.userId);
+				const { affected } = await manager.delete(Session, sessions);
+				if (!affected) return false;
+
+				await this.recordOwn(manager, type, sessions.userId, origin);
+
+				return true;
+			}
+		);
+	}
+
+	private async recordOwn(
+		manager: EntityManager,
+		type: SecurityEventType,
+		userId: string,
+		origin: ClientOrigin
+	): Promise<void> {
+		await this.securityLogService.record(manager, {
+			type,
+			userId,
+			actorId: userId,
+			origin
 		});
 	}
 
 	private async rotateLocked(
 		manager: EntityManager,
 		tokenHash: string,
-		userAgent: string | null,
+		origin: ClientOrigin,
 		now: Date
 	): Promise<RotatedRefreshToken | null> {
 		const unlockedToken = await manager.findOne(RefreshToken, {
@@ -228,13 +282,14 @@ export class SessionsService {
 				manager,
 				owner.id,
 				refreshToken.rotatedAt,
+				origin,
 				now
 			);
 
 		await manager.update(RefreshToken, refreshToken.id, { rotatedAt: now });
 		await manager.update(Session, session.id, {
 			lastUsedAt: now,
-			userAgent
+			userAgent: origin.userAgent
 		});
 		const replacement = await this.issueRefreshToken(manager, session, now);
 
@@ -245,12 +300,19 @@ export class SessionsService {
 		manager: EntityManager,
 		userId: string,
 		rotatedAt: Date,
+		origin: ClientOrigin,
 		now: Date
 	): Promise<null> {
 		if (isWithinReuseGracePeriod(rotatedAt, now))
 			throw new RefreshTokenAlreadyRotatedError();
 
 		await manager.delete(Session, { userId });
+		await this.securityLogService.record(manager, {
+			type: "refresh_token_reused",
+			userId,
+			actorId: null,
+			origin
+		});
 
 		return null;
 	}

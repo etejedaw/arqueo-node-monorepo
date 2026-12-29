@@ -491,7 +491,9 @@ function refresh(headers: Record<string, string>, refreshToken?: string): Test {
 }
 
 async function refreshTokenOf(userId: string): Promise<string> {
-	const { token } = await testApp().get(SessionsService).create(userId, null);
+	const { token } = await testApp()
+		.get(SessionsService)
+		.create(userId, { ip: "203.0.113.10", userAgent: null });
 	return token;
 }
 

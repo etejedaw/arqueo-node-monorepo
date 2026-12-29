@@ -13,11 +13,13 @@ import {
 } from "../../../src/auth/sessions/sessions.errors";
 import { SessionsService } from "../../../src/auth/sessions/sessions.service";
 import { sessionsConfig } from "../../../src/common/config/auth.config";
+import { SecurityLogService } from "../../../src/security-log/security-log.service";
 
 const USER_ID = "3f1c2a9e-6b1d-4c3e-9a7f-2d5e8b0c4a11";
 const REFRESH_TOKEN_ID = "8d2b6f4e-1c3a-4e5b-9f7d-0a1b2c3d4e5f";
 const SESSION_ID = "6a0d5c0e-7f52-4b8e-9d0b-3f3c0e9a1b22";
 const USER_AGENT = "Mozilla/5.0 (Macintosh) Firefox/140.0";
+const ORIGIN = { ip: "203.0.113.10", userAgent: USER_AGENT };
 const REFRESH_TOKEN = "current-refresh-token";
 const NOW = new Date("2026-09-08T12:00:00.000Z");
 const CREATED_AT = new Date("2026-09-05T12:00:00.000Z");
@@ -71,10 +73,10 @@ function buildOwner(passwordChangedAt: Date | null = null): SessionOwnerRow {
 
 describe("SessionsService", () => {
 	let service: SessionsService;
+	let securityLogService: { record: jest.Mock };
 	let sessionsRepository: {
 		findOneBy: jest.Mock;
 		find: jest.Mock;
-		delete: jest.Mock;
 	};
 	let manager: {
 		transaction: jest.Mock;
@@ -106,6 +108,7 @@ describe("SessionsService", () => {
 			now: NOW,
 			doNotFake: ["nextTick", "setImmediate"]
 		});
+		securityLogService = { record: jest.fn() };
 		manager = {
 			transaction: jest.fn(),
 			create: jest.fn((_entity: unknown, values: Partial<Session>) =>
@@ -124,13 +127,13 @@ describe("SessionsService", () => {
 
 		sessionsRepository = {
 			findOneBy: jest.fn(),
-			find: jest.fn(),
-			delete: jest.fn()
+			find: jest.fn()
 		};
 
 		const moduleRef = await Test.createTestingModule({
 			providers: [
 				SessionsService,
+				{ provide: SecurityLogService, useValue: securityLogService },
 				{
 					provide: getRepositoryToken(RefreshToken),
 					useValue: { manager }
@@ -158,7 +161,7 @@ describe("SessionsService", () => {
 
 	describe("create", () => {
 		it("opens a session that ends the maximum session lifetime after the login, with a token of the whole lifetime", async () => {
-			const issued = await service.create(USER_ID, USER_AGENT);
+			const issued = await service.create(USER_ID, ORIGIN);
 
 			expect(issued.expiresAt).toEqual(after(NOW, LIFETIME_MS));
 			expect(issued.sessionId).toBe(SESSION_ID);
@@ -180,7 +183,7 @@ describe("SessionsService", () => {
 		it("marks the token as rotated and issues a replacement with the whole lifetime", async () => {
 			storeRotation(buildRefreshToken(), buildOwner());
 
-			const rotated = await service.rotate(REFRESH_TOKEN, USER_AGENT);
+			const rotated = await service.rotate(REFRESH_TOKEN, ORIGIN);
 
 			expect(rotated.userId).toBe(USER_ID);
 			expect(rotated.replacement.expiresAt).toEqual(
@@ -213,7 +216,7 @@ describe("SessionsService", () => {
 					buildOwner()
 				);
 
-				const rotated = await service.rotate(REFRESH_TOKEN, USER_AGENT);
+				const rotated = await service.rotate(REFRESH_TOKEN, ORIGIN);
 
 				expect(rotated.replacement.expiresAt).toEqual(sessionExpiresAt);
 				expect(manager.insert).toHaveBeenCalledWith(
@@ -232,7 +235,7 @@ describe("SessionsService", () => {
 					buildOwner()
 				);
 
-				const rotated = await service.rotate(REFRESH_TOKEN, USER_AGENT);
+				const rotated = await service.rotate(REFRESH_TOKEN, ORIGIN);
 
 				expect(rotated.replacement.expiresAt).toEqual(after(NOW, 1));
 			});
@@ -246,7 +249,7 @@ describe("SessionsService", () => {
 				);
 
 				await expect(
-					service.rotate(REFRESH_TOKEN, USER_AGENT)
+					service.rotate(REFRESH_TOKEN, ORIGIN)
 				).rejects.toBeInstanceOf(InvalidRefreshTokenError);
 				expect(manager.update).not.toHaveBeenCalled();
 				expect(manager.insert).not.toHaveBeenCalled();
@@ -257,7 +260,7 @@ describe("SessionsService", () => {
 		it("reads the owner of the token without a lock, then locks the user, the session and the token, in that order", async () => {
 			storeRotation(buildRefreshToken(), buildOwner());
 
-			await service.rotate(REFRESH_TOKEN, USER_AGENT);
+			await service.rotate(REFRESH_TOKEN, ORIGIN);
 
 			const tokenHash = hashRefreshToken(REFRESH_TOKEN);
 			expect(manager.findOne.mock.calls).toEqual([
@@ -274,7 +277,7 @@ describe("SessionsService", () => {
 		it("runs every read and write in one transaction", async () => {
 			storeRotation(buildRefreshToken(), buildOwner());
 
-			await service.rotate(REFRESH_TOKEN, USER_AGENT);
+			await service.rotate(REFRESH_TOKEN, ORIGIN);
 
 			expect(manager.transaction).toHaveBeenCalledTimes(1);
 		});
@@ -283,7 +286,7 @@ describe("SessionsService", () => {
 			storeRotation(null, buildOwner());
 
 			await expect(
-				service.rotate(REFRESH_TOKEN, USER_AGENT)
+				service.rotate(REFRESH_TOKEN, ORIGIN)
 			).rejects.toBeInstanceOf(InvalidRefreshTokenError);
 			expect(manager.findOne).toHaveBeenCalledTimes(1);
 			expect(manager.delete).not.toHaveBeenCalled();
@@ -293,7 +296,7 @@ describe("SessionsService", () => {
 			storeRotation(buildRefreshToken(), buildOwner(), null);
 
 			await expect(
-				service.rotate(REFRESH_TOKEN, USER_AGENT)
+				service.rotate(REFRESH_TOKEN, ORIGIN)
 			).rejects.toBeInstanceOf(InvalidRefreshTokenError);
 			expect(manager.update).not.toHaveBeenCalled();
 			expect(manager.delete).not.toHaveBeenCalled();
@@ -303,7 +306,7 @@ describe("SessionsService", () => {
 			storeRotation(buildRefreshToken(), null);
 
 			await expect(
-				service.rotate(REFRESH_TOKEN, USER_AGENT)
+				service.rotate(REFRESH_TOKEN, ORIGIN)
 			).rejects.toBeInstanceOf(InvalidRefreshTokenError);
 			expect(manager.update).not.toHaveBeenCalled();
 			expect(manager.delete).not.toHaveBeenCalled();
@@ -316,7 +319,7 @@ describe("SessionsService", () => {
 			);
 
 			await expect(
-				service.rotate(REFRESH_TOKEN, USER_AGENT)
+				service.rotate(REFRESH_TOKEN, ORIGIN)
 			).rejects.toBeInstanceOf(InvalidRefreshTokenError);
 			expect(manager.delete).not.toHaveBeenCalled();
 		});
@@ -329,7 +332,7 @@ describe("SessionsService", () => {
 				);
 
 				await expect(
-					service.rotate(REFRESH_TOKEN, USER_AGENT)
+					service.rotate(REFRESH_TOKEN, ORIGIN)
 				).rejects.toBeInstanceOf(InvalidRefreshTokenError);
 				expect(manager.delete).toHaveBeenCalledWith(Session, {
 					userId: USER_ID,
@@ -343,7 +346,7 @@ describe("SessionsService", () => {
 				storeRotation(buildRefreshToken(), buildOwner(CREATED_AT));
 
 				await expect(
-					service.rotate(REFRESH_TOKEN, USER_AGENT)
+					service.rotate(REFRESH_TOKEN, ORIGIN)
 				).resolves.toEqual(
 					expect.objectContaining({ userId: USER_ID })
 				);
@@ -357,7 +360,7 @@ describe("SessionsService", () => {
 				);
 
 				await expect(
-					service.rotate(REFRESH_TOKEN, USER_AGENT)
+					service.rotate(REFRESH_TOKEN, ORIGIN)
 				).resolves.toEqual(
 					expect.objectContaining({ userId: USER_ID })
 				);
@@ -371,7 +374,7 @@ describe("SessionsService", () => {
 				);
 
 				await expect(
-					service.rotate(REFRESH_TOKEN, USER_AGENT)
+					service.rotate(REFRESH_TOKEN, ORIGIN)
 				).rejects.toBeInstanceOf(InvalidRefreshTokenError);
 				expect(manager.delete).toHaveBeenCalledWith(Session, {
 					userId: USER_ID,
@@ -390,9 +393,10 @@ describe("SessionsService", () => {
 				);
 
 				await expect(
-					service.rotate(REFRESH_TOKEN, USER_AGENT)
+					service.rotate(REFRESH_TOKEN, ORIGIN)
 				).rejects.toBeInstanceOf(RefreshTokenAlreadyRotatedError);
 				expect(manager.delete).not.toHaveBeenCalled();
+				expect(securityLogService.record).not.toHaveBeenCalled();
 			});
 
 			it("throws InvalidRefreshTokenError and closes every session of the user after the grace window", async () => {
@@ -404,12 +408,21 @@ describe("SessionsService", () => {
 				);
 
 				await expect(
-					service.rotate(REFRESH_TOKEN, USER_AGENT)
+					service.rotate(REFRESH_TOKEN, ORIGIN)
 				).rejects.toBeInstanceOf(InvalidRefreshTokenError);
 				expect(manager.delete).toHaveBeenCalledWith(Session, {
 					userId: USER_ID
 				});
 				expect(manager.insert).not.toHaveBeenCalled();
+				expect(securityLogService.record).toHaveBeenCalledWith(
+					manager,
+					{
+						type: "refresh_token_reused",
+						userId: USER_ID,
+						actorId: null,
+						origin: ORIGIN
+					}
+				);
 			});
 		});
 	});
@@ -465,23 +478,44 @@ describe("SessionsService", () => {
 	});
 
 	describe("close", () => {
-		it("closes the session only if it belongs to the user", async () => {
-			sessionsRepository.delete.mockResolvedValue({ affected: 1 });
+		it("locks the owner before closing the session, only if it is theirs, and logs it in the same transaction", async () => {
+			manager.delete.mockResolvedValue({ affected: 1 });
 
-			await service.close(USER_ID, SESSION_ID);
+			await service.close(USER_ID, SESSION_ID, ORIGIN);
 
-			expect(sessionsRepository.delete).toHaveBeenCalledWith({
+			expect(manager.transaction).toHaveBeenCalledTimes(1);
+			expect(manager.delete).toHaveBeenCalledWith(Session, {
 				id: SESSION_ID,
 				userId: USER_ID
 			});
+			expect(manager.findOne.mock.invocationCallOrder[0]).toBeLessThan(
+				manager.delete.mock.invocationCallOrder[0]
+			);
+			expect(securityLogService.record).toHaveBeenCalledWith(manager, {
+				type: "session_closed",
+				userId: USER_ID,
+				actorId: USER_ID,
+				origin: ORIGIN
+			});
 		});
 
-		it("throws SessionNotFoundError when nothing was closed", async () => {
-			sessionsRepository.delete.mockResolvedValue({ affected: 0 });
+		it("throws SessionNotFoundError without logging when nothing was closed", async () => {
+			manager.delete.mockResolvedValue({ affected: 0 });
 
 			await expect(
-				service.close(USER_ID, SESSION_ID)
+				service.close(USER_ID, SESSION_ID, ORIGIN)
 			).rejects.toBeInstanceOf(SessionNotFoundError);
+			expect(securityLogService.record).not.toHaveBeenCalled();
+		});
+	});
+
+	describe("closeOthers", () => {
+		it("logs nothing when there was no other session", async () => {
+			manager.delete.mockResolvedValue({ affected: 0 });
+
+			await service.closeOthers(USER_ID, SESSION_ID, ORIGIN);
+
+			expect(securityLogService.record).not.toHaveBeenCalled();
 		});
 	});
 
