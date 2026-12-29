@@ -13,11 +13,10 @@ import {
 
 @Entity("contacts")
 @Index(["ownerUserId", "email"], { unique: true, where: "email IS NOT NULL" })
-@Index(["ownerUserId", "linkedUserId"], {
-	unique: true,
-	where: "linked_user_id IS NOT NULL"
-})
-@Check("chk_contacts_linked_user_id", "linked_user_id <> owner_user_id")
+@Check(
+	"chk_contacts_shared_by_email",
+	"NOT shared_by_email OR email IS NOT NULL"
+)
 export class Contact {
 	@PrimaryGeneratedColumn("uuid") id: string;
 
@@ -33,14 +32,7 @@ export class Contact {
 	@Column({ type: "varchar", nullable: true }) alias: string | null;
 	@Column({ type: "varchar", nullable: true }) email: string | null;
 
-	@Index()
-	@Column({ type: "uuid", nullable: true })
-	linkedUserId: string | null;
-
-	@ManyToOne("User", { onDelete: "SET NULL" })
-	@JoinColumn()
-	linkedUser: unknown;
-
+	@Column({ type: "boolean", default: false }) sharedByEmail: boolean;
 	@CreateDateColumn({ type: "timestamptz" }) createdAt: Date;
 	@UpdateDateColumn({ type: "timestamptz" }) updatedAt: Date;
 	@DeleteDateColumn({ type: "timestamptz" }) deletedAt: Date | null;

@@ -17,8 +17,8 @@ import { AddClosedAtToPeriods1798484703412 } from "./1798484703412-AddClosedAtTo
 import { AddSectionNotices1798488000000 } from "./1798488000000-AddSectionNotices";
 import { CreateSessions1798491770341 } from "./1798491770341-CreateSessions";
 import { CreateSecurityEvents1798525000000 } from "./1798525000000-CreateSecurityEvents";
-import { AddLinkedUserToContacts1798526000000 } from "./1798526000000-AddLinkedUserToContacts";
 import { AddPreviousEmailsToUsers1798527000000 } from "./1798527000000-AddPreviousEmailsToUsers";
+import { AddSharedByEmailToContacts1798528000000 } from "./1798528000000-AddSharedByEmailToContacts";
 
 export const migrations: (new () => MigrationInterface)[] = [
 	CreateUsersTable1789444724360,
@@ -38,6 +38,6 @@ export const migrations: (new () => MigrationInterface)[] = [
 	AddSectionNotices1798488000000,
 	CreateSessions1798491770341,
 	CreateSecurityEvents1798525000000,
-	AddLinkedUserToContacts1798526000000,
-	AddPreviousEmailsToUsers1798527000000
+	AddPreviousEmailsToUsers1798527000000,
+	AddSharedByEmailToContacts1798528000000
 ];

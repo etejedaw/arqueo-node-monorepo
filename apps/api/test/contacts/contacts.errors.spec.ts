@@ -2,15 +2,12 @@ import { ArgumentsHost } from "@nestjs/common";
 
 import { DomainError } from "../../src/common/errors/domain.error";
 import {
-	AccountAlreadyLinkedError,
-	ContactAlreadyLinkedError,
 	ContactEmailAlreadyInUseError,
 	ContactInUseError,
 	ContactNotFoundError,
 	ContactsErrorsFilter,
 	ContactStillActiveError,
-	LinkedAccountNotFoundError,
-	OwnAccountLinkError
+	SharedContactWithoutEmailError
 } from "../../src/contacts/contacts.errors";
 
 const CONTACT_ID = "0f1e2d3c-4b5a-4968-8776-655443322110";
@@ -42,28 +39,10 @@ describe("contacts errors", () => {
 			"The contact is still used in some month"
 		],
 		[
-			new LinkedAccountNotFoundError(CONTACT_ID),
-			404,
-			"USER_NOT_FOUND",
-			"The user does not exist"
-		],
-		[
-			new OwnAccountLinkError(),
+			new SharedContactWithoutEmailError(CONTACT_ID),
 			409,
-			"CONTACT_LINK_TO_OWN_ACCOUNT",
-			"A contact cannot be linked to the account of its owner"
-		],
-		[
-			new ContactAlreadyLinkedError(CONTACT_ID),
-			409,
-			"CONTACT_ALREADY_LINKED",
-			"The contact is already linked to another account"
-		],
-		[
-			new AccountAlreadyLinkedError(CONTACT_ID),
-			409,
-			"ACCOUNT_ALREADY_LINKED",
-			"Another contact is already linked to that account"
+			"CONTACT_WITHOUT_EMAIL",
+			"The contact has no email"
 		]
 	])("answers %p with status %p", (error, statusCode, code, message) => {
 		const json = jest.fn();

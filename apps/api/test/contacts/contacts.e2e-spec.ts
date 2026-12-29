@@ -33,6 +33,7 @@ const CONTACT_KEYS = [
 	"email",
 	"id",
 	"name",
+	"sharedByEmail",
 	"updatedAt"
 ];
 const EMAIL = "prici@arqueo.test";

@@ -42,7 +42,8 @@ async function setup() {
 	const contact = await createContact(owner.id, {
 		name: "La Cami secreta",
 		alias: "Apodo secreto",
-		linkedUserId: debtor.id
+		email: debtor.email,
+		sharedByEmail: true
 	});
 
 	return { owner, ownerAuthorization, debtor, authorization, contact };
@@ -74,14 +75,15 @@ describe("session on every debts endpoint", () => {
 });
 
 describe("GET /api/v1/debts", () => {
-	it("lists who linked the user by the name of their account", async () => {
+	it("lists who shares with the user by the name of their account", async () => {
 		const { authorization, debtor, contact } = await setup();
 		const { user: other } = await createUserWithSession({
 			name: "Ana",
 			isAdmin: true
 		});
 		const second = await createInactiveContact(other.id, {
-			linkedUserId: debtor.id
+			email: debtor.email,
+			sharedByEmail: true
 		});
 
 		const response = await send("get", "/debts", authorization);
@@ -93,7 +95,7 @@ describe("GET /api/v1/debts", () => {
 		]);
 	});
 
-	it("is empty without links, also when the email of a contact matches", async () => {
+	it("is empty when nobody shares, also when the email of a contact matches", async () => {
 		const { owner } = await setup();
 		const { user, authorization } = await createUserWithSession();
 		await createContact(owner.id, { email: user.email });
@@ -297,23 +299,25 @@ describe("GET /api/v1/debts/:creditorId/:year/:month", () => {
 			isAdmin: true
 		});
 		const foreign = await createContact(stranger.id, {
-			linkedUserId: owner.id
+			email: owner.email,
+			sharedByEmail: true
 		});
-		const unlinked = await createContact(owner.id, {
+		const { user: other } = await createUserWithSession();
+		const unshared = await createContact(other.id, {
 			email: debtor.email
 		});
 		await createDebt(stranger.id, foreign.id, PREVIOUS);
-		await createDebt(owner.id, unlinked.id, PREVIOUS);
+		await createDebt(other.id, unshared.id, PREVIOUS);
 		await createDebt(owner.id, contact.id, NEXT);
 
 		const responses = await Promise.all(
 			[
 				`/debts/${UNKNOWN_ID}`,
 				`/debts/${foreign.id}`,
-				`/debts/${unlinked.id}`,
+				`/debts/${unshared.id}`,
 				debtPath(UNKNOWN_ID, PREVIOUS),
 				debtPath(foreign.id, PREVIOUS),
-				debtPath(unlinked.id, PREVIOUS),
+				debtPath(unshared.id, PREVIOUS),
 				debtPath(contact.id, PREVIOUS),
 				debtPath(contact.id, NEXT),
 				debtPath(contact.id, monthsFromNow(-5)),
@@ -340,7 +344,7 @@ describe("who can still see a debt", () => {
 		return responses.map(({ status }) => status);
 	}
 
-	it("is cut at once by unlinking the contact", async () => {
+	it("is cut at once by no longer sharing the contact", async () => {
 		const { owner, ownerAuthorization, authorization, contact } =
 			await setup();
 		await createDebt(owner.id, contact.id, PREVIOUS);
@@ -348,7 +352,7 @@ describe("who can still see a debt", () => {
 
 		await send(
 			"delete",
-			`/contact-links/${contact.id}`,
+			`/contacts/${contact.id}/sharing`,
 			ownerAuthorization
 		);
 
@@ -370,32 +374,17 @@ describe("who can still see a debt", () => {
 		expect(await statuses(contact.id, authorization)).toEqual([200, 200]);
 	});
 
-	it.each([
-		["deactivated", { deletedAt: new Date() }],
-		["no longer an admin", { isAdmin: false }]
-	])(
-		"is hidden while the owner is %s, and comes back",
-		async (_reason, change) => {
-			const { owner, authorization, contact } = await setup();
-			await createDebt(owner.id, contact.id, PREVIOUS);
+	it("is hidden while the owner is deactivated, and comes back", async () => {
+		const { owner, authorization, contact } = await setup();
+		await createDebt(owner.id, contact.id, PREVIOUS);
 
-			await usersRepository().update(owner.id, change);
-			expect(await statuses(contact.id, authorization)).toEqual([
-				404, 404
-			]);
-			expect((await send("get", "/debts", authorization)).body).toEqual(
-				[]
-			);
+		await usersRepository().softDelete(owner.id);
+		expect(await statuses(contact.id, authorization)).toEqual([404, 404]);
+		expect((await send("get", "/debts", authorization)).body).toEqual([]);
 
-			await usersRepository().update(owner.id, {
-				deletedAt: null,
-				isAdmin: true
-			});
-			expect(await statuses(contact.id, authorization)).toEqual([
-				200, 200
-			]);
-		}
-	);
+		await usersRepository().restore(owner.id);
+		expect(await statuses(contact.id, authorization)).toEqual([200, 200]);
+	});
 
 	it("never opens the rest of the finances of the owner", async () => {
 		const { owner, authorization, contact } = await setup();
@@ -415,7 +404,8 @@ describe("who can still see a debt", () => {
 		await createDebt(owner.id, contact.id, PREVIOUS);
 		const { user, authorization } = await createUserWithSession();
 		const second = await createContact(owner.id, {
-			linkedUserId: user.id
+			email: user.email,
+			sharedByEmail: true
 		});
 
 		expect(

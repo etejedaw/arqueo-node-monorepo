@@ -21,7 +21,6 @@ export const ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
 	admin: [
 		...USER_PERMISSIONS,
 		"users:manage",
-		"contact-links:manage",
 		"updates:read",
 		"security-log:read"
 	]

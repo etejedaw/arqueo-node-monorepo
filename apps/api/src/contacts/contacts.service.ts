@@ -92,6 +92,8 @@ export class ContactsService {
 				);
 				if (email && email !== contact.email)
 					await this.assertEmailIsFree(manager, userId, email);
+				if (email !== undefined && email !== contact.email)
+					contact.sharedByEmail = false;
 
 				manager.merge(Contact, contact, updateContactDto);
 

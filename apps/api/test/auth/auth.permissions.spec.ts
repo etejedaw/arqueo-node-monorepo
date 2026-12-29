@@ -31,11 +31,10 @@ describe("auth permissions", () => {
 			]);
 		});
 
-		it("gives an admin everything a user has plus managing users, linking contacts, knowing about updates and reading the security log", () => {
+		it("gives an admin everything a user has plus managing users, knowing about updates and reading the security log", () => {
 			expect(ROLE_PERMISSIONS.admin).toEqual([
 				...ROLE_PERMISSIONS.user,
 				"users:manage",
-				"contact-links:manage",
 				"updates:read",
 				"security-log:read"
 			]);
@@ -113,11 +112,6 @@ describe("auth permissions", () => {
 
 		it("does not let a user manage users", () => {
 			expect(can({ isAdmin: false }, ["users:update"])).toBe(false);
-		});
-
-		it("lets only an admin link contacts to accounts", () => {
-			expect(can({ isAdmin: false }, ["contact-links:read"])).toBe(false);
-			expect(can({ isAdmin: true }, ["contact-links:update"])).toBe(true);
 		});
 
 		it("lets an admin manage users and their own profile", () => {

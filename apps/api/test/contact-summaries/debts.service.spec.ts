@@ -3,14 +3,14 @@ import { Test } from "@nestjs/testing";
 import { DebtNotFoundError } from "../../src/contact-summaries/contact-summaries.errors";
 import { ContactSummariesService } from "../../src/contact-summaries/contact-summaries.service";
 import { DebtsService } from "../../src/contact-summaries/debts.service";
-import { ContactLinksService } from "../../src/contacts/contact-links.service";
+import { ContactSharingService } from "../../src/contacts/contact-sharing.service";
 import { PeriodsService } from "../../src/periods/periods.service";
 
 const USER_ID = "3f1c2a9e-6b1d-4c3e-9a7f-2d5e8b0c4a11";
-const LINK = {
+const CONTACT = {
 	id: "camila",
 	name: "La Cami",
-	email: null,
+	email: "camila@arqueo.test",
 	deletedAt: null,
 	ownerUserId: "esteban",
 	ownerUser: { id: "esteban", name: "Esteban" }
@@ -21,14 +21,14 @@ const JANUARY = { id: "p-01", year: 2027, month: 1, closedAt: null };
 
 describe("DebtsService", () => {
 	let service: DebtsService;
-	const contactLinksService = { findAllLinkedTo: jest.fn() };
+	const contactSharingService = { findAllSharedWith: jest.fn() };
 	const periodsService = { findAll: jest.fn() };
 	const contactSummariesService = { findAllOfContact: jest.fn() };
 
 	beforeEach(async () => {
 		jest.clearAllMocks();
 		jest.useFakeTimers({ now: new Date("2027-01-01T02:00:00.000Z") });
-		contactLinksService.findAllLinkedTo.mockResolvedValue([LINK]);
+		contactSharingService.findAllSharedWith.mockResolvedValue([CONTACT]);
 		periodsService.findAll.mockResolvedValue([NOVEMBER, DECEMBER, JANUARY]);
 		contactSummariesService.findAllOfContact.mockImplementation(
 			(_contact: unknown, periods: (typeof DECEMBER)[]) =>
@@ -43,7 +43,10 @@ describe("DebtsService", () => {
 		const moduleRef = await Test.createTestingModule({
 			providers: [
 				DebtsService,
-				{ provide: ContactLinksService, useValue: contactLinksService },
+				{
+					provide: ContactSharingService,
+					useValue: contactSharingService
+				},
 				{ provide: PeriodsService, useValue: periodsService },
 				{
 					provide: ContactSummariesService,
@@ -61,13 +64,13 @@ describe("DebtsService", () => {
 
 	it("names each creditor by their account and not by the contact", async () => {
 		await expect(service.findCreditors(USER_ID)).resolves.toEqual([
-			{ id: LINK.id, name: "Esteban" }
+			{ id: CONTACT.id, name: "Esteban" }
 		]);
 	});
 
 	it("reads the months of the owner up to the current one in Santiago", async () => {
-		await expect(service.findMonths(USER_ID, LINK.id)).resolves.toEqual({
-			id: LINK.id,
+		await expect(service.findMonths(USER_ID, CONTACT.id)).resolves.toEqual({
+			id: CONTACT.id,
 			name: "Esteban",
 			months: [
 				{ year: 2026, month: 11, total: 11 },
@@ -76,22 +79,22 @@ describe("DebtsService", () => {
 		});
 		expect(periodsService.findAll).toHaveBeenCalledWith("esteban");
 		expect(contactSummariesService.findAllOfContact).toHaveBeenCalledWith(
-			LINK,
+			CONTACT,
 			[NOVEMBER, DECEMBER]
 		);
 	});
 
 	it("reads only the month asked for", async () => {
 		await expect(
-			service.findOne(USER_ID, LINK.id, 2026, 12)
+			service.findOne(USER_ID, CONTACT.id, 2026, 12)
 		).resolves.toEqual({
 			year: 2026,
 			month: 12,
 			total: 12,
-			creditor: { id: LINK.id, name: "Esteban" }
+			creditor: { id: CONTACT.id, name: "Esteban" }
 		});
 		expect(contactSummariesService.findAllOfContact).toHaveBeenCalledWith(
-			LINK,
+			CONTACT,
 			[DECEMBER]
 		);
 	});
@@ -103,11 +106,11 @@ describe("DebtsService", () => {
 			[2026, 13]
 		])
 			await expect(
-				service.findOne(USER_ID, LINK.id, year, month)
+				service.findOne(USER_ID, CONTACT.id, year, month)
 			).rejects.toThrow(DebtNotFoundError);
 	});
 
-	it("reads nothing of someone who did not link the user", async () => {
+	it("reads nothing of someone who did not share with the user", async () => {
 		await expect(service.findMonths(USER_ID, "otro")).rejects.toThrow(
 			DebtNotFoundError
 		);
