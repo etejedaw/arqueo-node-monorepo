@@ -1,3 +1,6 @@
+import { createServer, type ServerResponse } from "node:http";
+import type { AddressInfo } from "node:net";
+
 import { Provider } from "oidc-provider";
 
 import { OAUTH_PROVIDER } from "../../src/oauth/oauth.constants";
@@ -72,6 +75,39 @@ describe("GET /api/oauth/authorize", () => {
 
 		expect(response.status).toBe(303);
 		expect(response.headers.location).toMatch(/^\/connect\/[\w-]+$/);
+	});
+
+	it("does not reach an internal address when it reads the data of a client", async () => {
+		const answer = jest.fn((_request, response: ServerResponse) => {
+			response.end("{}");
+		});
+		const internalServer = createServer(answer);
+		await new Promise<void>(resolve => {
+			internalServer.listen(0, "127.0.0.1", resolve);
+		});
+		const { port } = internalServer.address() as AddressInfo;
+		const originalFetch = globalThis.fetch;
+		const fetchSpy = jest
+			.spyOn(globalThis, "fetch")
+			.mockImplementation((_url, options) =>
+				originalFetch(`http://127.0.0.1:${port}`, options)
+			);
+
+		try {
+			await api()
+				.get("/api/oauth/authorize")
+				.query(
+					authorizationQuery("verifier", {
+						client_id: "https://internal.test/client.json"
+					})
+				);
+
+			expect(fetchSpy).toHaveBeenCalled();
+			expect(answer).not.toHaveBeenCalled();
+		} finally {
+			fetchSpy.mockRestore();
+			await new Promise(resolve => internalServer.close(resolve));
+		}
 	});
 
 	it("rejects a request without PKCE", async () => {
