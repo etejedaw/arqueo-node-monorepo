@@ -13,6 +13,7 @@ const prici: Contact = {
 	name: "Prici",
 	alias: null,
 	email: null,
+	sharedByEmail: false,
 	createdAt: "2026-12-01T12:00:00.000Z",
 	updatedAt: "2026-12-01T12:00:00.000Z",
 	deletedAt: null

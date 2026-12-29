@@ -41,12 +41,6 @@ export const ERROR_MESSAGES: Readonly<Record<string, string>> = {
 		"El contacto está activo. Desactívalo antes de eliminarlo.",
 	CONTACT_IN_USE:
 		"El contacto sigue en algún mes, así que no se puede eliminar.",
-	CONTACT_LINK_TO_OWN_ACCOUNT:
-		"No puedes vincular un contacto con tu propia cuenta.",
-	CONTACT_ALREADY_LINKED:
-		"Ese contacto ya está vinculado con otra cuenta. Desvincúlalo primero.",
-	ACCOUNT_ALREADY_LINKED:
-		"Otro de tus contactos ya está vinculado con esa cuenta.",
 	DEBT_NOT_FOUND: "No hay nada que mostrar de esa persona o ese mes.",
 	PERIOD_NOT_FOUND: "El mes no existe.",
 	PERIOD_ALREADY_EXISTS: "Ese mes ya existe.",

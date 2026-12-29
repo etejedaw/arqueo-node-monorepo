@@ -9,37 +9,37 @@
 		[password]="account.password"
 		[userName]="account.name"
 	/>
-	@if (chosenContact(); as contact) { @switch (linkProgress()) { @case
+	@if (matchingContact(); as contact) { @switch (shareProgress()) { @case
 	("failed") {
 	<ui-alert class="mt-5" tone="warning"
-		>La cuenta quedó creada, pero no se pudo vincular con {{ contact.name
-		}}. Reintenta ahora o vincúlala después desde la lista.</ui-alert
+		>La cuenta quedó creada, pero no se pudo compartir lo que {{
+		contact.name }} tiene contigo. Reintenta ahora o hazlo después desde
+		Contactos.</ui-alert
 	>
 	<button
 		uiButton
 		variant="secondary"
 		type="button"
 		class="mt-3 max-sm:!min-h-[44px] max-sm:w-full tap:!min-h-[44px]"
-		(click)="link()"
+		(click)="share()"
 	>
 		<span aria-hidden="true" class="material-icons text-lg">refresh</span>
-		Reintentar el vínculo
+		Reintentar
 	</button>
-	} @case ("linked") {
+	} @case ("shared") {
 	<ui-alert class="mt-5" tone="success"
-		>Vinculada con {{ contact.name }}: ya puede ver lo que tiene
-		contigo.</ui-alert
+		>Ya puede ver lo que {{ contact.name }} tiene contigo.</ui-alert
 	>
-	} @default {
+	} @case ("sharing") {
 	<p role="status" class="m-0 mt-5 text-base text-fg-secondary">
-		Vinculando con {{ contact.name }}…
+		Compartiendo lo que {{ contact.name }} tiene contigo…
 	</p>
 	} } }
 	<ng-container dialogFooter>
 		<button
 			uiButton
 			type="button"
-			[attr.aria-busy]="linkProgress() === 'linking' || null"
+			[attr.aria-busy]="shareProgress() === 'sharing' || null"
 			(click)="finish()"
 		>
 			Listo
@@ -59,22 +59,6 @@
 		class="grid gap-[18px]"
 		(submit)="onSubmit($event)"
 	>
-		@if (!user && contactOptions.length > 1) {
-		<div>
-			<span uiFieldLabel aria-hidden="true">Contacto (opcional)</span>
-			<ui-chip-group
-				mode="single"
-				label="Contacto que se vincula"
-				[allowEmpty]="false"
-				[options]="contactOptions"
-				[value]="[contactId()]"
-				(valueChange)="chooseContact($event)"
-			/>
-			<p class="m-0 mt-1.5 text-xs text-fg-muted">
-				Si es uno de tus contactos, verá mes a mes lo que tiene contigo.
-			</p>
-		</div>
-		}
 		<div>
 			<label uiFieldLabel for="user-name">Nombre</label>
 			<input
@@ -116,6 +100,28 @@
 			<p id="user-email-hint" class="m-0 mt-1.5 text-xs text-fg-muted">
 				Con este email entra a Arqueo. No se le envía ningún correo.
 			</p>
+			} @if (matchingContact(); as contact) {
+			<div
+				class="mt-3 rounded-card border border-info/25 bg-brand-subtle px-4 py-3"
+			>
+				@if (contact.sharedByEmail) {
+				<p class="m-0 text-base text-fg">
+					Ya compartes con {{ contact.name }}: lo verá en cuanto
+					entre.
+				</p>
+				} @else {
+				<ui-checkbox
+					class="tap:min-h-[44px]"
+					[label]="'Compartirle lo que ' + contact.name + ' tiene contigo'"
+					[(checked)]="sharesContact"
+				/>
+				<p class="m-0 mt-1.5 text-xs text-fg-secondary">
+					Tiene el mismo email que uno de tus contactos. Verá su
+					resumen de cada mes, también los pasados, y nada más de tus
+					finanzas.
+				</p>
+				}
+			</div>
 			}
 		</div>
 		<div>

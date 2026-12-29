@@ -3,7 +3,7 @@ import { type Contact, type UserAccount } from "../../../../core/models";
 export interface UserEditorData {
 	user: UserAccount | null;
 	isOwnAccount: boolean;
-	linkableContacts: readonly Contact[];
+	contacts: readonly Contact[];
 }
 
 export interface UserEditorResult {
@@ -15,4 +15,4 @@ export interface UserFormModel {
 	email: string;
 }
 
-export type LinkProgress = "linking" | "linked" | "failed";
+export type ShareProgress = "sharing" | "shared" | "failed";

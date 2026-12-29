@@ -6,6 +6,7 @@ import {
 	computed,
 	type ElementRef,
 	inject,
+	linkedSignal,
 	signal,
 	viewChild
 } from "@angular/core";
@@ -19,7 +20,7 @@ import {
 	type UserAccount
 } from "../../../../core/models";
 import { AuthService } from "../../../../core/services/auth";
-import { ContactLinksService } from "../../../../core/services/contact-links";
+import { ContactsService } from "../../../../core/services/contacts";
 import { ToastService } from "../../../../core/services/toast";
 import { UsersService } from "../../../../core/services/users";
 import { reportHttpFailure } from "../../../../core/utils/http-failure";
@@ -27,8 +28,6 @@ import {
 	UiAlert,
 	UiButton,
 	UiCheckbox,
-	UiChipGroup,
-	type UiChipOption,
 	UiDialog,
 	UiFieldError,
 	UiFieldLabel,
@@ -38,7 +37,7 @@ import { isFullEmail } from "../../../../shared/utils/email-rules";
 import { shownError } from "../../../../shared/utils/field-error";
 import { PasswordReveal } from "../password-reveal/password-reveal";
 import {
-	type LinkProgress,
+	type ShareProgress,
 	type UserEditorData,
 	type UserEditorResult,
 	type UserFormModel
@@ -46,8 +45,6 @@ import {
 
 const NAME_MAX_LENGTH = 80;
 const NOT_FOUND_STATUS = 404;
-const WITHOUT_CONTACT: UiChipOption = { value: "", label: "Ninguno" };
-const EMPTY_FORM: UserFormModel = { name: "", email: "" };
 const CREATE_FAILED_MESSAGE = "No se pudo crear la cuenta. Inténtalo de nuevo.";
 const SAVE_FAILED_MESSAGE = "No se pudo guardar la cuenta. Inténtalo de nuevo.";
 
@@ -63,7 +60,6 @@ function characterCount(text: string): number {
 		UiAlert,
 		UiButton,
 		UiCheckbox,
-		UiChipGroup,
 		UiDialog,
 		UiFieldError,
 		UiFieldLabel,
@@ -79,37 +75,22 @@ export class UserEditor {
 		UserEditorResult
 	>();
 	private readonly users = inject(UsersService);
-	private readonly links = inject(ContactLinksService);
+	private readonly contacts = inject(ContactsService);
 	private readonly auth = inject(AuthService);
 	private readonly toast = inject(ToastService);
 	private readonly nameInput =
 		viewChild<ElementRef<HTMLInputElement>>("nameInput");
 	private readonly emailInput =
 		viewChild<ElementRef<HTMLInputElement>>("emailInput");
-	private readonly linkableContacts = this.dialogRef.data.linkableContacts;
-	private filledFromContact = EMPTY_FORM;
 	private mayHaveChanged = false;
 
 	protected readonly shownError = shownError;
 	protected readonly user = this.dialogRef.data.user;
 	protected readonly isOwnAccount = this.dialogRef.data.isOwnAccount;
-	protected readonly contactOptions: readonly UiChipOption[] = [
-		WITHOUT_CONTACT,
-		...this.linkableContacts.map(({ id, name }) => ({
-			value: id,
-			label: name
-		}))
-	];
-	protected readonly contactId = signal("");
-	protected readonly chosenContact = computed(
-		() =>
-			this.linkableContacts.find(({ id }) => id === this.contactId()) ??
-			null
-	);
 	protected readonly isAdmin = signal(this.user?.isAdmin ?? false);
 	protected readonly isSaving = signal(false);
 	protected readonly created = signal<CreatedUser | null>(null);
-	protected readonly linkProgress = signal<LinkProgress | null>(null);
+	protected readonly shareProgress = signal<ShareProgress | null>(null);
 	protected readonly submitLabel = computed(() => {
 		if (this.isSaving()) {
 			return this.user ? "Guardando…" : "Creando…";
@@ -119,6 +100,19 @@ export class UserEditor {
 	protected readonly model = signal<UserFormModel>({
 		name: this.user?.name ?? "",
 		email: this.user?.email ?? ""
+	});
+
+	protected readonly matchingContact = computed(() => {
+		const { email } = this.details();
+		return this.user || !email
+			? null
+			: (this.dialogRef.data.contacts.find(
+					contact => contact.email === email
+				) ?? null);
+	});
+	protected readonly sharesContact = linkedSignal({
+		source: () => this.matchingContact()?.id,
+		computation: () => false
 	});
 
 	protected readonly userForm = form(this.model, path => {
@@ -154,25 +148,6 @@ export class UserEditor {
 		});
 	}
 
-	protected chooseContact([id = ""]: readonly string[]) {
-		this.contactId.set(id);
-		const contact = this.chosenContact();
-		const suggested = {
-			name: contact?.name ?? "",
-			email: contact?.email ?? ""
-		};
-		const previous = this.filledFromContact;
-		this.model.update(({ name, email }) => ({
-			name:
-				!name.trim() || name === previous.name ? suggested.name : name,
-			email:
-				!email.trim() || email === previous.email
-					? suggested.email
-					: email
-		}));
-		this.filledFromContact = suggested;
-	}
-
 	protected onSubmit(event: Event) {
 		event.preventDefault();
 		if (this.isSaving()) {
@@ -190,23 +165,24 @@ export class UserEditor {
 		}
 	}
 
-	protected link() {
-		const account = this.created();
-		const contact = this.chosenContact();
-		if (!account || !contact || this.linkProgress() === "linking") {
+	protected share() {
+		const contact = this.matchingContact();
+		if (
+			!contact ||
+			!this.sharesContact() ||
+			this.shareProgress() === "sharing"
+		) {
 			return;
 		}
-		this.linkProgress.set("linking");
-		this.links
-			.link({ contactId: contact.id, userId: account.id })
-			.subscribe({
-				next: () => this.linkProgress.set("linked"),
-				error: () => this.linkProgress.set("failed")
-			});
+		this.shareProgress.set("sharing");
+		this.contacts.share(contact.id).subscribe({
+			next: () => this.shareProgress.set("shared"),
+			error: () => this.shareProgress.set("failed")
+		});
 	}
 
 	protected finish() {
-		if (this.linkProgress() !== "linking") {
+		if (this.shareProgress() !== "sharing") {
 			this.close(true);
 		}
 	}
@@ -225,7 +201,7 @@ export class UserEditor {
 				next: account => {
 					this.isSaving.set(false);
 					this.created.set(account);
-					this.link();
+					this.share();
 				},
 				error: (error: unknown) => {
 					this.isSaving.set(false);

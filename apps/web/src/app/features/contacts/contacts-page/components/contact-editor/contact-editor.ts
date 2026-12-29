@@ -168,13 +168,23 @@ function detailsOf({ name, alias, email }: ContactFormModel) {
 						[attr.aria-describedby]="
 							shownError(contactForm.email())
 								? 'contact-email-error'
-								: null
+								: contact?.sharedByEmail
+									? 'contact-email-hint'
+									: null
 						"
 					/>
 					@if (shownError(contactForm.email()); as message) {
 						<ui-field-error id="contact-email-error">{{
 							message
 						}}</ui-field-error>
+					} @else if (contact?.sharedByEmail) {
+						<p
+							id="contact-email-hint"
+							class="m-0 mt-1.5 text-xs text-fg-muted"
+						>
+							Compartes con quien entra a Arqueo con este email.
+							Si lo cambias, dejas de compartir.
+						</p>
 					}
 				</div>
 			</form>

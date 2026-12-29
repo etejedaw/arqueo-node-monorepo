@@ -17,7 +17,6 @@ export type {
 	CreateContactBody,
 	UpdateContactBody
 } from "./contact.model";
-export type { ContactLink } from "./contact-link.model";
 export type {
 	ContactSummary,
 	ContactSummaryAdjustment,

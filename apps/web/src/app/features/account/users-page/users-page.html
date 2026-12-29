@@ -62,19 +62,6 @@
 				<p class="m-0 text-base wrap-anywhere text-fg-secondary">
 					{{ user.email }}
 				</p>
-				@if (linkedContactOf(user); as contact) {
-				<p
-					class="m-0 mt-1 flex items-center gap-1.5 text-caption text-fg-muted"
-				>
-					<span aria-hidden="true" class="material-icons !text-sm"
-						>link</span
-					>
-					<span class="min-w-0 wrap-anywhere"
-						>Vinculado con {{ contact.name }}{{ contact.deletedAt ?
-						" (desactivado)" : "" }}, en tus contactos</span
-					>
-				</p>
-				}
 			</div>
 			<ui-action-menu
 				[label]="'Acciones de ' + user.name"
@@ -89,19 +76,7 @@
 		Tu propia cuenta no se desactiva ni se borra desde aquí: eso lo hace
 		otro administrador. Tu contraseña se cambia en Seguridad.
 	</p>
-	@if (linking.error()) {
-	<ui-alert class="mt-4" tone="warning"
-		>No pudimos cargar tus contactos, así que por ahora no se pueden
-		vincular.
-		<button
-			type="button"
-			class="inline-flex min-h-[24px] cursor-pointer items-center border-0 bg-transparent p-0 font-medium underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand tap:min-h-[44px]"
-			(click)="linking.reload()"
-		>
-			Reintentar
-		</button></ui-alert
-	>
-	} } @else if (users.error()) {
+	} @else if (users.error()) {
 	<ui-alert class="mt-5"
 		>No pudimos cargar los usuarios. Puede ser la conexión o el
 		servidor.</ui-alert

@@ -3,6 +3,7 @@ export interface Contact {
 	name: string;
 	alias: string | null;
 	email: string | null;
+	sharedByEmail: boolean;
 	createdAt: string;
 	updatedAt: string;
 	deletedAt: string | null;

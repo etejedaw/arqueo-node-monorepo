@@ -16,11 +16,7 @@ import { render, screen, waitFor, within } from "@testing-library/angular";
 import userEvent from "@testing-library/user-event";
 
 import { errorInterceptor } from "../../../core/interceptors/error-interceptor";
-import {
-	type Contact,
-	type ContactLink,
-	type UserAccount
-} from "../../../core/models";
+import { type Contact, type UserAccount } from "../../../core/models";
 import { AuthService } from "../../../core/services/auth";
 import { UiToastContainer } from "../../../shared/ui";
 import { UsersPage } from "./users-page";
@@ -36,7 +32,6 @@ class UsersHost {}
 const NOW = "2026-12-08T12:00:00.000Z";
 const USERS = "/api/v1/admin/users";
 const CONTACTS = "/api/v1/contacts";
-const LINKS = "/api/v1/contact-links";
 const PASSWORD = "clave-de-la-api";
 
 function account(
@@ -62,6 +57,7 @@ function contact(id: string, name: string, email: string | null = null) {
 		name,
 		alias: null,
 		email,
+		sharedByEmail: false,
 		createdAt: NOW,
 		updatedAt: NOW,
 		deletedAt: null
@@ -72,7 +68,6 @@ describe("Users interaction", () => {
 	let httpTesting: HttpTestingController;
 	let users: UserAccount[];
 	let contacts: Contact[];
-	let links: ContactLink[];
 	let sent: { method: string; url: string; body: unknown }[];
 	let failures: Record<string, { status: number; code: string }>;
 
@@ -95,20 +90,14 @@ describe("Users interaction", () => {
 		if (method === "GET") {
 			const lists: Record<string, object[]> = {
 				[USERS]: users,
-				[CONTACTS]: contacts,
-				[LINKS]: links
+				[CONTACTS]: contacts
 			};
 			return req.flush(structuredClone(lists[url]));
 		}
 		const [id, action] = url
 			.split("/")
 			.slice(url.startsWith(USERS) ? 5 : 4);
-		if (url.startsWith(LINKS)) {
-			links = links.filter(({ contactId }) => contactId !== id);
-			if (method === "PUT") {
-				links.push({ contactId: id, userId: body.userId });
-				return req.flush(links.at(-1) ?? null);
-			}
+		if (url.startsWith(CONTACTS)) {
 			return req.flush(null, { status: 204, statusText: "No Content" });
 		}
 		if (method === "POST" && !id) {
@@ -231,7 +220,6 @@ describe("Users interaction", () => {
 			contact("c-cami", "La Cami"),
 			contact("c-prici", "Prici", "prici@correo.cl")
 		];
-		links = [{ contactId: "c-cami", userId: "u-camila" }];
 	});
 
 	afterEach(() => {
@@ -240,13 +228,11 @@ describe("Users interaction", () => {
 		vi.unstubAllGlobals();
 	});
 
-	it("lists the active accounts first, with their role, state and contact", async () => {
+	it("lists the active accounts first, with their role and state", async () => {
 		await renderUsers();
 		expect(screen.getByText("Cargando los usuarios")).toBeInTheDocument();
 
-		await untilVisible(() =>
-			expect(rows()[1]).toHaveTextContent(/Vinculado con La Cami/)
-		);
+		await untilVisible(() => expect(rows()).toHaveLength(3));
 
 		expect(rows()[0]).toHaveTextContent(/Ada.*Tú.*Administrador/);
 		expect(rows()[1]).toHaveTextContent(/Camila/);
@@ -282,58 +268,91 @@ describe("Users interaction", () => {
 		expect(TestBed.inject(AuthService).user()?.name).toBe("Ada L.");
 	});
 
-	it("creates an account from a contact, links it and shows the password once", async () => {
+	async function createWithPriciEmail(
+		user: ReturnType<typeof userEvent.setup>
+	) {
+		const editor = await openCreation(user);
+		await user.type(editor.getByLabelText("Nombre"), "Priscila");
+		await user.type(editor.getByLabelText("Email"), "Prici@correo.cl");
+		return editor;
+	}
+
+	const CREATION = {
+		method: "POST",
+		url: USERS,
+		body: { name: "Priscila", email: "prici@correo.cl", isAdmin: false }
+	};
+	const SHARING = {
+		method: "PUT",
+		url: `${CONTACTS}/c-prici/sharing`,
+		body: null
+	};
+	const SHARE_LABEL = "Compartirle lo que Prici tiene contigo";
+
+	it("creates an account, shares with it when asked and shows the password once", async () => {
 		const user = await renderUsers();
 		const editor = await openCreation(user);
 		expect(
-			editor.queryByRole("radio", { name: "La Cami" })
+			editor.queryByRole("checkbox", { name: SHARE_LABEL })
 		).not.toBeInTheDocument();
-
 		await user.click(editor.getByRole("button", { name: "Crear usuario" }));
 		expect(editor.getByText("Escribe el nombre.")).toBeInTheDocument();
 		expect(editor.getByText("Escribe el email.")).toBeInTheDocument();
 		await user.type(editor.getByLabelText("Nombre"), "Priscila");
-		await user.click(editor.getByRole("radio", { name: "Prici" }));
-		expect(editor.getByLabelText("Nombre")).toHaveValue("Priscila");
-		expect(editor.getByLabelText("Email")).toHaveValue("prici@correo.cl");
+		await user.type(editor.getByLabelText("Email"), "Prici@correo.cl");
+		await user.click(editor.getByRole("checkbox", { name: SHARE_LABEL }));
 		await user.click(editor.getByRole("button", { name: "Crear usuario" }));
 
 		await untilVisible(() =>
-			expect(screen.getByText(/Vinculada con Prici/)).toBeInTheDocument()
+			expect(screen.getByText(/Ya puede ver/)).toBeInTheDocument()
 		);
 		expect(screen.getByText(PASSWORD)).toBeInTheDocument();
-		expect(sent).toEqual([
-			{
-				method: "POST",
-				url: USERS,
-				body: {
-					name: "Priscila",
-					email: "prici@correo.cl",
-					isAdmin: false
-				}
-			},
-			{
-				method: "PUT",
-				url: `${LINKS}/c-prici`,
-				body: { userId: "u-new" }
-			}
-		]);
+		expect(sent).toEqual([CREATION, SHARING]);
 
 		await user.click(screen.getByRole("button", { name: "Listo" }));
 		await untilVisible(() => expect(rows()).toHaveLength(4));
 		expect(screen.queryByText(PASSWORD)).not.toBeInTheDocument();
 	});
 
-	it("keeps the password in sight when the link fails, and retries only the link", async () => {
+	it("shares nothing unless it is asked, and forgets it when the email changes", async () => {
 		const user = await renderUsers();
-		failures[`PUT ${LINKS}/c-prici`] = {
+		const editor = await createWithPriciEmail(user);
+		const email = editor.getByLabelText("Email");
+		await user.click(editor.getByRole("checkbox", { name: SHARE_LABEL }));
+		await user.type(email, "x");
+		await user.type(email, "{Backspace}");
+		expect(
+			editor.getByRole("checkbox", { name: SHARE_LABEL })
+		).not.toBeChecked();
+
+		await user.click(editor.getByRole("button", { name: "Crear usuario" }));
+
+		await untilVisible(() =>
+			expect(screen.getByText(PASSWORD)).toBeInTheDocument()
+		);
+		expect(sent).toEqual([CREATION]);
+	});
+
+	it("says when the contact is already shared", async () => {
+		contacts[1].sharedByEmail = true;
+		const user = await renderUsers();
+		const editor = await createWithPriciEmail(user);
+
+		expect(editor.getByText(/Ya compartes con Prici/)).toBeInTheDocument();
+		expect(
+			editor.queryByRole("checkbox", { name: SHARE_LABEL })
+		).not.toBeInTheDocument();
+	});
+
+	it("keeps the password in sight when sharing fails, and retries only that", async () => {
+		const user = await renderUsers();
+		failures[`PUT ${SHARING.url}`] = {
 			status: 500,
 			code: "INTERNAL_ERROR"
 		};
-		const editor = await openCreation(user);
-		await user.click(editor.getByRole("radio", { name: "Prici" }));
+		const editor = await createWithPriciEmail(user);
+		await user.click(editor.getByRole("checkbox", { name: SHARE_LABEL }));
 		await user.click(editor.getByRole("button", { name: "Crear usuario" }));
-
 		await untilVisible(() =>
 			expect(
 				screen.getByText(/La cuenta quedó creada, pero/)
@@ -343,18 +362,13 @@ describe("Users interaction", () => {
 		expect(screen.getByText(PASSWORD)).toBeInTheDocument();
 
 		failures = {};
-		await user.click(
-			screen.getByRole("button", { name: "Reintentar el vínculo" })
-		);
+		await user.click(screen.getByRole("button", { name: "Reintentar" }));
+
 		await untilVisible(() =>
-			expect(screen.getByText(/Vinculada con Prici/)).toBeInTheDocument()
+			expect(screen.getByText(/Ya puede ver/)).toBeInTheDocument()
 		);
 		expect(screen.getByText(PASSWORD)).toBeInTheDocument();
-		expect(sent.map(({ method }) => method)).toEqual([
-			"POST",
-			"PUT",
-			"PUT"
-		]);
+		expect(sent).toEqual([CREATION, SHARING, SHARING]);
 	});
 
 	it("keeps the form open when the email is taken", async () => {
@@ -443,51 +457,17 @@ describe("Users interaction", () => {
 		]);
 	});
 
-	it("unlinks an account and links it with another contact", async () => {
+	it("still creates accounts when the contacts cannot be loaded", async () => {
+		failures[`GET ${CONTACTS}`] = { status: 500, code: "INTERNAL_ERROR" };
 		const user = await renderUsers();
-		await untilVisible(() =>
-			expect(rows()[1]).toHaveTextContent(/La Cami/)
-		);
-		await choose(user, "Camila", "Desvincular del contacto");
-		await untilVisible(() =>
-			expect(rows()[1]).not.toHaveTextContent(/La Cami/)
-		);
+		const editor = await createWithPriciEmail(user);
 
-		await choose(user, "Camila", "Vincular con un contacto");
-		const dialog = within(
-			await screen.findByRole("dialog", {
-				name: "Vincular con un contacto"
-			})
-		);
-		await user.click(dialog.getByRole("button", { name: "Vincular" }));
-		expect(dialog.getByRole("alert")).toHaveTextContent(
-			"Elige un contacto."
-		);
-		await user.click(dialog.getByRole("radio", { name: "Prici" }));
-		await user.click(dialog.getByRole("button", { name: "Vincular" }));
+		await user.click(editor.getByRole("button", { name: "Crear usuario" }));
 
 		await untilVisible(() =>
-			expect(rows()[1]).toHaveTextContent(/Vinculado con Prici/)
+			expect(screen.getByText(PASSWORD)).toBeInTheDocument()
 		);
-	});
-
-	it("still manages the accounts when the contacts cannot be loaded", async () => {
-		failures[`GET ${LINKS}`] = { status: 500, code: "INTERNAL_ERROR" };
-		const user = await renderUsers();
-		await untilVisible(() =>
-			expect(
-				screen.getByText(/No pudimos cargar tus contactos/)
-			).toBeInTheDocument()
-		);
-
-		const menu = await openMenu(user, "Camila");
-
-		expect(
-			menu.getByRole("menuitem", { name: "Resetear contraseña" })
-		).toBeInTheDocument();
-		expect(
-			menu.queryByRole("menuitem", { name: /incular/ })
-		).not.toBeInTheDocument();
+		expect(sent).toEqual([CREATION]);
 	});
 
 	it("offers a retry when the accounts cannot be loaded", async () => {

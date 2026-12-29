@@ -39,6 +39,18 @@ export class ContactsService {
 			.pipe(map((): void => undefined));
 	}
 
+	share(id: string) {
+		return this.http
+			.put<null>(`${this.baseUrl}/${id}/sharing`, null)
+			.pipe(map((): void => undefined));
+	}
+
+	unshare(id: string) {
+		return this.http
+			.delete<null>(`${this.baseUrl}/${id}/sharing`)
+			.pipe(map((): void => undefined));
+	}
+
 	remove(id: string) {
 		return this.http
 			.delete<null>(`${this.baseUrl}/${id}`)

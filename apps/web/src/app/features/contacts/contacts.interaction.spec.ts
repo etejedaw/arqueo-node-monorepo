@@ -37,6 +37,7 @@ function contact(id: string, name: string, deletedAt: string | null = null) {
 		name,
 		alias: null,
 		email: null,
+		sharedByEmail: false,
 		createdAt: NOW,
 		updatedAt: NOW,
 		deletedAt
@@ -81,6 +82,10 @@ describe("Contacts interaction", () => {
 		}
 		const [id, action] = url.slice(BASE.length + 1).split("/");
 		const target = contacts.find(item => item.id === id);
+		if (action === "sharing" && target) {
+			target.sharedByEmail = method === "PUT";
+			return req.flush(null, { status: 204, statusText: "No Content" });
+		}
 		if (method === "DELETE" && target) {
 			if (usedIds.includes(target.id)) {
 				return req.flush(
@@ -441,6 +446,53 @@ describe("Contacts interaction", () => {
 		expect(
 			await screen.findByText(/Ya puedes asignarle asientos/)
 		).toBeInTheDocument();
+	});
+
+	it("shares with a contact that has an email, after confirming it, and stops it", async () => {
+		contacts[2].email = "prici@correo.cl";
+		await renderContacts();
+		const user = userEvent.setup();
+		await untilVisible(() =>
+			expect(
+				screen.getByRole("button", {
+					name: "Compartir en Arqueo Prici"
+				})
+			).toBeInTheDocument()
+		);
+		expect(
+			screen.queryByRole("button", {
+				name: "Compartir en Arqueo Juan"
+			})
+		).not.toBeInTheDocument();
+
+		await user.click(
+			screen.getByRole("button", {
+				name: "Compartir en Arqueo Prici"
+			})
+		);
+		const dialog = within(
+			await screen.findByRole("dialog", {
+				name: "Compartir con Prici en Arqueo"
+			})
+		);
+		expect(sent).toEqual([]);
+		await user.click(dialog.getByRole("button", { name: "Compartir" }));
+		await untilVisible(() =>
+			expect(screen.getByText("Compartido en Arqueo")).toBeInTheDocument()
+		);
+
+		await user.click(
+			screen.getByRole("button", { name: "Dejar de compartir Prici" })
+		);
+		await untilVisible(() =>
+			expect(
+				screen.queryByText("Compartido en Arqueo")
+			).not.toBeInTheDocument()
+		);
+		expect(sent.map(({ method, url }) => [method, url])).toEqual([
+			["PUT", `${BASE}/c-prici/sharing`],
+			["DELETE", `${BASE}/c-prici/sharing`]
+		]);
 	});
 
 	it("reloads the list when a contact no longer exists", async () => {

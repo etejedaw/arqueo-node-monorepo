@@ -6,12 +6,11 @@ import {
 	signal
 } from "@angular/core";
 import { rxResource } from "@angular/core/rxjs-interop";
-import { forkJoin, type Observable } from "rxjs";
+import { type Observable } from "rxjs";
 
 import { APP_LOCALE } from "../../../core/locale/app-locale";
-import { type Contact, type UserAccount } from "../../../core/models";
+import { type UserAccount } from "../../../core/models";
 import { AuthService } from "../../../core/services/auth";
-import { ContactLinksService } from "../../../core/services/contact-links";
 import { ContactsService } from "../../../core/services/contacts";
 import { DialogService } from "../../../core/services/dialog";
 import { ToastService } from "../../../core/services/toast";
@@ -29,11 +28,6 @@ import {
 	type DeleteUserData,
 	type DeleteUserResult
 } from "../components/delete-user-dialog/delete-user-dialog.model";
-import { LinkContactDialog } from "../components/link-contact-dialog/link-contact-dialog";
-import {
-	type LinkContactData,
-	type LinkContactResult
-} from "../components/link-contact-dialog/link-contact-dialog.model";
 import { ResetPasswordDialog } from "../components/reset-password-dialog/reset-password-dialog";
 import {
 	type ResetPasswordData,
@@ -51,16 +45,6 @@ const RESET: UiActionMenuItem = {
 	id: "reset",
 	label: "Resetear contraseña",
 	icon: "lock_reset"
-};
-const LINK: UiActionMenuItem = {
-	id: "link",
-	label: "Vincular con un contacto",
-	icon: "link"
-};
-const UNLINK: UiActionMenuItem = {
-	id: "unlink",
-	label: "Desvincular del contacto",
-	icon: "link_off"
 };
 const DEACTIVATE: UiActionMenuItem = {
 	id: "deactivate",
@@ -91,7 +75,6 @@ const NAME_ORDER = new Intl.Collator(APP_LOCALE, { sensitivity: "base" });
 export class UsersPage {
 	private readonly usersService = inject(UsersService);
 	private readonly contactsService = inject(ContactsService);
-	private readonly links = inject(ContactLinksService);
 	private readonly auth = inject(AuthService);
 	private readonly dialogs = inject(DialogService);
 	private readonly toast = inject(ToastService);
@@ -101,12 +84,8 @@ export class UsersPage {
 	protected readonly users = rxResource({
 		stream: () => this.usersService.list()
 	});
-	protected readonly linking = rxResource({
-		stream: () =>
-			forkJoin({
-				contacts: this.contactsService.list("all"),
-				links: this.links.list()
-			})
+	private readonly contacts = rxResource({
+		stream: () => this.contactsService.list()
 	});
 
 	protected readonly rows = computed(() =>
@@ -120,34 +99,6 @@ export class UsersPage {
 				)
 			: []
 	);
-	private readonly contactByUser = computed(() => {
-		const contacts = new Map<string, Contact>();
-		if (this.linking.hasValue()) {
-			const { contacts: all, links } = this.linking.value();
-			for (const { contactId, userId } of links) {
-				const contact = all.find(({ id }) => id === contactId);
-				if (contact) {
-					contacts.set(userId, contact);
-				}
-			}
-		}
-		return contacts;
-	});
-	private readonly linkableContacts = computed(() => {
-		if (!this.linking.hasValue()) {
-			return [];
-		}
-		const { contacts, links } = this.linking.value();
-		const linkedIds = new Set(links.map(({ contactId }) => contactId));
-		return contacts.filter(
-			({ id, deletedAt }) => deletedAt === null && !linkedIds.has(id)
-		);
-	});
-
-	protected linkedContactOf({ id }: UserAccount): Contact | null {
-		return this.contactByUser().get(id) ?? null;
-	}
-
 	protected badgesOf(user: UserAccount): string[] {
 		return [
 			...(this.isOwn(user) ? ["Tú"] : []),
@@ -160,18 +111,9 @@ export class UsersPage {
 		if (this.isOwn(user)) {
 			return [EDIT];
 		}
-		const unlink = this.linkedContactOf(user) ? [UNLINK] : [];
-		if (user.deletedAt) {
-			return [REACTIVATE, ...unlink, DELETE];
-		}
-		const canLink = this.linking.hasValue() && unlink.length === 0;
-		return [
-			EDIT,
-			RESET,
-			...(canLink ? [LINK] : unlink),
-			DEACTIVATE,
-			DELETE
-		];
+		return user.deletedAt
+			? [REACTIVATE, DELETE]
+			: [EDIT, RESET, DEACTIVATE, DELETE];
 	}
 
 	protected onAction(user: UserAccount, action: string) {
@@ -180,10 +122,6 @@ export class UsersPage {
 				return this.openEditor(user);
 			case RESET.id:
 				return this.openReset(user);
-			case LINK.id:
-				return this.openLink(user);
-			case UNLINK.id:
-				return this.unlink(user);
 			case DELETE.id:
 				return this.openDelete(user);
 			case DEACTIVATE.id:
@@ -207,7 +145,9 @@ export class UsersPage {
 				data: {
 					user,
 					isOwnAccount: user !== null && this.isOwn(user),
-					linkableContacts: this.linkableContacts()
+					contacts: this.contacts.hasValue()
+						? this.contacts.value()
+						: []
 				}
 			}).afterClosed
 		);
@@ -215,7 +155,7 @@ export class UsersPage {
 
 	protected reload() {
 		this.users.reload();
-		this.linking.reload();
+		this.contacts.reload();
 	}
 
 	private openReset(user: UserAccount) {
@@ -234,26 +174,6 @@ export class UsersPage {
 				{ data: { user } }
 			).afterClosed
 		);
-	}
-
-	private openLink(user: UserAccount) {
-		this.reloadWhenChanged(
-			this.dialogs.open<LinkContactData, LinkContactResult>(
-				LinkContactDialog,
-				{ data: { user, contacts: this.linkableContacts() } }
-			).afterClosed
-		);
-	}
-
-	private unlink(user: UserAccount) {
-		const contact = this.linkedContactOf(user);
-		if (contact) {
-			this.change(user, {
-				request: this.links.unlink(contact.id),
-				done: `${user.name} ya no ve lo que tiene contigo.`,
-				failed: "No se pudo desvincular la cuenta. Inténtalo de nuevo."
-			});
-		}
 	}
 
 	private change({ id }: UserAccount, { request, done, failed }: RowChange) {
