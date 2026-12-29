@@ -1,0 +1,63 @@
+name: Tag image
+
+on:
+    push:
+        tags: ["v*"]
+    workflow_dispatch:
+        inputs:
+            tag:
+                description: "Existing git tag, for example v1.2.0"
+                required: true
+                type: string
+
+concurrency:
+    group: tag-image-${{ inputs.tag || github.ref_name }}
+    cancel-in-progress: false
+
+env:
+    IMAGE: ghcr.io/etejedaw/arqueo
+    RELEASE_TAG: ${{ inputs.tag || github.ref_name }}
+
+jobs:
+    tag:
+        runs-on: ubuntu-latest
+        timeout-minutes: 20
+        permissions:
+            contents: read
+            packages: write
+        steps:
+            - name: Check the tag format
+              run: |
+                  if [[ ! "$RELEASE_TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+                      echo "::error::$RELEASE_TAG is not a version tag like v1.2.0"
+                      exit 1
+                  fi
+
+            - uses: actions/checkout@v7
+              with:
+                  ref: refs/tags/${{ env.RELEASE_TAG }}
+
+            - uses: docker/setup-buildx-action@v4
+
+            - uses: docker/login-action@v4
+              with:
+                  registry: ghcr.io
+                  username: ${{ github.actor }}
+                  password: ${{ secrets.GITHUB_TOKEN }}
+
+            - name: Wait for the image of the commit
+              run: |
+                  source_image="$IMAGE:$(git rev-parse HEAD)"
+                  for attempt in {1..30}; do
+                      if docker buildx imagetools inspect "$source_image" > /dev/null 2>&1; then
+                          echo "SOURCE_IMAGE=$source_image" >> "$GITHUB_ENV"
+                          exit 0
+                      fi
+                      echo "Attempt $attempt: $source_image is not published yet"
+                      sleep 30
+                  done
+                  echo "::error::$source_image was never published"
+                  exit 1
+
+            - name: Add the version tag
+              run: docker buildx imagetools create --tag "$IMAGE:${RELEASE_TAG#v}" "$SOURCE_IMAGE"
