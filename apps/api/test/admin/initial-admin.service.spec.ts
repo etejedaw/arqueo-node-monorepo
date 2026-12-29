@@ -60,11 +60,14 @@ describe("InitialAdminService", () => {
 
 		await service.ensureAdminExists();
 
-		expect(adminService.create).toHaveBeenCalledWith({
-			name: "Admin",
-			email: "admin@arqueo.local",
-			isAdmin: true
-		});
+		expect(adminService.create).toHaveBeenCalledWith(
+			{
+				name: "Admin",
+				email: "admin@arqueo.local",
+				isAdmin: true
+			},
+			null
+		);
 		expect(warn).toHaveBeenCalledWith(
 			expect.stringContaining(GENERATED_PASSWORD)
 		);

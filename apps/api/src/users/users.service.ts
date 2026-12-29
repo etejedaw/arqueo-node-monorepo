@@ -3,15 +3,20 @@ import { InjectRepository } from "@nestjs/typeorm";
 import { EntityManager, Repository } from "typeorm";
 
 import { HashingService } from "../common/hashing/hashing.service";
+import { containsPersonalData } from "../common/passwords/password-policy";
 import { CreateUserDto } from "./dto/create-user.dto";
+import { UpdateProfileDto } from "./dto/update-profile.dto";
 import { UpdateUserDto } from "./dto/update-user.dto";
 import { User } from "./entities/user.entity";
 import { PasswordChange } from "./interfaces/password-change.interface";
+import { UserUpdate } from "./interfaces/user-update.interface";
 import { UserScope } from "./types/user-scope.type";
+import { UPDATABLE_FIELDS } from "./users.constants";
 import {
 	CurrentPasswordIncorrectError,
 	EmailAlreadyInUseError,
 	LastAdminError,
+	PersonalPasswordError,
 	UserNotFoundError
 } from "./users.errors";
 
@@ -25,15 +30,19 @@ export class UsersService {
 		private readonly hashingService: HashingService
 	) {}
 
-	async create(createUserDto: CreateUserDto): Promise<User> {
-		const existing = await this.usersRepository.findOne({
+	async create(
+		manager: EntityManager,
+		createUserDto: CreateUserDto
+	): Promise<User> {
+		await this.lockActiveAdmins(manager);
+		const existing = await manager.findOne(User, {
 			where: { email: createUserDto.email },
 			withDeleted: true
 		});
 		if (existing) throw new EmailAlreadyInUseError(createUserDto.email);
 
-		const user = this.usersRepository.create(createUserDto);
-		const inserted = await this.insertUnlessDuplicated(user);
+		const user = manager.create(User, createUserDto);
+		const inserted = await this.insertUnlessDuplicated(manager, user);
 		if (!inserted) throw new EmailAlreadyInUseError(createUserDto.email);
 
 		return user;
@@ -63,31 +72,56 @@ export class UsersService {
 		return await this.usersRepository.findOneBy({ email });
 	}
 
-	async update(id: string, updateUserDto: UpdateUserDto): Promise<User> {
+	async updateProfile(
+		id: string,
+		updateProfileDto: UpdateProfileDto
+	): Promise<User> {
 		return await this.usersRepository.manager.transaction(async manager => {
-			const activeAdmins = await this.lockActiveAdmins(manager);
-			const user = await this.lockUser(manager, id, "active");
-			if (updateUserDto.email && updateUserDto.email !== user.email) {
-				const existing = await manager.findOne(User, {
-					where: { email: updateUserDto.email },
-					withDeleted: true
-				});
-				if (existing)
-					throw new EmailAlreadyInUseError(updateUserDto.email);
-			}
-			if (updateUserDto.isAdmin === false)
-				this.assertAnotherAdminRemains(activeAdmins, user);
+			const { user } = await this.update(manager, id, updateProfileDto);
 
-			manager.merge(User, user, updateUserDto);
-			await manager.save(user);
-
-			return await this.lockUser(manager, id, "active");
+			return user;
 		});
 	}
 
-	async updatePassword(id: string, password: string): Promise<void> {
-		await this.findById(id, "active");
-		await this.usersRepository.update(id, {
+	async update(
+		manager: EntityManager,
+		id: string,
+		updateUserDto: UpdateUserDto
+	): Promise<UserUpdate> {
+		const activeAdmins = await this.lockActiveAdmins(manager);
+		const user = await this.lockUser(manager, id, "active");
+		if (updateUserDto.email && updateUserDto.email !== user.email) {
+			const existing = await manager.findOne(User, {
+				where: { email: updateUserDto.email },
+				withDeleted: true
+			});
+			if (existing) throw new EmailAlreadyInUseError(updateUserDto.email);
+		}
+		if (updateUserDto.isAdmin === false)
+			this.assertAnotherAdminRemains(activeAdmins, user);
+
+		const changedFields = UPDATABLE_FIELDS.filter(
+			field =>
+				updateUserDto[field] !== undefined &&
+				updateUserDto[field] !== user[field]
+		);
+		manager.merge(User, user, updateUserDto);
+		await manager.save(user);
+
+		return {
+			user: await this.lockUser(manager, id, "active"),
+			changedFields
+		};
+	}
+
+	async updatePassword(
+		manager: EntityManager,
+		id: string,
+		password: string
+	): Promise<void> {
+		await this.lockActiveAdmins(manager);
+		await this.lockUser(manager, id, "active");
+		await manager.update(User, id, {
 			password,
 			passwordChangedAt: () => "CURRENT_TIMESTAMP"
 		});
@@ -101,6 +135,8 @@ export class UsersService {
 		const user = await this.lockUser(manager, id, "active");
 		if (!(await this.hashingService.verify(currentPassword, user.password)))
 			throw new CurrentPasswordIncorrectError();
+		if (containsPersonalData(password, user))
+			throw new PersonalPasswordError();
 
 		await manager.update(User, id, {
 			password: await this.hashingService.hash(password),
@@ -108,40 +144,38 @@ export class UsersService {
 		});
 	}
 
-	async remove(id: string): Promise<boolean> {
-		return await this.usersRepository.manager.transaction(async manager => {
-			const activeAdmins = await this.lockActiveAdmins(manager);
-			const user = await this.lockUser(manager, id, "all");
-			if (user.deletedAt) return false;
+	async remove(manager: EntityManager, id: string): Promise<boolean> {
+		const activeAdmins = await this.lockActiveAdmins(manager);
+		const user = await this.lockUser(manager, id, "all");
+		if (user.deletedAt) return false;
 
-			this.assertAnotherAdminRemains(activeAdmins, user);
-			await manager.softDelete(User, id);
+		this.assertAnotherAdminRemains(activeAdmins, user);
+		await manager.softDelete(User, id);
 
-			return true;
-		});
+		return true;
 	}
 
-	async reactivate(id: string): Promise<void> {
-		const user = await this.usersRepository.findOne({
-			where: { id },
-			withDeleted: true
-		});
-		if (!user) throw new UserNotFoundError(id);
-		if (!user.deletedAt) return;
+	async reactivate(manager: EntityManager, id: string): Promise<boolean> {
+		await this.lockActiveAdmins(manager);
+		const user = await this.lockUser(manager, id, "all");
+		if (!user.deletedAt) return false;
 
-		await this.usersRepository.restore(id);
+		await manager.restore(User, id);
+
+		return true;
 	}
 
-	async delete(id: string): Promise<boolean> {
-		return await this.usersRepository.manager.transaction(async manager => {
-			const activeAdmins = await this.lockActiveAdmins(manager);
-			const user = await this.lockUser(manager, id, "all");
+	async lockForDeletion(manager: EntityManager, id: string): Promise<User> {
+		const activeAdmins = await this.lockActiveAdmins(manager);
+		const user = await this.lockUser(manager, id, "all");
+		this.assertAnotherAdminRemains(activeAdmins, user);
 
-			this.assertAnotherAdminRemains(activeAdmins, user);
-			const result = await manager.delete(User, id);
+		return user;
+	}
 
-			return (result.affected ?? 0) > 0;
-		});
+	async delete(manager: EntityManager, id: string): Promise<void> {
+		await this.lockForDeletion(manager, id);
+		await manager.delete(User, id);
 	}
 
 	private async lockActiveAdmins(manager: EntityManager): Promise<User[]> {
@@ -173,10 +207,14 @@ export class UsersService {
 			throw new LastAdminError(user.id);
 	}
 
-	private async insertUnlessDuplicated(user: User): Promise<boolean> {
-		const result = await this.usersRepository
+	private async insertUnlessDuplicated(
+		manager: EntityManager,
+		user: User
+	): Promise<boolean> {
+		const result = await manager
 			.createQueryBuilder()
 			.insert()
+			.into(User)
 			.values(user)
 			.orIgnore()
 			.execute();

@@ -34,7 +34,7 @@ export class UsersController {
 		@Body() updateProfileDto: UpdateProfileDto
 	): Promise<AuthUser> {
 		const updated = await this.asSessionUser(() =>
-			this.usersService.update(user.id, updateProfileDto)
+			this.usersService.updateProfile(user.id, updateProfileDto)
 		);
 		return {
 			id: updated.id,

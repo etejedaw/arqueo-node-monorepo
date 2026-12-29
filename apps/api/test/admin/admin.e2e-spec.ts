@@ -41,7 +41,9 @@ const UNKNOWN_IDS_OF_OTHER_VERSIONS = [
 	["nil", "00000000-0000-0000-0000-000000000000"]
 ];
 const NOT_UUIDS = ["abc", "123", "00000000-0000-0000-0000", "null", "9.5"];
-const PASSWORD_PATTERN = /^[0-9a-f]{8}$/;
+// Matches 15 characters with every kind of character, like "aK7#mPq2wXz9R-t".
+const PASSWORD_PATTERN =
+	/^(?=.*[A-Z])(?=.*[a-z])(?=.*[2-9])(?=.*[!#$%&+=?@-])[A-Za-z2-9!#$%&+=?@-]{15}$/;
 const UUID_PATTERN =
 	/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const INITIAL_ADMIN_EMAIL = "admin@arqueo.local";

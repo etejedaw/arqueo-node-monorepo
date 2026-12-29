@@ -28,7 +28,7 @@ const PASSWORD_PATH = "/api/v1/users/me/password";
 const LOGIN_PATH = "/api/v1/auth/login";
 const USER_RESPONSE_KEYS = ["email", "id", "name", "role"];
 const MAX_NAME_LENGTH = 80;
-const NEW_PASSWORD = "Arriendo475000";
+const NEW_PASSWORD = "Arriendo-475000";
 const WRONG_SECRET = "another-secret-that-is-not-the-app-one";
 const OVERSIZED_PASSWORD_LENGTH = 200_000;
 const ADMIN_USERS_PATH = "/api/v1/admin/users";
@@ -1386,11 +1386,12 @@ describe("PATCH /api/v1/users/me/password", () => {
 	});
 
 	it.each([
-		["the shape of a generated password", "9f3a0c7e"],
-		["exactly 8 characters", "abcd1234"],
-		["only digits", "12345678"],
-		["upper and lower case letters", "ArriendoMarzo"],
-		["exactly 15 characters", "abcdefgh1234567"]
+		["exactly 8 characters", "Abcd-123"],
+		["exactly 15 characters", "Abcdefgh-123456"],
+		["spaces inside", "Mi clave 1!"],
+		["accents and ñ", "Contraseña-1"],
+		["an emoji as the symbol", "Clave123🔑"],
+		["cyrillic letters", "Привет-123"]
 	])(
 		"accepts a password with %s and lets the user log in",
 		async (_case, password) => {
@@ -1409,10 +1410,14 @@ describe("PATCH /api/v1/users/me/password", () => {
 
 	it.each([
 		["a single character", "x"],
-		["7 characters", "abc1234"],
-		["16 characters", "abcdefgh12345678"],
-		["many characters", "a1".repeat(30)],
-		["a hyphen", "arriendo-marzo"],
+		["7 characters", "Abc-123"],
+		["16 characters", "Abcdefgh-1234567"],
+		["many characters", "Aa1-".repeat(15)],
+		["no uppercase letter", "arriendo-2026"],
+		["no lowercase letter", "ARRIENDO-2026"],
+		["no number", "Arriendo-marzo"],
+		["no symbol", "Arriendo2026"],
+		["a space as its only symbol", "Arriendo 2026"],
 		["only symbols", "!!!!!!!!"]
 	])(
 		"rejects a password with %s and keeps the current one",
@@ -1442,7 +1447,7 @@ describe("PATCH /api/v1/users/me/password", () => {
 			.set("Authorization", authorization)
 			.send({
 				currentPassword: DEFAULT_PASSWORD,
-				password: "abcdefgh12345678"
+				password: "Abcdefgh-1234567"
 			});
 
 		expectValidationError(response, ["password"]);
@@ -1450,6 +1455,65 @@ describe("PATCH /api/v1/users/me/password", () => {
 			field: "password",
 			messages: ["Is too long"]
 		});
+	});
+
+	it("says which characters a password needs", async () => {
+		const user = await createUserWithPassword();
+
+		const response = await changePassword(
+			bearer(await signAccessToken(user.id)),
+			"arriendo2026"
+		);
+
+		expect(detailsOf(response)).toEqual([
+			{
+				field: "password",
+				messages: [
+					"Needs an uppercase letter, a lowercase letter, a number and a symbol"
+				]
+			}
+		]);
+	});
+
+	it.each([
+		["a word of the name", "Lovelace-1"],
+		["the name in other case", "1-LOVELACE-a"],
+		["the name without its accent", "Sofia-2026"],
+		["the local part of the email", "Libros.Ada-9"]
+	])(
+		"rejects a password with %s and keeps the current one",
+		async (_case, password) => {
+			const user = await createUserWithPassword(DEFAULT_PASSWORD, {
+				name: "Sofía Lovelace",
+				email: "libros.ada@arqueo.test"
+			});
+
+			const response = await changePassword(
+				bearer(await signAccessToken(user.id)),
+				password
+			);
+
+			expectValidationError(response, ["password"]);
+			expect(detailsOf(response)).toEqual([
+				{
+					field: "password",
+					messages: ["Cannot contain your name or your email"]
+				}
+			]);
+			expect((await storedUser(user.id)).password).toBe(user.password);
+		}
+	);
+
+	it("ignores the fragments of the name that are too short", async () => {
+		const user = await createUserWithPassword(DEFAULT_PASSWORD, {
+			name: "Al Bo",
+			email: "al@arqueo.test"
+		});
+
+		await changePassword(
+			bearer(await signAccessToken(user.id)),
+			"Salario-bono-1"
+		).expect(204);
 	});
 
 	it("rejects a missing password", async () => {
@@ -1576,7 +1640,7 @@ describe("PATCH /api/v1/users/me/password with unexpected input", () => {
 		it("never answers a server error when two changes run at the same time", async () => {
 			const user = await createUserWithPassword();
 			const authorization = bearer(await signAccessToken(user.id));
-			const passwords = ["FirstPassword1", "SecondPassword2"];
+			const passwords = ["First-Password1", "Second-Pass2"];
 
 			const responses = await Promise.all(
 				passwords.map(
@@ -1607,37 +1671,36 @@ describe("PATCH /api/v1/users/me/password with unexpected input", () => {
 			const user = await createUserWithPassword();
 			await changePassword(
 				bearer(await signAccessToken(user.id)),
-				"FirstNewPass1"
+				"First-NewPass1"
 			).expect(204);
-			const relogin = await login(user.email, "FirstNewPass1");
+			const relogin = await login(user.email, "First-NewPass1");
 
 			await changePassword(
 				bearer(accessTokenOf(relogin)),
 				NEW_PASSWORD,
-				"FirstNewPass1"
+				"First-NewPass1"
 			).expect(204);
 
 			expect((await login(user.email, NEW_PASSWORD)).status).toBe(200);
 			expectError(
-				await login(user.email, "FirstNewPass1"),
+				await login(user.email, "First-NewPass1"),
 				401,
 				"INVALID_CREDENTIALS"
 			);
 		});
 
 		it("accepts the current password as the new one and keeps it working", async () => {
-			const user = await createUserWithPassword();
+			const user = await createUserWithPassword(NEW_PASSWORD);
 			const authorization = bearer(await signAccessToken(user.id));
 
 			const response = await changePassword(
 				authorization,
-				DEFAULT_PASSWORD
+				NEW_PASSWORD,
+				NEW_PASSWORD
 			);
 
 			expect(response.status).toBe(204);
-			expect((await login(user.email, DEFAULT_PASSWORD)).status).toBe(
-				200
-			);
+			expect((await login(user.email, NEW_PASSWORD)).status).toBe(200);
 		});
 
 		it("applies a double clicked change once, never a server error, and keeps the new password", async () => {
@@ -1832,18 +1895,14 @@ describe("PATCH /api/v1/users/me/password with unexpected input", () => {
 
 	describe("passwords as people type them", () => {
 		it.each([
-			["spaces around it", "  abcd1234  "],
-			["spaces inside", "abcd 1234"],
-			["an accent", "contraseña1"],
-			["emojis", "password🚀🚀"],
-			["cyrillic", "Приветмир123"],
+			["only spaces around it", "  Abcd1234  "],
 			["japanese", "日本語のパスワード"],
 			["SQL injection", "' OR '1'='1'; --"],
 			["HTML", "<script>alert(1)</script>"],
-			["a trailing newline", "abcd1234\n"],
-			["a trailing tab", "abcd1234\t"],
-			["a non-breaking space inside", "abcd\u00a01234"],
-			["a zero-width space inside", "abcd\u200b1234"],
+			["a trailing newline", "Abcd1234\n"],
+			["a trailing tab", "Abcd1234\t"],
+			["a non-breaking space inside", "Abcd\u00a01234"],
+			["a zero-width space inside", "Abcd\u200b1234"],
 			["full-width letters and digits", "ａｂｃｄ１２３４"]
 		])(
 			"rejects a password with %s and keeps the current one",
@@ -1866,19 +1925,19 @@ describe("PATCH /api/v1/users/me/password with unexpected input", () => {
 			}
 		);
 
-		it("accepts a password written only in capitals and keeps its case", async () => {
+		it("keeps the case and the outer spaces of the password", async () => {
 			const user = await createUserWithPassword();
 			const authorization = bearer(await signAccessToken(user.id));
 
 			const response = await changePassword(
 				authorization,
-				"ARRIENDOMARZO"
+				" Arriendo-26 "
 			);
 
 			expect(response.status).toBe(204);
-			expect((await login(user.email, "ARRIENDOMARZO")).status).toBe(200);
+			expect((await login(user.email, " Arriendo-26 ")).status).toBe(200);
 			expectError(
-				await login(user.email, "arriendomarzo"),
+				await login(user.email, "Arriendo-26"),
 				401,
 				"INVALID_CREDENTIALS"
 			);

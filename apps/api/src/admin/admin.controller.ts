@@ -12,6 +12,10 @@ import {
 } from "@nestjs/common";
 
 import { Auth } from "../auth/decorators/auth.decorator";
+import { CurrentUser } from "../auth/decorators/current-user.decorator";
+import type { AuthUser } from "../auth/interfaces/auth-user.interface";
+import type { ClientOrigin } from "../common/client-origin/client-origin.interface";
+import { RequestOrigin } from "../common/client-origin/request-origin.decorator";
 import { Serialize } from "../common/decorators/serialize.decorator";
 import { User } from "../users/entities/user.entity";
 import { AdminService } from "./admin.service";
@@ -29,10 +33,14 @@ export class AdminController {
 	@Serialize(CreatedUserResponse)
 	@Post()
 	async create(
-		@Body() createUserDto: CreateUserDto
+		@Body() createUserDto: CreateUserDto,
+		@CurrentUser() { id: adminId }: AuthUser,
+		@RequestOrigin() origin: ClientOrigin
 	): Promise<CreatedUserResponse> {
-		const { user, password } =
-			await this.adminService.create(createUserDto);
+		const { user, password } = await this.adminService.create(
+			createUserDto,
+			{ adminId, origin }
+		);
 
 		return {
 			id: user.id,
@@ -62,18 +70,28 @@ export class AdminController {
 	@Patch(":id")
 	async updateUser(
 		@Param("id", ParseUUIDPipe) id: string,
-		@Body() updateUserDto: UpdateUserDto
+		@Body() updateUserDto: UpdateUserDto,
+		@CurrentUser() { id: adminId }: AuthUser,
+		@RequestOrigin() origin: ClientOrigin
 	): Promise<User> {
-		return await this.adminService.updateUser(id, updateUserDto);
+		return await this.adminService.updateUser(id, updateUserDto, {
+			adminId,
+			origin
+		});
 	}
 
 	@Auth("users:update")
 	@HttpCode(HttpStatus.OK)
 	@Post(":id/reset-password")
 	async resetPassword(
-		@Param("id", ParseUUIDPipe) id: string
+		@Param("id", ParseUUIDPipe) id: string,
+		@CurrentUser() { id: adminId }: AuthUser,
+		@RequestOrigin() origin: ClientOrigin
 	): Promise<GeneratedPassword> {
-		const password = await this.adminService.resetPassword(id);
+		const password = await this.adminService.resetPassword(id, {
+			adminId,
+			origin
+		});
 		return { password };
 	}
 
@@ -81,22 +99,32 @@ export class AdminController {
 	@HttpCode(HttpStatus.NO_CONTENT)
 	@Patch(":id/deactivate")
 	async deactivateUser(
-		@Param("id", ParseUUIDPipe) id: string
+		@Param("id", ParseUUIDPipe) id: string,
+		@CurrentUser() { id: adminId }: AuthUser,
+		@RequestOrigin() origin: ClientOrigin
 	): Promise<void> {
-		await this.adminService.deactivateUser(id);
+		await this.adminService.deactivateUser(id, { adminId, origin });
 	}
 
 	@Auth("users:update")
 	@HttpCode(HttpStatus.NO_CONTENT)
 	@Patch(":id/reactivate")
-	async activateUser(@Param("id", ParseUUIDPipe) id: string): Promise<void> {
-		await this.adminService.activateUser(id);
+	async activateUser(
+		@Param("id", ParseUUIDPipe) id: string,
+		@CurrentUser() { id: adminId }: AuthUser,
+		@RequestOrigin() origin: ClientOrigin
+	): Promise<void> {
+		await this.adminService.activateUser(id, { adminId, origin });
 	}
 
 	@Auth("users:delete")
 	@HttpCode(HttpStatus.NO_CONTENT)
 	@Delete(":id")
-	async deleteUser(@Param("id", ParseUUIDPipe) id: string): Promise<void> {
-		await this.adminService.deleteUser(id);
+	async deleteUser(
+		@Param("id", ParseUUIDPipe) id: string,
+		@CurrentUser() { id: adminId }: AuthUser,
+		@RequestOrigin() origin: ClientOrigin
+	): Promise<void> {
+		await this.adminService.deleteUser(id, { adminId, origin });
 	}
 }

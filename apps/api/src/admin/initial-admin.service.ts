@@ -24,11 +24,14 @@ export class InitialAdminService implements OnApplicationBootstrap {
 		if (await this.usersService.hasActiveAdmin()) return;
 
 		try {
-			const { password } = await this.adminService.create({
-				name: InitialAdminService.NAME,
-				email: InitialAdminService.EMAIL,
-				isAdmin: true
-			});
+			const { password } = await this.adminService.create(
+				{
+					name: InitialAdminService.NAME,
+					email: InitialAdminService.EMAIL,
+					isAdmin: true
+				},
+				null
+			);
 			this.logger.warn(
 				`No active admin found. Created ${InitialAdminService.EMAIL} with password ${password}. Change it after logging in.`
 			);

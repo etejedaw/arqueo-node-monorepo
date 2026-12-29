@@ -2,7 +2,7 @@ import { ConsoleLogger, Module } from "@nestjs/common";
 import { NestFactory } from "@nestjs/core";
 import { TypeOrmModule } from "@nestjs/typeorm";
 import { validateSync } from "class-validator";
-import { DataSource } from "typeorm";
+import { DataSource, EntityManager } from "typeorm";
 
 import { AdjustmentsService } from "../src/adjustments/adjustments.service";
 import { Adjustment } from "../src/adjustments/entities/adjustment.entity";
@@ -36,7 +36,7 @@ const logger = new ConsoleLogger("SeedDev");
 
 const LOCAL_DATABASE_HOSTS = ["127.0.0.1", "localhost", "::1"];
 
-const SEED_PASSWORD = "DevSeed123";
+const SEED_PASSWORD = "DevLibro-2026";
 
 const SEED_TIME_ZONE = "America/Santiago";
 
@@ -397,6 +397,7 @@ function optionalContactId(
 }
 
 async function seedUsers(
+	manager: EntityManager,
 	usersService: UsersService,
 	hashingService: HashingService
 ): Promise<{ created: User[]; skipped: string[] }> {
@@ -411,7 +412,9 @@ async function seedUsers(
 			skipped.push(seedUser.email);
 			continue;
 		}
-		created.push(await usersService.create({ ...seedUser, password }));
+		created.push(
+			await usersService.create(manager, { ...seedUser, password })
+		);
 	}
 
 	return { created, skipped };
@@ -642,10 +645,12 @@ async function main(): Promise<void> {
 		abortOnError: false
 	});
 	try {
-		await assertNoPendingMigrations(app.get(DataSource));
+		const dataSource = app.get(DataSource);
+		await assertNoPendingMigrations(dataSource);
 
 		const usersService = app.get(UsersService);
 		const { created, skipped } = await seedUsers(
+			dataSource.manager,
 			usersService,
 			app.get(HashingService)
 		);
@@ -664,7 +669,9 @@ async function main(): Promise<void> {
 						adjustments: app.get(AdjustmentsService)
 					}
 				}).catch(async (error: unknown) => {
-					await usersService.delete(owner.id);
+					await dataSource.transaction(manager =>
+						usersService.delete(manager, owner.id)
+					);
 					throw error;
 				})
 			: [];

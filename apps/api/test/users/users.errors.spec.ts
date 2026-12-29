@@ -6,6 +6,7 @@ import {
 	CurrentPasswordIncorrectError,
 	EmailAlreadyInUseError,
 	LastAdminError,
+	PersonalPasswordError,
 	UserNotFoundError,
 	UsersErrorsFilter
 } from "../../src/users/users.errors";
@@ -58,6 +59,7 @@ describe("users errors", () => {
 		).toEqual([
 			UserNotFoundError,
 			CurrentPasswordIncorrectError,
+			PersonalPasswordError,
 			EmailAlreadyInUseError,
 			LastAdminError
 		]);

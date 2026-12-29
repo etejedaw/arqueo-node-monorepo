@@ -14,7 +14,9 @@ const LOGIN_PATH = "/api/v1/auth/login";
 const REFRESH_PATH = "/api/v1/auth/refresh";
 const ADMIN_USERS_PATH = "/api/v1/admin/users";
 const REFRESH_COOKIE = "refresh_token";
-const PASSWORD_PATTERN = /^[0-9a-f]{8}$/;
+// Matches 15 characters with every kind of character, like "aK7#mPq2wXz9R-t".
+const PASSWORD_PATTERN =
+	/^(?=.*[A-Z])(?=.*[a-z])(?=.*[2-9])(?=.*[!#$%&+=?@-])[A-Za-z2-9!#$%&+=?@-]{15}$/;
 const INITIAL_ADMIN_LOG =
 	/^No active admin found\. Created (\S+) with password (\S+)\. Change it after logging in\.$/;
 const MIGRATIONS_TABLE = "migrations";

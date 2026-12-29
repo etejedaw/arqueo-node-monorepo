@@ -44,7 +44,7 @@ defecto y hace fallar la validación al arrancar.
 
 `npm run seed:dev` llena la base local con datos ficticios para probar la app a mano. Corre contra la base de `apps/api/.env` y se niega si `NODE_ENV` no es `dev`, si `DB_HOST` no es un host local o si hay migraciones pendientes (se aplican arrancando la API una vez). Es idempotente: si los usuarios del seed ya existen, no toca nada; para volver a sembrar, borra `seed-user@arqueo.local` desde la administración y córrelo de nuevo.
 
-- **Usuarios**, ambos con la contraseña `DevSeed123`: `seed-admin@arqueo.local` (administrador, sin finanzas) y `seed-user@arqueo.local` (usuario con todas las finanzas de prueba).
+- **Usuarios**, ambos con la contraseña `DevLibro-2026`: `seed-admin@arqueo.local` (administrador, sin finanzas) y `seed-user@arqueo.local` (usuario con todas las finanzas de prueba).
 - **Contactos**: Camila, Diego y Andrés, este último desactivado.
 - **Meses**: los dos anteriores al actual, el actual y el siguiente, creados en orden para que cada uno copie las secciones y arrastre las series del anterior. Los pasados quedan pagados, el actual a medias y el siguiente sin pagar.
 - **Secciones y filas**: sueldo, otros ingresos, hogar compartido al 50 % con Camila, tarjeta, cuotas (una con Diego de deudor y otra que termina), suscripciones que no suman al total y gastos personales con filas que debe un contacto, un reparto con Diego y un monto negativo. Los meses pasados y el actual tienen un supermercado con ítems de detalle, y hay un ajuste para Camila y otro para Diego.

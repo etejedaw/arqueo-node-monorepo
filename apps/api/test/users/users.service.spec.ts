@@ -9,6 +9,7 @@ import {
 	CurrentPasswordIncorrectError,
 	EmailAlreadyInUseError,
 	LastAdminError,
+	PersonalPasswordError,
 	UserNotFoundError
 } from "../../src/users/users.errors";
 import { UsersService } from "../../src/users/users.service";
@@ -41,7 +42,13 @@ function buildOtherAdmin(): User {
 }
 
 function createManagerMock() {
+	const insertBuilder = createInsertBuilderMock();
+
 	return {
+		insertBuilder,
+		createQueryBuilder: jest.fn(() => insertBuilder),
+		create: jest.fn(),
+		restore: jest.fn(),
 		find: jest.fn(),
 		findOne: jest.fn(),
 		merge: jest.fn(),
@@ -56,6 +63,7 @@ type ManagerMock = ReturnType<typeof createManagerMock>;
 
 interface InsertBuilderMock {
 	insert: jest.Mock<InsertBuilderMock>;
+	into: jest.Mock<InsertBuilderMock>;
 	values: jest.Mock<InsertBuilderMock>;
 	orIgnore: jest.Mock<InsertBuilderMock>;
 	execute: jest.Mock<Promise<{ raw: unknown[] }>>;
@@ -64,6 +72,7 @@ interface InsertBuilderMock {
 function createInsertBuilderMock(): InsertBuilderMock {
 	const builder: InsertBuilderMock = {
 		insert: jest.fn(() => builder),
+		into: jest.fn(() => builder),
 		values: jest.fn(() => builder),
 		orIgnore: jest.fn(() => builder),
 		execute: jest.fn(() => Promise.resolve({ raw: [{ id: USER_ID }] }))
@@ -73,19 +82,11 @@ function createInsertBuilderMock(): InsertBuilderMock {
 }
 
 function createRepositoryMock(manager: ManagerMock) {
-	const insertBuilder = createInsertBuilderMock();
-
 	return {
-		insertBuilder,
-		createQueryBuilder: jest.fn(() => insertBuilder),
-		create: jest.fn(),
-		save: jest.fn(),
 		find: jest.fn(),
 		findOne: jest.fn(),
 		findOneBy: jest.fn(),
 		existsBy: jest.fn(),
-		restore: jest.fn(),
-		update: jest.fn(),
 		manager: {
 			transaction: jest.fn(
 				(work: (entityManager: ManagerMock) => Promise<unknown>) =>
@@ -98,6 +99,7 @@ function createRepositoryMock(manager: ManagerMock) {
 describe("UsersService", () => {
 	let service: UsersService;
 	let manager: ManagerMock;
+	let entityManager: EntityManager;
 	let repository: ReturnType<typeof createRepositoryMock>;
 	let hashingService: { hash: jest.Mock; verify: jest.Mock };
 
@@ -108,6 +110,7 @@ describe("UsersService", () => {
 
 	beforeEach(async () => {
 		manager = createManagerMock();
+		entityManager = manager as unknown as EntityManager;
 		repository = createRepositoryMock(manager);
 		hashingService = {
 			hash: jest.fn().mockResolvedValue("new-hashed-password"),
@@ -134,57 +137,61 @@ describe("UsersService", () => {
 
 		it("inserts the user when the email is free and returns it", async () => {
 			const built = Object.assign(new User(), input);
-			repository.findOne.mockResolvedValue(null);
-			repository.create.mockReturnValue(built);
+			manager.findOne.mockResolvedValue(null);
+			manager.create.mockReturnValue(built);
 
-			await expect(service.create(input)).resolves.toBe(built);
-			expect(repository.findOne).toHaveBeenCalledWith({
+			await expect(service.create(entityManager, input)).resolves.toBe(
+				built
+			);
+			expect(manager.findOne).toHaveBeenCalledWith(User, {
 				where: { email: input.email },
 				withDeleted: true
 			});
-			expect(repository.create).toHaveBeenCalledWith(input);
-			expect(repository.insertBuilder.values).toHaveBeenCalledWith(built);
-			expect(repository.insertBuilder.orIgnore).toHaveBeenCalled();
+			expect(manager.create).toHaveBeenCalledWith(User, input);
+			expect(manager.insertBuilder.values).toHaveBeenCalledWith(built);
+			expect(manager.insertBuilder.orIgnore).toHaveBeenCalled();
 		});
 
 		it("throws EmailAlreadyInUseError when another request inserts the email first", async () => {
-			repository.findOne.mockResolvedValue(null);
-			repository.create.mockReturnValue(Object.assign(new User(), input));
-			repository.insertBuilder.execute.mockResolvedValue({ raw: [] });
+			manager.findOne.mockResolvedValue(null);
+			manager.create.mockReturnValue(Object.assign(new User(), input));
+			manager.insertBuilder.execute.mockResolvedValue({ raw: [] });
 
-			await expect(service.create(input)).rejects.toBeInstanceOf(
-				EmailAlreadyInUseError
-			);
+			await expect(
+				service.create(entityManager, input)
+			).rejects.toBeInstanceOf(EmailAlreadyInUseError);
 		});
 
 		it("throws EmailAlreadyInUseError without saving when an active user has the email", async () => {
-			repository.findOne.mockResolvedValue(buildUser());
+			manager.findOne.mockResolvedValue(buildUser());
 
-			const result = service.create(input);
+			const result = service.create(entityManager, input);
 
 			await expect(result).rejects.toBeInstanceOf(EmailAlreadyInUseError);
 			await expect(result).rejects.toMatchObject({ email: input.email });
-			expect(repository.insertBuilder.execute).not.toHaveBeenCalled();
+			expect(manager.insertBuilder.execute).not.toHaveBeenCalled();
 		});
 
 		it("throws EmailAlreadyInUseError without saving when a deactivated user has the email", async () => {
-			repository.findOne.mockResolvedValue(
+			manager.findOne.mockResolvedValue(
 				buildUser({ deletedAt: TIMESTAMP })
 			);
 
-			await expect(service.create(input)).rejects.toBeInstanceOf(
-				EmailAlreadyInUseError
-			);
-			expect(repository.insertBuilder.execute).not.toHaveBeenCalled();
+			await expect(
+				service.create(entityManager, input)
+			).rejects.toBeInstanceOf(EmailAlreadyInUseError);
+			expect(manager.insertBuilder.execute).not.toHaveBeenCalled();
 		});
 
 		it("rethrows any error from saving untouched", async () => {
 			const error = new Error("connection lost");
-			repository.findOne.mockResolvedValue(null);
-			repository.create.mockReturnValue(Object.assign(new User(), input));
-			repository.insertBuilder.execute.mockRejectedValue(error);
+			manager.findOne.mockResolvedValue(null);
+			manager.create.mockReturnValue(Object.assign(new User(), input));
+			manager.insertBuilder.execute.mockRejectedValue(error);
 
-			await expect(service.create(input)).rejects.toBe(error);
+			await expect(service.create(entityManager, input)).rejects.toBe(
+				error
+			);
 		});
 	});
 
@@ -279,7 +286,7 @@ describe("UsersService", () => {
 	});
 
 	describe("update", () => {
-		it("merges the changes inside a transaction and returns the reloaded user", async () => {
+		it("merges the changes and returns the reloaded user with the fields that really changed", async () => {
 			const user = buildUser();
 			const reloaded = buildUser({ name: "Ada King" });
 			manager.find.mockResolvedValue([buildOtherAdmin()]);
@@ -288,16 +295,19 @@ describe("UsersService", () => {
 				.mockResolvedValueOnce(reloaded);
 
 			await expect(
-				service.update(USER_ID, { name: "Ada King" })
-			).resolves.toBe(reloaded);
-			expect(repository.manager.transaction).toHaveBeenCalledTimes(1);
+				service.update(entityManager, USER_ID, {
+					name: "Ada King",
+					email: user.email
+				})
+			).resolves.toEqual({ user: reloaded, changedFields: ["name"] });
 			expect(manager.findOne).toHaveBeenCalledWith(User, {
 				where: { id: USER_ID },
 				withDeleted: false,
 				lock: WRITE_LOCK
 			});
 			expect(manager.merge).toHaveBeenCalledWith(User, user, {
-				name: "Ada King"
+				name: "Ada King",
+				email: user.email
 			});
 			expect(manager.save).toHaveBeenCalledWith(user);
 		});
@@ -306,7 +316,7 @@ describe("UsersService", () => {
 			const user = buildUser({ isAdmin: true });
 			givenLockedRows([user, buildOtherAdmin()], user);
 
-			await service.update(USER_ID, { isAdmin: false });
+			await service.update(entityManager, USER_ID, { isAdmin: false });
 
 			expect(manager.save).toHaveBeenCalledWith(user);
 		});
@@ -315,7 +325,9 @@ describe("UsersService", () => {
 			const user = buildUser({ isAdmin: true });
 			givenLockedRows([user], user);
 
-			const result = service.update(USER_ID, { isAdmin: false });
+			const result = service.update(entityManager, USER_ID, {
+				isAdmin: false
+			});
 
 			await expect(result).rejects.toBeInstanceOf(LastAdminError);
 			await expect(result).rejects.toMatchObject({ userId: USER_ID });
@@ -326,7 +338,7 @@ describe("UsersService", () => {
 			const user = buildUser({ isAdmin: true });
 			givenLockedRows([user], user);
 
-			await service.update(USER_ID, { name: "Ada King" });
+			await service.update(entityManager, USER_ID, { name: "Ada King" });
 
 			expect(manager.save).toHaveBeenCalledWith(user);
 		});
@@ -335,7 +347,7 @@ describe("UsersService", () => {
 			givenLockedRows([buildOtherAdmin()], null);
 
 			await expect(
-				service.update(USER_ID, { name: "Ada King" })
+				service.update(entityManager, USER_ID, { name: "Ada King" })
 			).rejects.toBeInstanceOf(UserNotFoundError);
 			expect(manager.save).not.toHaveBeenCalled();
 		});
@@ -348,7 +360,9 @@ describe("UsersService", () => {
 				.mockResolvedValueOnce(null)
 				.mockResolvedValueOnce(user);
 
-			await service.update(USER_ID, { email: "ada.king@arqueo.local" });
+			await service.update(entityManager, USER_ID, {
+				email: "ada.king@arqueo.local"
+			});
 
 			expect(manager.findOne).toHaveBeenNthCalledWith(2, User, {
 				where: { email: "ada.king@arqueo.local" },
@@ -368,7 +382,7 @@ describe("UsersService", () => {
 				})
 			);
 
-			const result = service.update(USER_ID, {
+			const result = service.update(entityManager, USER_ID, {
 				email: "grace@arqueo.local"
 			});
 
@@ -383,47 +397,74 @@ describe("UsersService", () => {
 			const user = buildUser();
 			givenLockedRows([buildOtherAdmin()], user);
 
-			await service.update(USER_ID, { email: "ada@arqueo.local" });
+			await service.update(entityManager, USER_ID, {
+				email: "ada@arqueo.local"
+			});
 
 			expect(manager.findOne).toHaveBeenCalledTimes(2);
 			expect(manager.save).toHaveBeenCalledWith(user);
 		});
 	});
 
+	describe("updateProfile", () => {
+		it("updates inside a transaction and returns the user", async () => {
+			const user = buildUser();
+			givenLockedRows([buildOtherAdmin()], user);
+
+			await expect(
+				service.updateProfile(USER_ID, { name: "Ada King" })
+			).resolves.toBe(user);
+			expect(repository.manager.transaction).toHaveBeenCalledTimes(1);
+		});
+	});
+
 	describe("updatePassword", () => {
 		it("replaces the password of an active user with the given hash", async () => {
-			repository.findOne.mockResolvedValue(buildUser());
+			manager.findOne.mockResolvedValue(buildUser());
 
-			await service.updatePassword(USER_ID, "new-hashed-password");
+			await service.updatePassword(
+				entityManager,
+				USER_ID,
+				"new-hashed-password"
+			);
 
-			expect(repository.findOne).toHaveBeenCalledWith({
+			expect(manager.findOne).toHaveBeenCalledWith(User, {
 				where: { id: USER_ID },
-				withDeleted: false
+				withDeleted: false,
+				lock: WRITE_LOCK
 			});
-			expect(repository.update).toHaveBeenCalledWith(USER_ID, {
+			expect(manager.update).toHaveBeenCalledWith(User, USER_ID, {
 				password: "new-hashed-password",
 				passwordChangedAt: expect.any(Function) as () => string
 			});
 		});
 
 		it("stamps the change with the database clock, the same one that dates the refresh tokens", async () => {
-			repository.findOne.mockResolvedValue(buildUser());
+			manager.findOne.mockResolvedValue(buildUser());
 
-			await service.updatePassword(USER_ID, "new-hashed-password");
+			await service.updatePassword(
+				entityManager,
+				USER_ID,
+				"new-hashed-password"
+			);
 
-			const [[, values]] = repository.update.mock.calls as [
-				[string, { passwordChangedAt: () => string }]
+			const [[, , values]] = manager.update.mock.calls as [
+				[unknown, string, { passwordChangedAt: () => string }]
 			];
 			expect(values.passwordChangedAt()).toBe("CURRENT_TIMESTAMP");
 		});
 
 		it("throws UserNotFoundError without updating when the user does not exist or is deactivated", async () => {
-			repository.findOne.mockResolvedValue(null);
+			manager.findOne.mockResolvedValue(null);
 
 			await expect(
-				service.updatePassword(USER_ID, "new-hashed-password")
+				service.updatePassword(
+					entityManager,
+					USER_ID,
+					"new-hashed-password"
+				)
 			).rejects.toBeInstanceOf(UserNotFoundError);
-			expect(repository.update).not.toHaveBeenCalled();
+			expect(manager.update).not.toHaveBeenCalled();
 		});
 	});
 
@@ -434,11 +475,7 @@ describe("UsersService", () => {
 		};
 
 		function changePassword(): Promise<void> {
-			return service.changePassword(
-				manager as unknown as EntityManager,
-				USER_ID,
-				change
-			);
+			return service.changePassword(entityManager, USER_ID, change);
 		}
 
 		it("compares the current password with the stored one of the locked active user and stores only the hash of the new one", async () => {
@@ -463,6 +500,21 @@ describe("UsersService", () => {
 			});
 		});
 
+		it.each(["Lovelace#2026", "x-LOVELACE-9y", "Ada.2026-pass"])(
+			"throws PersonalPasswordError without updating when the new password %p contains the name or the email",
+			async password => {
+				manager.findOne.mockResolvedValue(buildUser());
+
+				await expect(
+					service.changePassword(entityManager, USER_ID, {
+						currentPassword: change.currentPassword,
+						password
+					})
+				).rejects.toBeInstanceOf(PersonalPasswordError);
+				expect(manager.update).not.toHaveBeenCalled();
+			}
+		);
+
 		it("throws CurrentPasswordIncorrectError without updating when the current password does not match", async () => {
 			manager.findOne.mockResolvedValue(buildUser());
 			hashingService.verify.mockResolvedValue(false);
@@ -484,12 +536,11 @@ describe("UsersService", () => {
 	});
 
 	describe("remove", () => {
-		it("locks the active admins before the user, inside a transaction", async () => {
+		it("locks the active admins before the user", async () => {
 			givenLockedRows([buildOtherAdmin()], buildUser());
 
-			await service.remove(USER_ID);
+			await service.remove(entityManager, USER_ID);
 
-			expect(repository.manager.transaction).toHaveBeenCalledTimes(1);
 			expect(manager.find).toHaveBeenCalledWith(User, {
 				where: { isAdmin: true },
 				order: { id: "ASC" },
@@ -508,7 +559,9 @@ describe("UsersService", () => {
 		it("soft deletes a regular user and returns true", async () => {
 			givenLockedRows([buildOtherAdmin()], buildUser());
 
-			await expect(service.remove(USER_ID)).resolves.toBe(true);
+			await expect(service.remove(entityManager, USER_ID)).resolves.toBe(
+				true
+			);
 			expect(manager.softDelete).toHaveBeenCalledWith(User, USER_ID);
 		});
 
@@ -516,7 +569,9 @@ describe("UsersService", () => {
 			const user = buildUser({ isAdmin: true });
 			givenLockedRows([user, buildOtherAdmin()], user);
 
-			await expect(service.remove(USER_ID)).resolves.toBe(true);
+			await expect(service.remove(entityManager, USER_ID)).resolves.toBe(
+				true
+			);
 			expect(manager.softDelete).toHaveBeenCalledWith(User, USER_ID);
 		});
 
@@ -524,9 +579,9 @@ describe("UsersService", () => {
 			const user = buildUser({ isAdmin: true });
 			givenLockedRows([user], user);
 
-			await expect(service.remove(USER_ID)).rejects.toBeInstanceOf(
-				LastAdminError
-			);
+			await expect(
+				service.remove(entityManager, USER_ID)
+			).rejects.toBeInstanceOf(LastAdminError);
 			expect(manager.softDelete).not.toHaveBeenCalled();
 		});
 
@@ -536,58 +591,66 @@ describe("UsersService", () => {
 				buildUser({ deletedAt: TIMESTAMP })
 			);
 
-			await expect(service.remove(USER_ID)).resolves.toBe(false);
+			await expect(service.remove(entityManager, USER_ID)).resolves.toBe(
+				false
+			);
 			expect(manager.softDelete).not.toHaveBeenCalled();
 		});
 
 		it("throws UserNotFoundError when the user does not exist", async () => {
 			givenLockedRows([buildOtherAdmin()], null);
 
-			await expect(service.remove(USER_ID)).rejects.toBeInstanceOf(
-				UserNotFoundError
-			);
+			await expect(
+				service.remove(entityManager, USER_ID)
+			).rejects.toBeInstanceOf(UserNotFoundError);
 			expect(manager.softDelete).not.toHaveBeenCalled();
 		});
 	});
 
 	describe("reactivate", () => {
-		it("restores a deactivated user", async () => {
-			repository.findOne.mockResolvedValue(
+		it("restores a deactivated user and returns true", async () => {
+			manager.findOne.mockResolvedValue(
 				buildUser({ deletedAt: TIMESTAMP })
 			);
 
-			await service.reactivate(USER_ID);
+			await expect(
+				service.reactivate(entityManager, USER_ID)
+			).resolves.toBe(true);
 
-			expect(repository.findOne).toHaveBeenCalledWith({
+			expect(manager.findOne).toHaveBeenCalledWith(User, {
 				where: { id: USER_ID },
-				withDeleted: true
+				withDeleted: true,
+				lock: WRITE_LOCK
 			});
-			expect(repository.restore).toHaveBeenCalledWith(USER_ID);
+			expect(manager.restore).toHaveBeenCalledWith(User, USER_ID);
 		});
 
-		it("does nothing when the user is already active", async () => {
-			repository.findOne.mockResolvedValue(buildUser());
+		it("does nothing and returns false when the user is already active", async () => {
+			manager.findOne.mockResolvedValue(buildUser());
 
-			await service.reactivate(USER_ID);
+			await expect(
+				service.reactivate(entityManager, USER_ID)
+			).resolves.toBe(false);
 
-			expect(repository.restore).not.toHaveBeenCalled();
+			expect(manager.restore).not.toHaveBeenCalled();
 		});
 
 		it("throws UserNotFoundError when the user does not exist", async () => {
-			repository.findOne.mockResolvedValue(null);
+			manager.findOne.mockResolvedValue(null);
 
-			await expect(service.reactivate(USER_ID)).rejects.toBeInstanceOf(
-				UserNotFoundError
-			);
-			expect(repository.restore).not.toHaveBeenCalled();
+			await expect(
+				service.reactivate(entityManager, USER_ID)
+			).rejects.toBeInstanceOf(UserNotFoundError);
+			expect(manager.restore).not.toHaveBeenCalled();
 		});
 	});
 
 	describe("delete", () => {
-		it("hard deletes a regular user and returns true", async () => {
+		it("hard deletes a regular user", async () => {
 			givenLockedRows([buildOtherAdmin()], buildUser());
 
-			await expect(service.delete(USER_ID)).resolves.toBe(true);
+			await service.delete(entityManager, USER_ID);
+
 			expect(manager.delete).toHaveBeenCalledWith(User, USER_ID);
 		});
 
@@ -597,40 +660,27 @@ describe("UsersService", () => {
 				buildUser({ isAdmin: true, deletedAt: TIMESTAMP })
 			);
 
-			await expect(service.delete(USER_ID)).resolves.toBe(true);
+			await service.delete(entityManager, USER_ID);
+
 			expect(manager.delete).toHaveBeenCalledWith(User, USER_ID);
-		});
-
-		it("returns false when the database reports no deleted rows", async () => {
-			givenLockedRows([buildOtherAdmin()], buildUser());
-			manager.delete.mockResolvedValue({ raw: [], affected: 0 });
-
-			await expect(service.delete(USER_ID)).resolves.toBe(false);
-		});
-
-		it("returns false when the database does not report the affected rows", async () => {
-			givenLockedRows([buildOtherAdmin()], buildUser());
-			manager.delete.mockResolvedValue({ raw: [] });
-
-			await expect(service.delete(USER_ID)).resolves.toBe(false);
 		});
 
 		it("throws LastAdminError when the user is the only active admin", async () => {
 			const user = buildUser({ isAdmin: true });
 			givenLockedRows([user], user);
 
-			await expect(service.delete(USER_ID)).rejects.toBeInstanceOf(
-				LastAdminError
-			);
+			await expect(
+				service.delete(entityManager, USER_ID)
+			).rejects.toBeInstanceOf(LastAdminError);
 			expect(manager.delete).not.toHaveBeenCalled();
 		});
 
 		it("throws UserNotFoundError when the user does not exist", async () => {
 			givenLockedRows([buildOtherAdmin()], null);
 
-			await expect(service.delete(USER_ID)).rejects.toBeInstanceOf(
-				UserNotFoundError
-			);
+			await expect(
+				service.delete(entityManager, USER_ID)
+			).rejects.toBeInstanceOf(UserNotFoundError);
 			expect(manager.delete).not.toHaveBeenCalled();
 		});
 	});

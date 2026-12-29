@@ -2,6 +2,8 @@ import { HttpStatus } from "@nestjs/common";
 
 import { DomainError } from "../common/errors/domain.error";
 import { createErrorsFilter } from "../common/filters/create-errors-filter";
+import type { FieldError } from "../common/validation/field-error.interface";
+import { VALIDATION_FAILED_MESSAGE } from "../common/validation/validation-exception.factory";
 
 export class UserNotFoundError extends DomainError {
 	readonly code = "USER_NOT_FOUND";
@@ -35,9 +37,24 @@ export class CurrentPasswordIncorrectError extends DomainError {
 	}
 }
 
+export class PersonalPasswordError extends DomainError {
+	readonly code = "VALIDATION_FAILED";
+	readonly details: FieldError[] = [
+		{
+			field: "password",
+			messages: ["Cannot contain your name or your email"]
+		}
+	];
+
+	constructor() {
+		super(VALIDATION_FAILED_MESSAGE);
+	}
+}
+
 export const UsersErrorsFilter = createErrorsFilter([
 	[UserNotFoundError, HttpStatus.NOT_FOUND],
 	[CurrentPasswordIncorrectError, HttpStatus.BAD_REQUEST],
+	[PersonalPasswordError, HttpStatus.UNPROCESSABLE_ENTITY],
 	[EmailAlreadyInUseError, HttpStatus.CONFLICT],
 	[LastAdminError, HttpStatus.CONFLICT]
 ]);
