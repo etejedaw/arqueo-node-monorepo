@@ -96,6 +96,10 @@ export class UsersService {
 				withDeleted: true
 			});
 			if (existing) throw new EmailAlreadyInUseError(updateUserDto.email);
+
+			user.previousEmails = [
+				...new Set([...user.previousEmails, user.email])
+			];
 		}
 		if (updateUserDto.isAdmin === false)
 			this.assertAnotherAdminRemains(activeAdmins, user);

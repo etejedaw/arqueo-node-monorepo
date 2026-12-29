@@ -17,6 +17,7 @@ import { AddSectionNotices1798488000000 } from "../../../src/database/migrations
 import { CreateSessions1798491770341 } from "../../../src/database/migrations/1798491770341-CreateSessions";
 import { CreateSecurityEvents1798525000000 } from "../../../src/database/migrations/1798525000000-CreateSecurityEvents";
 import { AddLinkedUserToContacts1798526000000 } from "../../../src/database/migrations/1798526000000-AddLinkedUserToContacts";
+import { AddPreviousEmailsToUsers1798527000000 } from "../../../src/database/migrations/1798527000000-AddPreviousEmailsToUsers";
 import { SnakeNamingStrategy } from "../../../src/database/snake-naming.strategy";
 
 describe("databaseConfig", () => {
@@ -121,7 +122,8 @@ describe("databaseConfig", () => {
 			AddSectionNotices1798488000000,
 			CreateSessions1798491770341,
 			CreateSecurityEvents1798525000000,
-			AddLinkedUserToContacts1798526000000
+			AddLinkedUserToContacts1798526000000,
+			AddPreviousEmailsToUsers1798527000000
 		]);
 	});
 

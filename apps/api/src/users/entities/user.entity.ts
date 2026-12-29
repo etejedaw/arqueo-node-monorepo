@@ -12,6 +12,8 @@ export class User {
 	@PrimaryGeneratedColumn("uuid") id: string;
 	@Column() name: string;
 	@Column({ unique: true }) email: string;
+	@Column({ type: "text", array: true, default: () => "'{}'" })
+	previousEmails: string[];
 	@Column() password: string;
 	@Column({ type: "boolean", default: false }) isAdmin: boolean;
 	@Column({ type: "timestamptz", nullable: true })

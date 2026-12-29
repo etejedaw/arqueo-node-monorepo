@@ -24,6 +24,7 @@ function buildUser(overrides: Partial<User> = {}): User {
 		id: USER_ID,
 		name: "Ada Lovelace",
 		email: "ada@arqueo.local",
+		previousEmails: [],
 		password: "hashed-password",
 		isAdmin: false,
 		createdAt: TIMESTAMP,
@@ -371,6 +372,26 @@ describe("UsersService", () => {
 			expect(manager.save).toHaveBeenCalledWith(user);
 		});
 
+		it("remembers each previous email once", async () => {
+			const user = buildUser({
+				previousEmails: ["ada@arqueo.local", "ada.king@arqueo.local"]
+			});
+			manager.find.mockResolvedValue([buildOtherAdmin()]);
+			manager.findOne
+				.mockResolvedValueOnce(user)
+				.mockResolvedValueOnce(null)
+				.mockResolvedValueOnce(user);
+
+			await service.update(entityManager, USER_ID, {
+				email: "countess@arqueo.local"
+			});
+
+			expect(user.previousEmails).toEqual([
+				"ada@arqueo.local",
+				"ada.king@arqueo.local"
+			]);
+		});
+
 		it("throws EmailAlreadyInUseError without saving when another user, even a deactivated one, has the email", async () => {
 			const user = buildUser();
 			manager.find.mockResolvedValue([buildOtherAdmin()]);
@@ -403,6 +424,7 @@ describe("UsersService", () => {
 
 			expect(manager.findOne).toHaveBeenCalledTimes(2);
 			expect(manager.save).toHaveBeenCalledWith(user);
+			expect(user.previousEmails).toEqual([]);
 		});
 	});
 

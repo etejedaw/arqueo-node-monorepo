@@ -459,6 +459,30 @@ describe("deleting an account", () => {
 		});
 	});
 
+	it("erases the failed logins with an email the person no longer uses", async () => {
+		const { authorization } = await createUserWithSession({
+			isAdmin: true
+		});
+		const ada = await createUserWithPassword(DEFAULT_PASSWORD, {
+			email: "ada@arqueo.test"
+		});
+		await asAdmin(authorization, "patch", `/${ada.id}`)
+			.send({ email: "ada.king@arqueo.test" })
+			.expect(200);
+		await failLogin("ada@arqueo.test");
+		await failLogin("grace@arqueo.test");
+
+		await asAdmin(authorization, "delete", `/${ada.id}`).expect(204);
+
+		const failed = (await storedEvents()).filter(
+			({ type }) => type === "login_failed"
+		);
+		expect(failed).toMatchObject([
+			{ email: null, ip: null, userAgent: null },
+			{ email: "grace@arqueo.test", ip: LOCAL_IP }
+		]);
+	});
+
 	it("leaves no trace of an admin who deletes their own account", async () => {
 		await createUserWithSession({ isAdmin: true });
 		const { user, authorization } = await createUserWithSession({

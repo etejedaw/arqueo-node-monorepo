@@ -22,7 +22,7 @@ Las decisiones del negocio que no se pueden inferir leyendo el código, con su r
 - **Nadie puede editar ni borrar un registro**, tampoco el administrador, porque también cuenta lo que él hizo.
 - **La persona ve que un administrador tocó su cuenta, pero no quién ni desde dónde**, porque la IP y el dispositivo son datos del administrador.
 - **Un intento con un email sin cuenta se guarda con ese email completo y solo lo ve el administrador**, para que reconozca a quien se equivocó al escribirlo o un ataque.
-- **Borrar una cuenta blanquea sus registros en vez de borrarlos**, por la ley chilena de protección de datos personales: quedan el evento y la fecha, sin nada que lleve a la persona, también donde fue ella quien hizo algo sobre otra cuenta.
+- **Borrar una cuenta blanquea sus registros en vez de borrarlos**, por la ley chilena de protección de datos personales: quedan el evento y la fecha, sin nada que lleve a la persona, también donde fue ella quien hizo algo sobre otra cuenta. Por lo mismo la cuenta recuerda sus emails anteriores: alguien puede seguir intentando entrar con uno de ellos, y ese registro también es de la persona.
 
 ## Las versiones
 

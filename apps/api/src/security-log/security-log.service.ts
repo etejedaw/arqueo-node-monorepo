@@ -79,7 +79,7 @@ export class SecurityLogService {
 
 	async erasePerson(
 		manager: EntityManager,
-		{ id, email }: ErasedPerson
+		{ id, email, previousEmails }: ErasedPerson
 	): Promise<void> {
 		const withoutOrigin = { ip: null, userAgent: null };
 		const withoutPerson = {
@@ -92,7 +92,11 @@ export class SecurityLogService {
 		};
 
 		await manager.update(SecurityEvent, { userId: id }, withoutPerson);
-		await manager.update(SecurityEvent, { email }, withoutPerson);
+		await manager.update(
+			SecurityEvent,
+			{ email: In([email, ...previousEmails]) },
+			withoutPerson
+		);
 		await manager.update(
 			SecurityEvent,
 			{ actorId: id },
