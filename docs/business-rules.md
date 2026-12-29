@@ -14,6 +14,15 @@ Las decisiones del negocio que no se pueden inferir leyendo el código, con su r
 - **El administrador entrega las contraseñas, no las elige.** Por eso la inicial y la de un reseteo se generan y se le muestran una sola vez, para que se la haga llegar a la persona. A una cuenta desactivada no se le resetea la contraseña: primero se reactiva.
 - **Una contraseña se cambia cuando alguien más pudo conocerla.** Por eso cambiarla cierra las demás sesiones de la cuenta y desconecta sus apps. La sesión que la cambia sigue abierta, porque acaba de demostrar que conoce la contraseña actual; un reseteo del administrador las cierra todas.
 - **Cada persona ve en qué dispositivos tiene su sesión abierta y puede cerrarlos**, uno, los demás o todos, para cortar el acceso de uno perdido o que no reconoce sin cambiar la contraseña.
+- **Una contraseña no puede contener el nombre ni el email de la persona**, porque es lo primero que alguien probaría. La política rige al crearla o cambiarla, nunca al entrar, para no dejar afuera a quien tiene una antigua.
+
+## La actividad de seguridad
+
+- **Cada persona puede revisar qué pasó con el acceso a su cuenta, y el administrador, con el de todas.** Por eso se registran los ingresos, los intentos fallidos, los cambios de contraseña, las sesiones y apps que se cierran o conectan y lo que hace un administrador sobre una cuenta, nunca finanzas. Cerrar la propia sesión al salir y renovarla no se registran, porque son rutina y taparían lo que importa.
+- **Nadie puede editar ni borrar un registro**, tampoco el administrador, porque también cuenta lo que él hizo.
+- **La persona ve que un administrador tocó su cuenta, pero no quién ni desde dónde**, porque la IP y el dispositivo son datos del administrador.
+- **Un intento con un email sin cuenta se guarda con ese email completo y solo lo ve el administrador**, para que reconozca a quien se equivocó al escribirlo o un ataque.
+- **Borrar una cuenta blanquea sus registros en vez de borrarlos**, por la ley chilena de protección de datos personales: quedan el evento y la fecha, sin nada que lleve a la persona, también donde fue ella quien hizo algo sobre otra cuenta.
 
 ## Las versiones
 

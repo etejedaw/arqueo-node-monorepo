@@ -74,6 +74,7 @@ Los tokens y su rotación están en [`architecture.md`](architecture.md#autentic
 - **El login vuelve al `returnUrl` solo si es una ruta interna**, para que un enlace armado no lo use para mandar a otro sitio.
 - **La página que autoriza una app (`/connect/:uid`) va fuera del shell y pide sesión.** Muestra los dominios de la app y a dónde se vuelve, porque el nombre lo elige la propia app y podría imitar a otra.
 - **Cambiar la contraseña no cierra la sesión actual**, así que la pantalla no manda al login; cerrar todas las sesiones sí.
+- **`password-policy.ts` repite la política de contraseñas de la API** (`common/passwords/`), para marcar cada regla mientras se escribe. Si cambia una, tiene que cambiar la otra.
 - **Las páginas de error viven dentro del shell autenticado:** un invitado que pide una ruta que no existe pasa primero por el login.
 
 ### Errores

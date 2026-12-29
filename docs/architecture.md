@@ -123,6 +123,15 @@ Toda respuesta de error tiene la forma `{ statusCode, code, message, details? }`
 - **El cambio de la contraseña propia y `/users/me/sessions` viven en `auth`**, porque tocan las sesiones y `users` no depende de `auth`.
 - **El refresh valida al usuario igual que el guard.** Desactivar a alguien no borra sus refresh tokens, así que al reactivarlo vuelven las sesiones que no hayan vencido.
 
+### Registro de seguridad
+
+- **Un evento se escribe con `SecurityLogService.record` dentro de la transacción de la acción**, así no queda una acción sin registro ni un registro de algo que no pasó. Un rechazo se registra en una transacción que sí se confirma y el error se lanza después, para que un rollback no se lo lleve.
+- **El registro va siempre al final del [orden de bloqueo](#base-de-datos)**, y bloquea a las personas que nombra con `FOR KEY SHARE`: si una se está borrando, espera y guarda el evento sin sus datos.
+- **Toda acción del administrador sobre una cuenta bloquea primero a los admins activos.** Sin eso, dos que actúan uno sobre el otro se esperan entre sí.
+- **Un login fallido hace las mismas consultas exista o no la cuenta**, para que el registro no la delate por el tiempo.
+- **`security_events` guarda ids y no nombres**, para que borrar a una persona no deje copias. Una columna nueva con datos de ella se suma a `erasePerson`.
+- **Se pagina con el id del último registro y no con un offset**, porque los eventos nuevos entran por arriba y correrían las páginas.
+
 ### Roles y permisos
 
 Los roles y los permisos de cada uno se definen en `src/auth/auth.permissions.ts`.
@@ -185,7 +194,7 @@ Los límites viven en `src/common/throttling/throttling.constants.ts`, uno por t
 - **Las entidades no declaran `name` en sus columnas:** `SnakeNamingStrategy` las pasa a snake_case.
 - **Los nombres de constraints e índices los genera `SnakeNamingStrategy`, y una migración escrita a mano usa los mismos:** `pk_<tabla>`, `uq_<tabla>_<columnas>`, `fk_<tabla>_<columnas>` e `idx_<tabla>_<columnas>`. Uno de más de 63 caracteres, el límite de Postgres, lleva un nombre explícito.
 - **Leer y luego escribir filas compartidas va en una transacción con `SELECT ... FOR UPDATE`**, por ejemplo para que dos requests simultáneos no dejen la instancia sin administrador.
-- **Las filas se bloquean siempre en el orden usuario → serie → mes → sección → fila → ítem → aviso, y las de una misma tabla, ordenadas por `id`.** En otro orden, dos operaciones cruzadas, o una y un borrado en cascada, se esperan entre sí hasta que Postgres aborta una. Si se revisa un conjunto para cambiar una fila de la misma tabla, el conjunto se bloquea primero.
+- **Las filas se bloquean siempre en el orden usuario → serie → mes → sección → fila → ítem → aviso → evento de seguridad, y las de una misma tabla, ordenadas por `id`.** En otro orden, dos operaciones cruzadas, o una y un borrado en cascada, se esperan entre sí hasta que Postgres aborta una. Si se revisa un conjunto para cambiar una fila de la misma tabla, el conjunto se bloquea primero.
 - **La serie que hay que bloquear se lee primero sin bloqueo y se vuelve a leer con él.** Si entretanto la fila cambió de serie, la transacción se repite desde el principio, para no bloquear fuera de orden. La serie de una cuota y la de su deudor se bloquean juntas.
 - **Una operación que toca varios meses los bloquea a todos con `FOR SHARE`, y también las secciones donde crea o mueve filas**, para que borrar uno espere a que termine.
 - **Todo lo que escribe en un mes comprueba dentro de su transacción que esté abierto, con `PeriodsService.assertOpen` o uno de los `findOpenFor…`**, que lo bloquean. Leer `closedAt` antes, sin bloqueo, dejaría escribir en un mes que se está cerrando.
