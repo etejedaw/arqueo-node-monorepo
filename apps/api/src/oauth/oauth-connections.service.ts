@@ -4,7 +4,10 @@ import { InjectRepository } from "@nestjs/typeorm";
 import { Provider } from "oidc-provider";
 import { EntityManager, In, IsNull, MoreThan, Not, Repository } from "typeorm";
 
+import type { ClientOrigin } from "../common/client-origin/client-origin.interface";
 import publicUrlConfig from "../common/config/public-url.config";
+import type { ConnectedApp } from "../security-log/interfaces/connected-app.interface";
+import { SecurityLogService } from "../security-log/security-log.service";
 import { UsersService } from "../users/users.service";
 import { OauthRecord } from "./entities/oauth-record.entity";
 import { clientHostOf } from "./helpers/client-host.helper";
@@ -32,7 +35,8 @@ export class OauthConnectionsService {
 		@Inject(OAUTH_PROVIDER) private readonly provider: Provider,
 		@Inject(publicUrlConfig.KEY)
 		private readonly publicUrl: ConfigType<typeof publicUrlConfig>,
-		private readonly usersService: UsersService
+		private readonly usersService: UsersService,
+		private readonly securityLogService: SecurityLogService
 	) {}
 
 	async findAll(userId: string): Promise<Connection[]> {
@@ -52,15 +56,13 @@ export class OauthConnectionsService {
 				const expiresAt = expirations.get(grant.keyHash);
 				if (!expiresAt) return [];
 
-				const clientId = grant.payload.clientId ?? "";
-				const clientHost = clientHostOf(clientId);
-				const clientName = await this.findClientName(clientId);
+				const { name, host } = await this.describeClient(grant);
 
 				return [
 					{
 						id: grant.id,
-						clientName: clientName ?? clientHost ?? clientId,
-						clientHost,
+						clientName: name,
+						clientHost: host,
 						scopes: this.grantedScopes(grant),
 						createdAt: grant.createdAt,
 						expiresAt
@@ -72,7 +74,19 @@ export class OauthConnectionsService {
 		return connections.flat().filter(({ scopes }) => scopes.length > 0);
 	}
 
-	async remove(userId: string, id: string): Promise<void> {
+	async remove(
+		userId: string,
+		id: string,
+		origin: ClientOrigin
+	): Promise<void> {
+		const connection = await this.recordsRepository.findOneBy({
+			id,
+			model: GRANT_MODEL,
+			userId
+		});
+		if (!connection) throw new OauthConnectionNotFoundError(id);
+
+		const app = await this.describeClient(connection);
 		await this.recordsRepository.manager.transaction(async manager => {
 			await manager.findOne(RECORD_OWNER_ENTITY, {
 				where: { id: userId },
@@ -87,6 +101,13 @@ export class OauthConnectionsService {
 			const grantId = await this.findGrantId(manager, grant);
 			if (grantId) await manager.delete(OauthRecord, { grantId });
 			await manager.delete(OauthRecord, { id });
+			await this.securityLogService.record(manager, {
+				type: "app_disconnected",
+				userId,
+				actorId: userId,
+				origin,
+				app
+			});
 		});
 	}
 
@@ -130,6 +151,16 @@ export class OauthConnectionsService {
 		return records
 			.map(({ grantId }) => grantId ?? "")
 			.find(grantId => hashRecordKey(grantId) === keyHash);
+	}
+
+	private async describeClient({
+		payload
+	}: OauthRecord): Promise<ConnectedApp> {
+		const clientId = payload.clientId ?? "";
+		const host = clientHostOf(clientId);
+		const name = await this.findClientName(clientId);
+
+		return { name: name ?? host ?? clientId, host };
 	}
 
 	private async findClientName(

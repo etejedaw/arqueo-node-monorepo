@@ -6,6 +6,7 @@ import { getRepositoryToken, TypeOrmModule } from "@nestjs/typeorm";
 import type { Repository } from "typeorm";
 
 import publicUrlConfig from "../common/config/public-url.config";
+import { SecurityLogModule } from "../security-log/security-log.module";
 import { UsersModule } from "../users/users.module";
 import { OauthRecord } from "./entities/oauth-record.entity";
 import { OAUTH_PROVIDER } from "./oauth.constants";
@@ -23,7 +24,8 @@ import { OauthRecordsCleanupService } from "./oauth-records-cleanup.service";
 	imports: [
 		TypeOrmModule.forFeature([OauthRecord]),
 		ConfigModule.forFeature(publicUrlConfig),
-		UsersModule
+		UsersModule,
+		SecurityLogModule
 	],
 	controllers: [
 		OauthController,

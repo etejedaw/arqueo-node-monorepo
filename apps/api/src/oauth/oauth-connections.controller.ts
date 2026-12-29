@@ -11,6 +11,8 @@ import {
 import { Auth } from "../auth/decorators/auth.decorator";
 import { CurrentUser } from "../auth/decorators/current-user.decorator";
 import type { AuthUser } from "../auth/interfaces/auth-user.interface";
+import type { ClientOrigin } from "../common/client-origin/client-origin.interface";
+import { RequestOrigin } from "../common/client-origin/request-origin.decorator";
 import { Serialize } from "../common/decorators/serialize.decorator";
 import type { Connection } from "./interfaces/connection.interface";
 import { OauthConnectionsService } from "./oauth-connections.service";
@@ -32,8 +34,9 @@ export class OauthConnectionsController {
 	@Delete(":id")
 	async remove(
 		@CurrentUser() user: AuthUser,
-		@Param("id", ParseUUIDPipe) id: string
+		@Param("id", ParseUUIDPipe) id: string,
+		@RequestOrigin() origin: ClientOrigin
 	): Promise<void> {
-		await this.connectionsService.remove(user.id, id);
+		await this.connectionsService.remove(user.id, id, origin);
 	}
 }

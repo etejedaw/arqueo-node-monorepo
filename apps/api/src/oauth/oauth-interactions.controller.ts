@@ -16,6 +16,8 @@ import type { Request, Response } from "express";
 import { Auth } from "../auth/decorators/auth.decorator";
 import { CurrentUser } from "../auth/decorators/current-user.decorator";
 import type { AuthUser } from "../auth/interfaces/auth-user.interface";
+import type { ClientOrigin } from "../common/client-origin/client-origin.interface";
+import { RequestOrigin } from "../common/client-origin/request-origin.decorator";
 import { Serialize } from "../common/decorators/serialize.decorator";
 import { ApproveConnectionDto } from "./dto/approve-connection.dto";
 import type { ConnectionRequest } from "./interfaces/connection-request.interface";
@@ -54,6 +56,7 @@ export class OauthInteractionsController {
 	async approve(
 		@CurrentUser() user: AuthUser,
 		@Body() { allowWrite }: ApproveConnectionDto,
+		@RequestOrigin() origin: ClientOrigin,
 		@Req() request: Request,
 		@Res({ passthrough: true }) response: Response
 	): Promise<ConnectionDecisionResponse> {
@@ -62,7 +65,8 @@ export class OauthInteractionsController {
 				request,
 				response,
 				user.id,
-				allowWrite
+				allowWrite,
+				origin
 			)
 		};
 	}

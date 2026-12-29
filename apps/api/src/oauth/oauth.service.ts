@@ -3,8 +3,12 @@ import type { ConfigType } from "@nestjs/config";
 import type { Request, Response } from "express";
 import type { InteractionResults } from "oidc-provider";
 import { errors, Provider } from "oidc-provider";
+import { DataSource } from "typeorm";
 
+import type { ClientOrigin } from "../common/client-origin/client-origin.interface";
 import publicUrlConfig from "../common/config/public-url.config";
+import type { ConnectedApp } from "../security-log/interfaces/connected-app.interface";
+import { SecurityLogService } from "../security-log/security-log.service";
 import { clientHostOf } from "./helpers/client-host.helper";
 import type { ConnectionRequest } from "./interfaces/connection-request.interface";
 import type { OauthAccess } from "./interfaces/oauth-access.interface";
@@ -24,7 +28,9 @@ export class OauthService {
 		@Inject(OAUTH_PROVIDER) private readonly provider: Provider,
 		@Inject(publicUrlConfig.KEY)
 		private readonly publicUrl: ConfigType<typeof publicUrlConfig>,
-		private readonly accountsService: OauthAccountsService
+		private readonly accountsService: OauthAccountsService,
+		private readonly securityLogService: SecurityLogService,
+		private readonly dataSource: DataSource
 	) {}
 
 	async verifyAccessToken(token: string): Promise<OauthAccess | null> {
@@ -54,13 +60,11 @@ export class OauthService {
 		response: Response
 	): Promise<ConnectionRequest> {
 		const interaction = await this.findInteraction(request, response);
-		const clientId = String(interaction.params.client_id);
-		const client = await this.provider.Client.find(clientId);
-		if (!client) throw new OauthInteractionNotFoundError();
+		const { name, host } = await this.describeClient(interaction);
 
 		return {
-			clientName: client.clientName ?? clientId,
-			clientHost: clientHostOf(clientId),
+			clientName: name,
+			clientHost: host,
 			redirectHost: new URL(String(interaction.params.redirect_uri)).host,
 			scopes: requestedScopes(interaction)
 		};
@@ -70,9 +74,11 @@ export class OauthService {
 		request: Request,
 		response: Response,
 		userId: string,
-		allowWrite: boolean
+		allowWrite: boolean,
+		origin: ClientOrigin
 	): Promise<string> {
 		const interaction = await this.findInteraction(request, response);
+		const app = await this.describeClient(interaction);
 		const grant = new this.provider.Grant({
 			accountId: userId,
 			clientId: String(interaction.params.client_id)
@@ -84,9 +90,20 @@ export class OauthService {
 			else grant.addResourceScope(this.publicUrl.mcpUrl, scope);
 		}
 
+		const grantId = await grant.save();
+		await this.dataSource.transaction(async manager => {
+			await this.securityLogService.record(manager, {
+				type: "app_connected",
+				userId,
+				actorId: userId,
+				origin,
+				app
+			});
+		});
+
 		return await this.finish(request, response, {
 			login: { accountId: userId, remember: false },
-			consent: { grantId: await grant.save() }
+			consent: { grantId }
 		});
 	}
 
@@ -97,6 +114,19 @@ export class OauthService {
 			error: "access_denied",
 			error_description: "The user denied the connection"
 		});
+	}
+
+	private async describeClient({
+		params
+	}: OauthInteraction): Promise<ConnectedApp> {
+		const clientId = String(params.client_id);
+		const client = await this.provider.Client.find(clientId);
+		if (!client) throw new OauthInteractionNotFoundError();
+
+		return {
+			name: client.clientName ?? clientId,
+			host: clientHostOf(clientId)
+		};
 	}
 
 	private async finish(
