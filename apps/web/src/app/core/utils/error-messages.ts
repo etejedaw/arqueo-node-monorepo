@@ -67,7 +67,9 @@ export const ERROR_MESSAGES: Readonly<Record<string, string>> = {
 	INSTALLMENT_ALREADY_SET:
 		"El asiento ya está en cuotas, y las cuotas no se cambian una vez puestas.",
 	TRANSACTION_ALREADY_IN_SERIES:
-		"El asiento se repite cada mes y no se puede pasar a cuotas."
+		"El asiento se repite cada mes y no se puede pasar a cuotas.",
+	TRANSACTION_ORDER_OUTDATED:
+		"Los asientos de la sección cambiaron. Revisa el orden y vuelve a moverlos."
 };
 
 export function errorMessage(error: unknown, fallback: string): string {

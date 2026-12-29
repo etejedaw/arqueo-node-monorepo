@@ -131,6 +131,24 @@ describe("TransactionsService", () => {
 		expect(emitted).toBeUndefined();
 	});
 
+	it("saves the order of a section and completes without a value", () => {
+		let emitted: unknown = "nothing";
+		service
+			.reorderSection(december, "s-home", ["t-water", "t-rent"])
+			.subscribe(value => (emitted = value));
+
+		const request = httpTesting.expectOne(
+			"/api/v1/periods/2026/12/sections/s-home/transactions/order"
+		);
+		expect(request.request.method).toBe("PUT");
+		expect(request.request.body).toEqual({
+			transactionIds: ["t-water", "t-rent"]
+		});
+		request.flush(null, { status: 204, statusText: "No Content" });
+
+		expect(emitted).toBeUndefined();
+	});
+
 	it("deletes a row with its scope and answers the months it reached", () => {
 		let emitted: unknown = "nothing";
 		service

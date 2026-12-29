@@ -63,6 +63,7 @@ describe("LedgerPage", () => {
 		const folding = { isCollapsed: () => false, toggle: vi.fn() };
 		const outputs = {
 			rowOpened: vi.fn(),
+			rowMoved: vi.fn(),
 			rowAdded: vi.fn(),
 			sectionAction: vi.fn(),
 			sectionMoved: vi.fn(),
@@ -81,7 +82,7 @@ describe("LedgerPage", () => {
 		return { ...outputs, folding, fixture };
 	}
 
-	it("titles the income page as the debit side and totals it", async () => {
+	it("titles the income page and totals it", async () => {
 		await renderPage({
 			column: { type: "income", cards: [] },
 			total: 2450000
@@ -91,13 +92,12 @@ describe("LedgerPage", () => {
 		expect(
 			page.getByRole("heading", { level: 2, name: "Entradas" })
 		).toBeInTheDocument();
-		expect(page.getByText("Debe")).toBeInTheDocument();
 		expect(page.getByText("Total entradas")).toBeInTheDocument();
 		expect(page.getByText("$2.450.000")).toHaveClass("text-income");
 		expect(page.queryByText("Saldo")).not.toBeInTheDocument();
 	});
 
-	it("titles the expense page as the credit side and closes it with the balance", async () => {
+	it("titles the expense page and closes it with the balance", async () => {
 		await renderPage({
 			column: expenseColumn,
 			total: 650000,
@@ -105,7 +105,6 @@ describe("LedgerPage", () => {
 		});
 
 		const page = within(screen.getByRole("region", { name: "Salidas" }));
-		expect(page.getByText("Haber")).toBeInTheDocument();
 		expect(page.getByText("Total salidas").parentElement).toHaveTextContent(
 			/^Total salidas \$650\.000$/
 		);
@@ -210,6 +209,38 @@ describe("LedgerPage", () => {
 				"Crea una, como “Trabajo”, y anota dentro tu sueldo."
 			)
 		).toBeInTheDocument();
+	});
+
+	it("announces a row moved inside its section and forwards it", async () => {
+		const user = userEvent.setup();
+		const { rowMoved, sectionMoved } = await renderPage({
+			column: {
+				type: "expense",
+				cards: [
+					{
+						...expenseColumn.cards[0],
+						rows: [
+							rowFixture(),
+							rowFixture({ id: "t-water", description: "Agua" })
+						]
+					}
+				]
+			},
+			total: 0
+		});
+
+		screen.getByRole("button", { name: "Mover Agua" }).focus();
+		await user.keyboard("{ArrowUp}");
+
+		expect(rowMoved).toHaveBeenCalledExactlyOnceWith({
+			sectionId: "s-home",
+			rowId: "t-water",
+			toIndex: 0
+		});
+		expect(sectionMoved).not.toHaveBeenCalled();
+		expect(screen.getByRole("status")).toHaveTextContent(
+			"Agua: posición 1 de 2 en Hogar"
+		);
 	});
 
 	describe("moving sections", () => {

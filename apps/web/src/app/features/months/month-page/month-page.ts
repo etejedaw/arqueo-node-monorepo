@@ -55,6 +55,7 @@ import {
 } from "../components/delete-section-dialog/delete-section-dialog.model";
 import { LedgerPage } from "../components/ledger-page/ledger-page";
 import {
+	type LedgerRowMove,
 	type LedgerSectionAction,
 	type LedgerSectionMove
 } from "../components/ledger-page/ledger-page.model";
@@ -312,6 +313,10 @@ export class MonthPage {
 
 	protected onSectionMoved({ sectionId, toIndex }: LedgerSectionMove) {
 		this.data.moveSection(sectionId, toIndex);
+	}
+
+	protected onRowMoved({ sectionId, rowId, toIndex }: LedgerRowMove) {
+		this.data.moveRow(sectionId, rowId, toIndex);
 	}
 
 	protected retry() {

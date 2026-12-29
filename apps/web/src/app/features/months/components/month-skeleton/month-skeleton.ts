@@ -22,10 +22,7 @@ import { UiSkeleton } from "../../../../shared/ui";
 								: 'flex'
 						"
 					>
-						<div class="flex items-center gap-2.5">
-							<ui-skeleton class="h-7 w-32" />
-							<ui-skeleton class="h-6 w-14 rounded-full" />
-						</div>
+						<ui-skeleton class="h-7 w-32" />
 						@for (section of sections; track section) {
 							<div>
 								<div

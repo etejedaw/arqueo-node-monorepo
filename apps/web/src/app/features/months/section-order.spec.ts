@@ -1,5 +1,11 @@
-import { inSectionOrder, orderAfterMove, sortedByOrder } from "./section-order";
 import {
+	inRowOrder,
+	inSectionOrder,
+	orderAfterMove,
+	sortedByOrder
+} from "./section-order";
+import {
+	rowFixture,
 	sectionFixture,
 	summaryFixture,
 	summarySectionFixture
@@ -35,6 +41,34 @@ describe("sortedByOrder", () => {
 				({ id }) => id
 			)
 		).toEqual(["pets", "home", "work", "extra", "trips"]);
+	});
+});
+
+describe("inRowOrder", () => {
+	const data = {
+		sections: [],
+		summary: summaryFixture(),
+		rows: [
+			rowFixture({ id: "a", sectionId: "home" }),
+			rowFixture({ id: "x", sectionId: "pets" }),
+			rowFixture({ id: "b", sectionId: "home" }),
+			rowFixture({ id: "y", sectionId: "pets" })
+		]
+	};
+	const idsOf = (rows: typeof data.rows, section: string) =>
+		rows
+			.filter(({ sectionId }) => sectionId === section)
+			.map(({ id }) => id);
+
+	it("returns the same data without orders", () => {
+		expect(inRowOrder(data, new Map())).toBe(data);
+	});
+
+	it("orders the rows of a section and leaves the others as they came", () => {
+		const { rows } = inRowOrder(data, new Map([["home", ["b", "a"]]]));
+
+		expect(idsOf(rows, "home")).toEqual(["b", "a"]);
+		expect(idsOf(rows, "pets")).toEqual(["x", "y"]);
 	});
 });
 

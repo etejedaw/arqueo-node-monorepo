@@ -22,10 +22,15 @@ import { UiButton } from "../../../../shared/ui";
 import { MoneyPipe } from "../../../../shared/utils/money-pipe";
 import { type SectionFolding } from "../../collapsed-sections.model";
 import { type PaidToggle } from "../../inject-paid-toggle";
-import { type MonthColumn } from "../../month-view.model";
+import {
+	type MonthColumn,
+	type SectionCard as SectionCardData
+} from "../../month-view.model";
 import { SectionCard } from "../section-card/section-card";
 import { type SectionMoveRequest } from "../section-card/section-card.model";
+import { type RowMove } from "../section-rows/section-rows.model";
 import {
+	type LedgerRowMove,
 	type LedgerSectionAction,
 	type LedgerSectionMove
 } from "./ledger-page.model";
@@ -33,7 +38,6 @@ import {
 const PAGE_COPY = {
 	income: {
 		heading: "Entradas",
-		side: "Debe",
 		total: "Total entradas",
 		empty: "Todavía no hay secciones de entrada.",
 		closedEmpty: "Este mes se cerró sin secciones de entrada.",
@@ -42,7 +46,6 @@ const PAGE_COPY = {
 	},
 	expense: {
 		heading: "Salidas",
-		side: "Haber",
 		total: "Total salidas",
 		empty: "Todavía no hay secciones de salida.",
 		closedEmpty: "Este mes se cerró sin secciones de salida.",
@@ -73,10 +76,6 @@ const PAGE_COPY = {
 				>
 					{{ copy().heading }}
 				</h2>
-				<span
-					class="inline-flex min-h-[24px] items-center rounded-full bg-tint px-2.5 text-compact font-medium text-fg-secondary"
-					>{{ copy().side }}</span
-				>
 				@if (editable() && column().cards.length > 0) {
 					<button
 						uiButton
@@ -122,6 +121,7 @@ const PAGE_COPY = {
 							[canMoveUp]="!$first"
 							[canMoveDown]="!$last"
 							(rowOpened)="rowOpened.emit($event)"
+							(rowMoved)="onRowMoved(card, $event)"
 							(rowAdded)="rowAdded.emit(card.section.id)"
 							(action)="
 								sectionAction.emit({ card, action: $event })
@@ -217,6 +217,7 @@ export class LedgerPage {
 	readonly paid = input.required<PaidToggle>();
 	readonly folding = input.required<SectionFolding>();
 	readonly rowOpened = output<Transaction>();
+	readonly rowMoved = output<LedgerRowMove>();
 	readonly rowAdded = output<string>();
 	readonly sectionAction = output<LedgerSectionAction>();
 	readonly sectionMoved = output<LedgerSectionMove>();
@@ -262,6 +263,14 @@ export class LedgerPage {
 					?.focusMoveControl(control),
 			{ injector: this.injector }
 		);
+	}
+
+	protected onRowMoved({ section, rows }: SectionCardData, move: RowMove) {
+		const row = rows.find(({ id }) => id === move.rowId);
+		this.announcement.set(
+			`${row?.description}: posición ${move.toIndex + 1} de ${rows.length} en ${section.name}`
+		);
+		this.rowMoved.emit({ ...move, sectionId: section.id });
 	}
 
 	private move(fromIndex: number, toIndex: number): string {

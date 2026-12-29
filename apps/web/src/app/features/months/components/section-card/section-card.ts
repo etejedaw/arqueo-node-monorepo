@@ -21,7 +21,8 @@ import { MoneyPipe } from "../../../../shared/utils/money-pipe";
 import { debtorLabel, restLabel } from "../../contact-label";
 import { type PaidToggle } from "../../inject-paid-toggle";
 import { type SectionCard as SectionCardData } from "../../month-view.model";
-import { TransactionLine } from "../transaction-line/transaction-line";
+import { SectionRows } from "../section-rows/section-rows";
+import { type RowMove } from "../section-rows/section-rows.model";
 import {
 	type SectionCardAction,
 	type SectionMove,
@@ -57,7 +58,7 @@ const DELETE_ACTION: UiActionMenuItem = {
 		CdkDragHandle,
 		MoneyPipe,
 		NgpTooltipTrigger,
-		TransactionLine,
+		SectionRows,
 		UiActionMenu,
 		UiTooltip
 	],
@@ -190,24 +191,16 @@ const DELETE_ACTION: UiActionMenuItem = {
 			</header>
 			<div [id]="entriesId()" [hidden]="collapsed()">
 				@if (card().rows.length > 0) {
-					<ul class="m-0 list-none p-0">
-						@for (row of card().rows; track row.id) {
-							<li>
-								<app-transaction-line
-									[row]="row"
-									[contactNames]="card().contactNames"
-									[payable]="isExpense()"
-									[sectionDebtorId]="sectionDebtorId()"
-									[autoPaid]="isAutoPaid()"
-									[paid]="paid().isPaid(row)"
-									[saving]="paid().isSaving(row)"
-									[editable]="editable()"
-									(paidChange)="paid().toggle(row, $event)"
-									(opened)="rowOpened.emit(row)"
-								/>
-							</li>
-						}
-					</ul>
+					<app-section-rows
+						[card]="card()"
+						[paid]="paid()"
+						[payable]="isExpense()"
+						[autoPaid]="isAutoPaid()"
+						[sectionDebtorId]="sectionDebtorId()"
+						[editable]="editable()"
+						(rowOpened)="rowOpened.emit($event)"
+						(rowMoved)="rowMoved.emit($event)"
+					/>
 				}
 				@if (editable()) {
 					<button
@@ -241,6 +234,7 @@ export class SectionCard {
 	readonly canMoveUp = input(false);
 	readonly canMoveDown = input(false);
 	readonly rowOpened = output<Transaction>();
+	readonly rowMoved = output<RowMove>();
 	readonly rowAdded = output<void>();
 	readonly action = output<SectionCardAction>();
 	readonly collapseToggled = output<void>();

@@ -4,11 +4,12 @@ import { forkJoin, startWith, Subject, switchMap, take } from "rxjs";
 
 import { type MonthRef } from "../../core/models";
 import { injectContactNames } from "./inject-contact-names";
+import { injectRowOrder } from "./inject-row-order";
 import { injectSectionOrder } from "./inject-section-order";
 import { isMissingMonth } from "./missing-month-error";
 import { MonthSummaryService } from "./month-summary";
 import { buildMonthView } from "./month-view";
-import { inSectionOrder } from "./section-order";
+import { inRowOrder, inSectionOrder } from "./section-order";
 import { SectionsService } from "./sections";
 import { TransactionsService } from "./transactions";
 
@@ -54,11 +55,19 @@ export function injectMonthData(month: Signal<MonthRef>) {
 		sections: computed(() => loaded()?.sections),
 		saved: reload
 	});
+	const rowOrder = injectRowOrder({
+		month,
+		rows: computed(() => loaded()?.rows),
+		saved: reload
+	});
 	const view = computed(() => {
 		const data = loaded();
 		return data
 			? buildMonthView(
-					inSectionOrder(data, sectionOrder.order()),
+					inRowOrder(
+						inSectionOrder(data, sectionOrder.order()),
+						rowOrder.orders()
+					),
 					contactNames()
 				)
 			: null;
@@ -75,6 +84,7 @@ export function injectMonthData(month: Signal<MonthRef>) {
 		hasFailed,
 		isLoading,
 		moveSection: sectionOrder.move,
+		moveRow: rowOrder.move,
 		reload,
 		clear
 	};

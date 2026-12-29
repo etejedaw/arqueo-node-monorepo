@@ -57,6 +57,19 @@ export class TransactionsService {
 			.pipe(map((): void => undefined));
 	}
 
+	reorderSection(
+		month: MonthRef,
+		sectionId: string,
+		transactionIds: readonly string[]
+	) {
+		return this.http
+			.put<null>(
+				`${monthApiUrl(month)}/sections/${sectionId}/transactions/order`,
+				{ transactionIds }
+			)
+			.pipe(map((): void => undefined));
+	}
+
 	remove(month: MonthRef, id: string, scope: TransactionScope = "this") {
 		return this.http
 			.delete<RemovedTransaction>(

@@ -30,6 +30,19 @@ export function sortedByOrder<Item extends { id: string }>(
 	return [...items].sort((a, b) => positionOf(a) - positionOf(b));
 }
 
+export function inRowOrder(
+	data: MonthData,
+	orders: ReadonlyMap<string, readonly string[]>
+): MonthData {
+	if (orders.size === 0) {
+		return data;
+	}
+	return {
+		...data,
+		rows: sortedByOrder(data.rows, [...orders.values()].flat())
+	};
+}
+
 export function inSectionOrder(
 	data: MonthData,
 	order: readonly string[] | null

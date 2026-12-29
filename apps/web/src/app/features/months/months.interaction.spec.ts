@@ -212,6 +212,7 @@ describe("Months interaction", () => {
 	let createdSections: unknown[];
 	let deletedSections: string[];
 	let savedOrders: string[][];
+	let savedRowOrders: { id: string | undefined; ids: string[] }[];
 	let createdPeriods: unknown[];
 	let deletedPeriods: string[];
 
@@ -276,7 +277,7 @@ describe("Months interaction", () => {
 			return req.flush(contacts);
 		}
 		const match = url.match(
-			/^\/api\/v1\/periods\/(\d+)\/(\d+)(?:\/(summary|sections|transactions|close|reopen))?(?:\/([^/]+))?(?:\/items)?(?:\/([^/]+))?$/
+			/^\/api\/v1\/periods\/(\d+)\/(\d+)(?:\/(summary|sections|transactions|close|reopen))?(?:\/([^/]+))?(?:\/(?:items|transactions))?(?:\/([^/]+))?$/
 		);
 		if (!match) {
 			throw new Error(`Unexpected request: ${method} ${url}`);
@@ -313,6 +314,20 @@ describe("Months interaction", () => {
 				month.rows
 					.filter(({ sectionId }) => sectionId === id)
 					.forEach(stored => (stored.paid = true));
+				return req.flush(null, {
+					status: 204,
+					statusText: "No Content"
+				});
+			}
+			if (method === "PUT" && url.endsWith(`/${id}/transactions/order`)) {
+				const ids = body.transactionIds as string[];
+				savedRowOrders.push({ id, ids });
+				month.rows = [
+					...month.rows.filter(({ sectionId }) => sectionId !== id),
+					...ids.map(rowId =>
+						month.rows.find(({ id }) => id === rowId)!
+					)
+				];
 				return req.flush(null, {
 					status: 204,
 					statusText: "No Content"
@@ -649,6 +664,7 @@ describe("Months interaction", () => {
 		createdSections = [];
 		deletedSections = [];
 		savedOrders = [];
+		savedRowOrders = [];
 		createdPeriods = [];
 		deletedPeriods = [];
 		codes = [
@@ -1479,6 +1495,62 @@ describe("Months interaction", () => {
 				expect(expenseSections()).toEqual(["Personales"])
 			);
 			expect(deletedSections).toEqual(["Hogar"]);
+		});
+	});
+
+	describe("ordering the rows of a section", () => {
+		const ORDER_URL = `${BASE}/periods/2026/12/sections/s-home/transactions/order`;
+
+		function homeRows() {
+			return card("Hogar")
+				.getAllByRole("button", { name: /^Ver / })
+				.map(button =>
+					button
+						.getAttribute("aria-label")!
+						.replace(/^Ver ([^,]+).*/, "$1")
+				);
+		}
+
+		async function moveUp(name: string) {
+			const user = userEvent.setup();
+			screen.getByRole("button", { name: `Mover ${name}` }).focus();
+			await user.keyboard("{ArrowUp}");
+		}
+
+		it("moves a row at once, saves the order of its section and keeps the focus", async () => {
+			await renderDecember();
+			const [first, second, ...rest] = homeRows();
+
+			await moveUp(second);
+
+			const expected = [second, first, ...rest];
+			await waitFor(() => expect(homeRows()).toEqual(expected));
+			expect(savedRowOrders).toEqual([]);
+			expect(
+				screen.getByRole("button", { name: `Mover ${second}` })
+			).toHaveFocus();
+			await untilVisible(() => expect(savedRowOrders).toHaveLength(1));
+			expect(savedRowOrders[0].id).toBe("s-home");
+			answerPending();
+			await waitFor(() => expect(homeRows()).toEqual(expected));
+		});
+
+		it("puts the row back and says so when the order cannot be saved", async () => {
+			await renderDecember();
+			const before = homeRows();
+
+			await moveUp(before[1]);
+			await waitFor(() => expect(homeRows()).not.toEqual(before));
+			httpTesting
+				.expectOne(ORDER_URL)
+				.flush(null, { status: 500, statusText: "Error" });
+
+			await waitFor(() => expect(homeRows()).toEqual(before));
+			expect(
+				await screen.findByText(
+					"No se pudo guardar el orden de los asientos. Inténtalo de nuevo."
+				)
+			).toBeInTheDocument();
 		});
 	});
 
