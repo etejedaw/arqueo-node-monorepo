@@ -17,7 +17,7 @@ describe("auth permissions", () => {
 	});
 
 	describe("ROLE_PERMISSIONS", () => {
-		it("lets a user manage their profile, periods, sections, transactions, contacts and adjustments only", () => {
+		it("lets a user manage their profile, periods, sections, transactions, contacts and adjustments, and read their own activity, only", () => {
 			expect(ROLE_PERMISSIONS.user).toEqual([
 				"profile:read",
 				"profile:update",
@@ -25,15 +25,17 @@ describe("auth permissions", () => {
 				"sections:manage",
 				"transactions:manage",
 				"contacts:manage",
-				"adjustments:manage"
+				"adjustments:manage",
+				"activity:read"
 			]);
 		});
 
-		it("gives an admin everything a user has plus managing users and knowing about updates", () => {
+		it("gives an admin everything a user has plus managing users, knowing about updates and reading the security log", () => {
 			expect(ROLE_PERMISSIONS.admin).toEqual([
 				...ROLE_PERMISSIONS.user,
 				"users:manage",
-				"updates:read"
+				"updates:read",
+				"security-log:read"
 			]);
 		});
 	});

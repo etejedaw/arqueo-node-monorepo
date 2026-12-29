@@ -6,6 +6,8 @@ export type Resource =
 	| "transactions"
 	| "contacts"
 	| "adjustments"
-	| "updates";
+	| "updates"
+	| "activity"
+	| "security-log";
 export type Action = "create" | "read" | "update" | "delete" | "manage";
 export type Permission = `${Resource}:${Action}`;

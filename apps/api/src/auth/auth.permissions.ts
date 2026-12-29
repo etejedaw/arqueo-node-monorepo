@@ -11,12 +11,18 @@ const USER_PERMISSIONS: readonly Permission[] = [
 	"sections:manage",
 	"transactions:manage",
 	"contacts:manage",
-	"adjustments:manage"
+	"adjustments:manage",
+	"activity:read"
 ];
 
 export const ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
 	user: USER_PERMISSIONS,
-	admin: [...USER_PERMISSIONS, "users:manage", "updates:read"]
+	admin: [
+		...USER_PERMISSIONS,
+		"users:manage",
+		"updates:read",
+		"security-log:read"
+	]
 };
 
 export function roleOf(user: RoleHolder): Role {

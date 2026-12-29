@@ -15,6 +15,7 @@ import { CreateOauthRecords1798428183395 } from "../../../src/database/migration
 import { AddClosedAtToPeriods1798484703412 } from "../../../src/database/migrations/1798484703412-AddClosedAtToPeriods";
 import { AddSectionNotices1798488000000 } from "../../../src/database/migrations/1798488000000-AddSectionNotices";
 import { CreateSessions1798491770341 } from "../../../src/database/migrations/1798491770341-CreateSessions";
+import { CreateSecurityEvents1798525000000 } from "../../../src/database/migrations/1798525000000-CreateSecurityEvents";
 import { SnakeNamingStrategy } from "../../../src/database/snake-naming.strategy";
 
 describe("databaseConfig", () => {
@@ -117,7 +118,8 @@ describe("databaseConfig", () => {
 			CreateOauthRecords1798428183395,
 			AddClosedAtToPeriods1798484703412,
 			AddSectionNotices1798488000000,
-			CreateSessions1798491770341
+			CreateSessions1798491770341,
+			CreateSecurityEvents1798525000000
 		]);
 	});
 

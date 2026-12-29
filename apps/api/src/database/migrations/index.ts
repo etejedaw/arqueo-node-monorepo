@@ -16,6 +16,7 @@ import { CreateOauthRecords1798428183395 } from "./1798428183395-CreateOauthReco
 import { AddClosedAtToPeriods1798484703412 } from "./1798484703412-AddClosedAtToPeriods";
 import { AddSectionNotices1798488000000 } from "./1798488000000-AddSectionNotices";
 import { CreateSessions1798491770341 } from "./1798491770341-CreateSessions";
+import { CreateSecurityEvents1798525000000 } from "./1798525000000-CreateSecurityEvents";
 
 export const migrations: (new () => MigrationInterface)[] = [
 	CreateUsersTable1789444724360,
@@ -33,5 +34,6 @@ export const migrations: (new () => MigrationInterface)[] = [
 	CreateOauthRecords1798428183395,
 	AddClosedAtToPeriods1798484703412,
 	AddSectionNotices1798488000000,
-	CreateSessions1798491770341
+	CreateSessions1798491770341,
+	CreateSecurityEvents1798525000000
 ];
