@@ -14,6 +14,7 @@ import {
 	GLOBAL_LIMIT,
 	LOGIN_LIMIT,
 	PASSWORD_CHANGE_LIMIT,
+	PASSWORD_LINK_LIMIT,
 	REFRESH_LIMIT,
 	SUMMARY_EMAIL_LIMIT
 } from "./throttling.constants";
@@ -32,6 +33,7 @@ export function createThrottlerOptions(
 		throttlers: [
 			{ ...GLOBAL_LIMIT, generateKey: oneKeyForAllRoutes },
 			LOGIN_LIMIT,
+			PASSWORD_LINK_LIMIT,
 			{
 				...REFRESH_LIMIT,
 				getTracker: request =>

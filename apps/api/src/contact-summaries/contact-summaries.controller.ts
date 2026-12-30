@@ -20,6 +20,7 @@ import { RouteThrottlerGuard } from "../common/throttling/route-throttler.guard"
 import {
 	LOGIN_THROTTLER,
 	PASSWORD_CHANGE_THROTTLER,
+	PASSWORD_LINK_THROTTLER,
 	REFRESH_THROTTLER
 } from "../common/throttling/throttling.constants";
 import { MailService } from "../mail/mail.service";
@@ -71,7 +72,8 @@ export class ContactSummariesController {
 	@SkipThrottle({
 		[LOGIN_THROTTLER]: true,
 		[REFRESH_THROTTLER]: true,
-		[PASSWORD_CHANGE_THROTTLER]: true
+		[PASSWORD_CHANGE_THROTTLER]: true,
+		[PASSWORD_LINK_THROTTLER]: true
 	})
 	@Auth("periods:read")
 	@HttpCode(HttpStatus.NO_CONTENT)

@@ -12,3 +12,6 @@ variables:
     - name: CONNECTION_ID
       value: ""
       description: "Id de una app conectada, sale de Get All Connections"
+    - name: PASSWORD_LINK_TOKEN
+      value: ""
+      description: "Token de un enlace de contraseña, sale del correo que llega a Mailpit"

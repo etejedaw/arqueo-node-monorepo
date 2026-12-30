@@ -18,6 +18,7 @@ import { RouteThrottlerGuard } from "../common/throttling/route-throttler.guard"
 import {
 	LOGIN_THROTTLER,
 	PASSWORD_CHANGE_THROTTLER,
+	PASSWORD_LINK_THROTTLER,
 	REFRESH_THROTTLER,
 	SUMMARY_EMAIL_THROTTLER
 } from "../common/throttling/throttling.constants";
@@ -30,7 +31,10 @@ import { LoginUserDto } from "./dto/login-user.dto";
 import { AuthTokens } from "./interfaces/auth-tokens.interface";
 import { LoginResponse } from "./responses/login.response";
 import { InvalidRefreshTokenError } from "./sessions/sessions.errors";
-import { readRefreshTokenCookie } from "./utils/refresh-token-cookie";
+import {
+	clearRefreshTokenCookie,
+	readRefreshTokenCookie
+} from "./utils/refresh-token-cookie";
 
 @Controller("auth")
 export class AuthController {
@@ -40,7 +44,8 @@ export class AuthController {
 	@SkipThrottle({
 		[REFRESH_THROTTLER]: true,
 		[PASSWORD_CHANGE_THROTTLER]: true,
-		[SUMMARY_EMAIL_THROTTLER]: true
+		[SUMMARY_EMAIL_THROTTLER]: true,
+		[PASSWORD_LINK_THROTTLER]: true
 	})
 	@Serialize(LoginResponse)
 	@HttpCode(HttpStatus.OK)
@@ -58,7 +63,8 @@ export class AuthController {
 	@SkipThrottle({
 		[LOGIN_THROTTLER]: true,
 		[PASSWORD_CHANGE_THROTTLER]: true,
-		[SUMMARY_EMAIL_THROTTLER]: true
+		[SUMMARY_EMAIL_THROTTLER]: true,
+		[PASSWORD_LINK_THROTTLER]: true
 	})
 	@Serialize(LoginResponse)
 	@HttpCode(HttpStatus.OK)
@@ -76,7 +82,7 @@ export class AuthController {
 			return this.sendTokens(response, tokens);
 		} catch (error) {
 			if (error instanceof InvalidRefreshTokenError)
-				this.clearRefreshToken(response);
+				clearRefreshTokenCookie(response);
 			throw error;
 		}
 	}
@@ -88,7 +94,7 @@ export class AuthController {
 		@Res({ passthrough: true }) response: Response
 	): Promise<void> {
 		await this.authService.logout(readRefreshTokenCookie(request));
-		this.clearRefreshToken(response);
+		clearRefreshTokenCookie(response);
 	}
 
 	private sendTokens(response: Response, tokens: AuthTokens): LoginResponse {
@@ -97,12 +103,5 @@ export class AuthController {
 			expires: tokens.refreshToken.expiresAt
 		});
 		return { accessToken: tokens.accessToken };
-	}
-
-	private clearRefreshToken(response: Response): void {
-		response.clearCookie(
-			REFRESH_TOKEN_COOKIE,
-			REFRESH_TOKEN_COOKIE_OPTIONS
-		);
 	}
 }

@@ -14,6 +14,7 @@ import { RequestOrigin } from "../common/client-origin/request-origin.decorator"
 import { RouteThrottlerGuard } from "../common/throttling/route-throttler.guard";
 import {
 	LOGIN_THROTTLER,
+	PASSWORD_LINK_THROTTLER,
 	REFRESH_THROTTLER,
 	SUMMARY_EMAIL_THROTTLER
 } from "../common/throttling/throttling.constants";
@@ -34,7 +35,8 @@ export class PasswordController {
 	@SkipThrottle({
 		[LOGIN_THROTTLER]: true,
 		[REFRESH_THROTTLER]: true,
-		[SUMMARY_EMAIL_THROTTLER]: true
+		[SUMMARY_EMAIL_THROTTLER]: true,
+		[PASSWORD_LINK_THROTTLER]: true
 	})
 	@Auth()
 	@HttpCode(HttpStatus.NO_CONTENT)

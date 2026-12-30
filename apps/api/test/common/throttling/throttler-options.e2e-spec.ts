@@ -36,6 +36,7 @@ const LOGIN_LIMIT = 5;
 const REFRESH_LIMIT = 30;
 const PASSWORD_CHANGE_LIMIT = 3;
 const SUMMARY_EMAIL_LIMIT = 10;
+const PASSWORD_LINK_LIMIT = 5;
 const MONTH = 12;
 const GLOBAL_LIMIT = 300;
 const MINUTE_SECONDS = 60;
@@ -359,6 +360,44 @@ describe("POST /api/v1/periods/:year/:month/contacts/:contactId/summary/email", 
 			"VALIDATION_FAILED"
 		);
 	});
+});
+
+describe("password links", () => {
+	it.each([
+		["/api/v1/auth/forgot-password", { email: "nobody@arqueo.test" }, 202],
+		[
+			"/api/v1/auth/recover-password",
+			{ token: "unknown", password: "Arriendo-475000" },
+			400
+		]
+	])(
+		"blocks the sixth request in 15 minutes from an IP to %s, without using up the login",
+		async (path, body, status) => {
+			for (let attempt = 1; attempt <= PASSWORD_LINK_LIMIT; attempt++)
+				await api()
+					.post(path)
+					.set(directFrom(DIRECT_CLIENT_IP))
+					.send(body)
+					.expect(status);
+
+			expectThrottled(
+				await api()
+					.post(path)
+					.set(directFrom(DIRECT_CLIENT_IP))
+					.send(body),
+				FIFTEEN_MINUTES_SECONDS
+			);
+			await api()
+				.post(path)
+				.set(directFrom(OTHER_CLIENT_IP))
+				.send(body)
+				.expect(status);
+			expectError(
+				await login(directFrom(DIRECT_CLIENT_IP), "user@arqueo.test"),
+				401
+			);
+		}
+	);
 });
 
 describe("limits of different routes", () => {

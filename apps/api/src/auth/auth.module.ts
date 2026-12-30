@@ -4,6 +4,8 @@ import { JwtModule } from "@nestjs/jwt";
 
 import authConfig from "../common/config/auth.config";
 import { HashingModule } from "../common/hashing/hashing.module";
+import { MailModule } from "../mail/mail.module";
+import { PasswordLinksModule } from "../password-links/password-links.module";
 import { SecurityLogModule } from "../security-log/security-log.module";
 import { UsersModule } from "../users/users.module";
 import { AuthController } from "./auth.controller";
@@ -11,6 +13,8 @@ import { AuthErrorsFilter, LoginLockedErrorFilter } from "./auth.errors";
 import { AuthService } from "./auth.service";
 import { LockoutsModule } from "./lockouts/lockouts.module";
 import { PasswordController } from "./password.controller";
+import { PasswordRecoveryController } from "./password-recovery.controller";
+import { PasswordRecoveryService } from "./password-recovery.service";
 import { SessionsModule } from "./sessions/sessions.module";
 
 @Module({
@@ -20,11 +24,18 @@ import { SessionsModule } from "./sessions/sessions.module";
 		JwtModule.registerAsync({ ...authConfig.asProvider(), global: true }),
 		SessionsModule,
 		LockoutsModule,
-		SecurityLogModule
+		SecurityLogModule,
+		PasswordLinksModule,
+		MailModule
 	],
-	controllers: [AuthController, PasswordController],
+	controllers: [
+		AuthController,
+		PasswordController,
+		PasswordRecoveryController
+	],
 	providers: [
 		AuthService,
+		PasswordRecoveryService,
 		{ provide: APP_FILTER, useClass: AuthErrorsFilter },
 		{ provide: APP_FILTER, useClass: LoginLockedErrorFilter }
 	],
