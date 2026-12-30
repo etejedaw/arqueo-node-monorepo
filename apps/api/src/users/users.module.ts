@@ -3,13 +3,18 @@ import { APP_FILTER } from "@nestjs/core";
 import { TypeOrmModule } from "@nestjs/typeorm";
 
 import { HashingModule } from "../common/hashing/hashing.module";
+import { PasswordLinksModule } from "../password-links/password-links.module";
 import { User } from "./entities/user.entity";
 import { UsersController } from "./users.controller";
 import { UsersErrorsFilter } from "./users.errors";
 import { UsersService } from "./users.service";
 
 @Module({
-	imports: [TypeOrmModule.forFeature([User]), HashingModule],
+	imports: [
+		TypeOrmModule.forFeature([User]),
+		HashingModule,
+		PasswordLinksModule
+	],
 	controllers: [UsersController],
 	providers: [
 		UsersService,

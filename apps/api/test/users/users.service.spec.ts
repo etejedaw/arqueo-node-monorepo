@@ -3,6 +3,8 @@ import { getRepositoryToken } from "@nestjs/typeorm";
 import type { EntityManager } from "typeorm";
 
 import { HashingService } from "../../src/common/hashing/hashing.service";
+import { InvalidPasswordLinkError } from "../../src/password-links/password-links.errors";
+import { PasswordLinksService } from "../../src/password-links/password-links.service";
 import { CreateUserDto } from "../../src/users/dto/create-user.dto";
 import { User } from "../../src/users/entities/user.entity";
 import {
@@ -103,6 +105,7 @@ describe("UsersService", () => {
 	let entityManager: EntityManager;
 	let repository: ReturnType<typeof createRepositoryMock>;
 	let hashingService: { hash: jest.Mock; verify: jest.Mock };
+	let passwordLinksService: { findOwnerId: jest.Mock; revokeAll: jest.Mock };
 
 	function givenLockedRows(activeAdmins: User[], user: User | null): void {
 		manager.find.mockResolvedValue(activeAdmins);
@@ -117,12 +120,20 @@ describe("UsersService", () => {
 			hash: jest.fn().mockResolvedValue("new-hashed-password"),
 			verify: jest.fn().mockResolvedValue(true)
 		};
+		passwordLinksService = {
+			findOwnerId: jest.fn().mockResolvedValue(USER_ID),
+			revokeAll: jest.fn()
+		};
 
 		const moduleRef = await Test.createTestingModule({
 			providers: [
 				UsersService,
 				{ provide: getRepositoryToken(User), useValue: repository },
-				{ provide: HashingService, useValue: hashingService }
+				{ provide: HashingService, useValue: hashingService },
+				{
+					provide: PasswordLinksService,
+					useValue: passwordLinksService
+				}
 			]
 		}).compile();
 
@@ -554,6 +565,59 @@ describe("UsersService", () => {
 				UserNotFoundError
 			);
 			expect(manager.update).not.toHaveBeenCalled();
+		});
+	});
+
+	describe("recoverPassword", () => {
+		function recoverPassword(password = "NewPass-123"): Promise<User> {
+			return service.recoverPassword(entityManager, "token", password);
+		}
+
+		it("checks the link again once the user is locked, and revokes every link with the change", async () => {
+			const user = buildUser();
+			manager.findOne.mockResolvedValue(user);
+
+			await expect(recoverPassword()).resolves.toBe(user);
+
+			const [, checkedAgain] =
+				passwordLinksService.findOwnerId.mock.invocationCallOrder;
+			expect(checkedAgain).toBeGreaterThan(
+				manager.findOne.mock.invocationCallOrder[0]
+			);
+			expect(hashingService.hash).toHaveBeenCalledWith("NewPass-123");
+			expect(passwordLinksService.revokeAll).toHaveBeenCalledWith(
+				entityManager,
+				USER_ID
+			);
+		});
+
+		it("rejects a link that another request used while it waited for the user", async () => {
+			manager.findOne.mockResolvedValue(buildUser());
+			passwordLinksService.findOwnerId
+				.mockResolvedValueOnce(USER_ID)
+				.mockResolvedValueOnce(null);
+
+			await expect(recoverPassword()).rejects.toBeInstanceOf(
+				InvalidPasswordLinkError
+			);
+			expect(manager.update).not.toHaveBeenCalled();
+		});
+
+		it("rejects the link of a deactivated user", async () => {
+			manager.findOne.mockResolvedValue(null);
+
+			await expect(recoverPassword()).rejects.toBeInstanceOf(
+				InvalidPasswordLinkError
+			);
+		});
+
+		it("keeps the links when the password has personal data", async () => {
+			manager.findOne.mockResolvedValue(buildUser());
+
+			await expect(
+				recoverPassword("Lovelace#2026")
+			).rejects.toBeInstanceOf(PersonalPasswordError);
+			expect(passwordLinksService.revokeAll).not.toHaveBeenCalled();
 		});
 	});
 

@@ -4,6 +4,8 @@ import { EntityManager, Repository } from "typeorm";
 
 import { HashingService } from "../common/hashing/hashing.service";
 import { containsPersonalData } from "../common/passwords/password-policy";
+import { InvalidPasswordLinkError } from "../password-links/password-links.errors";
+import { PasswordLinksService } from "../password-links/password-links.service";
 import { CreateUserDto } from "./dto/create-user.dto";
 import { UpdateProfileDto } from "./dto/update-profile.dto";
 import { UpdateUserDto } from "./dto/update-user.dto";
@@ -27,7 +29,8 @@ export class UsersService {
 	constructor(
 		@InjectRepository(User)
 		private readonly usersRepository: Repository<User>,
-		private readonly hashingService: HashingService
+		private readonly hashingService: HashingService,
+		private readonly passwordLinksService: PasswordLinksService
 	) {}
 
 	async create(
@@ -111,6 +114,8 @@ export class UsersService {
 		);
 		manager.merge(User, user, updateUserDto);
 		await manager.save(user);
+		if (changedFields.includes("email"))
+			await this.passwordLinksService.revokeAll(manager, id);
 
 		return {
 			user: await this.lockUser(manager, id, "active"),
@@ -122,13 +127,12 @@ export class UsersService {
 		manager: EntityManager,
 		id: string,
 		password: string
-	): Promise<void> {
+	): Promise<User> {
 		await this.lockActiveAdmins(manager);
-		await this.lockUser(manager, id, "active");
-		await manager.update(User, id, {
-			password,
-			passwordChangedAt: () => "CURRENT_TIMESTAMP"
-		});
+		const user = await this.lockUser(manager, id, "active");
+		await this.storePassword(manager, id, password);
+
+		return user;
 	}
 
 	async changePassword(
@@ -139,12 +143,28 @@ export class UsersService {
 		const user = await this.lockUser(manager, id, "active");
 		if (!(await this.hashingService.verify(currentPassword, user.password)))
 			throw new CurrentPasswordIncorrectError();
-		if (containsPersonalData(password, user))
-			throw new PersonalPasswordError();
 
-		await manager.update(User, id, {
-			password: await this.hashingService.hash(password),
-			passwordChangedAt: () => "CURRENT_TIMESTAMP"
+		await this.storeOwnPassword(manager, user, password);
+	}
+
+	async recoverPassword(
+		manager: EntityManager,
+		token: string,
+		password: string
+	): Promise<User> {
+		const user = await this.lockLinkOwner(manager, token);
+		await this.storeOwnPassword(manager, user, password);
+
+		return user;
+	}
+
+	async lockByEmail(
+		manager: EntityManager,
+		email: string
+	): Promise<User | null> {
+		return await manager.findOne(User, {
+			where: { email },
+			lock: this.writeLock
 		});
 	}
 
@@ -155,6 +175,7 @@ export class UsersService {
 
 		this.assertAnotherAdminRemains(activeAdmins, user);
 		await manager.softDelete(User, id);
+		await this.passwordLinksService.revokeAll(manager, id);
 
 		return true;
 	}
@@ -180,6 +201,55 @@ export class UsersService {
 	async delete(manager: EntityManager, id: string): Promise<void> {
 		await this.lockForDeletion(manager, id);
 		await manager.delete(User, id);
+	}
+
+	private async lockLinkOwner(
+		manager: EntityManager,
+		token: string
+	): Promise<User> {
+		const ownerId = await this.passwordLinksService.findOwnerId(
+			manager,
+			token
+		);
+		const user =
+			ownerId &&
+			(await manager.findOne(User, {
+				where: { id: ownerId },
+				lock: this.writeLock
+			}));
+		const isStillValid =
+			(await this.passwordLinksService.findOwnerId(manager, token)) !==
+			null;
+		if (!user || !isStillValid) throw new InvalidPasswordLinkError();
+
+		return user;
+	}
+
+	private async storeOwnPassword(
+		manager: EntityManager,
+		user: User,
+		password: string
+	): Promise<void> {
+		if (containsPersonalData(password, user))
+			throw new PersonalPasswordError();
+
+		await this.storePassword(
+			manager,
+			user.id,
+			await this.hashingService.hash(password)
+		);
+	}
+
+	private async storePassword(
+		manager: EntityManager,
+		id: string,
+		hashedPassword: string
+	): Promise<void> {
+		await manager.update(User, id, {
+			password: hashedPassword,
+			passwordChangedAt: () => "CURRENT_TIMESTAMP"
+		});
+		await this.passwordLinksService.revokeAll(manager, id);
 	}
 
 	private async lockActiveAdmins(manager: EntityManager): Promise<User[]> {
