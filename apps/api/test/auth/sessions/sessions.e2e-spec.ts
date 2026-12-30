@@ -9,7 +9,12 @@ import {
 } from "../../../src/auth/sessions/helpers/refresh-token.helper";
 import { REUSE_GRACE_PERIOD_MS } from "../../../src/auth/sessions/sessions.constants";
 import { User } from "../../../src/users/entities/user.entity";
-import { api, testApp, useTestApp } from "../../helpers/app.helper";
+import {
+	api,
+	testApp,
+	useInstanceWithoutMail,
+	useTestApp
+} from "../../helpers/app.helper";
 import { bearer, signAccessToken } from "../../helpers/auth.helper";
 import {
 	createUser,
@@ -54,6 +59,7 @@ interface Cookie {
 }
 
 useTestApp();
+useInstanceWithoutMail();
 
 describe("POST /api/v1/auth/login", () => {
 	it("sets the refresh token in an HttpOnly, Secure and SameSite=Strict cookie scoped to /api/v1/auth", async () => {

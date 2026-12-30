@@ -8,7 +8,12 @@ import { Period } from "../../src/periods/entities/period.entity";
 import { Section } from "../../src/sections/entities/section.entity";
 import { Transaction } from "../../src/transactions/entities/transaction.entity";
 import { User } from "../../src/users/entities/user.entity";
-import { api, testApp, useTestApp } from "../helpers/app.helper";
+import {
+	api,
+	testApp,
+	useInstanceWithoutMail,
+	useTestApp
+} from "../helpers/app.helper";
 import {
 	bearer,
 	createUserWithSession,
@@ -228,6 +233,7 @@ const DELETE_ENDPOINT: Endpoint = {
 };
 
 useTestApp();
+useInstanceWithoutMail();
 
 describe("POST /api/v1/admin/users", () => {
 	itChecksSessionAndPermissions(CREATE_ENDPOINT);

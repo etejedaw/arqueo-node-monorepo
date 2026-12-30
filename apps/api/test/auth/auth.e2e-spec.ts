@@ -2,7 +2,12 @@ import { JwtService } from "@nestjs/jwt";
 import { compareSync } from "bcrypt";
 import type { Response, Test } from "supertest";
 
-import { api, testApp, useTestApp } from "../helpers/app.helper";
+import {
+	api,
+	testApp,
+	useInstanceWithoutMail,
+	useTestApp
+} from "../helpers/app.helper";
 import {
 	bearer,
 	createUserWithSession,
@@ -111,6 +116,7 @@ async function createAda(
 }
 
 useTestApp();
+useInstanceWithoutMail();
 
 describe("POST /api/v1/auth/login", () => {
 	describe("successful login", () => {

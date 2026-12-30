@@ -11,6 +11,7 @@ import { DataSource } from "typeorm";
 import { AppModule } from "../../src/app.module";
 import { configureApp } from "../../src/app.setup";
 import { LockoutsService } from "../../src/auth/lockouts/lockouts.service";
+import { MailService } from "../../src/mail/mail.service";
 import { truncateAllTables } from "./database.helper";
 
 const LOCALHOST = "127.0.0.1";
@@ -67,6 +68,20 @@ export function useTestApp(options: TestAppOptions = {}): void {
 	afterAll(async () => {
 		await currentApp?.close();
 		currentApp = undefined;
+	});
+}
+
+export function useInstanceWithoutMail(): void {
+	let isConfigured: jest.SpyInstance;
+
+	beforeEach(() => {
+		isConfigured = jest
+			.spyOn(MailService.prototype, "isConfigured", "get")
+			.mockReturnValue(false);
+	});
+
+	afterEach(() => {
+		isConfigured.mockRestore();
 	});
 }
 

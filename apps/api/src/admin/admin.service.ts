@@ -2,16 +2,19 @@ import { Injectable } from "@nestjs/common";
 import { DataSource, EntityManager } from "typeorm";
 
 import { HashingService } from "../common/hashing/hashing.service";
+import { PasswordLinksService } from "../password-links/password-links.service";
 import { SecurityLogService } from "../security-log/security-log.service";
 import type { ChangedField } from "../security-log/types/changed-field.type";
 import type { SecurityEventType } from "../security-log/types/security-event-type.type";
 import { User } from "../users/entities/user.entity";
 import { UsersService } from "../users/users.service";
+import { UserEmailChangedError } from "./admin.errors";
 import { CreateUserDto } from "./dto/create-user.dto";
 import { UpdateUserDto } from "./dto/update-user.dto";
 import { GeneratePasswordService } from "./generate-password.service";
 import type { AdminPerformer } from "./interfaces/admin-performer.interface";
 import { CreatedUser } from "./interfaces/created-user.interface";
+import type { PasswordLinkDelivery } from "./interfaces/password-link-delivery.interface";
 
 @Injectable()
 export class AdminService {
@@ -20,6 +23,7 @@ export class AdminService {
 		private readonly generatePasswordService: GeneratePasswordService,
 		private readonly hashingService: HashingService,
 		private readonly securityLogService: SecurityLogService,
+		private readonly passwordLinksService: PasswordLinksService,
 		private readonly dataSource: DataSource
 	) {}
 
@@ -61,6 +65,34 @@ export class AdminService {
 		});
 
 		return password;
+	}
+
+	async preparePasswordLink(id: string): Promise<PasswordLinkDelivery> {
+		return {
+			user: await this.usersService.findById(id, "active"),
+			link: this.passwordLinksService.draft("reset")
+		};
+	}
+
+	async resetPasswordWithLink(
+		{ user, link }: PasswordLinkDelivery,
+		performer: AdminPerformer
+	): Promise<void> {
+		const unknownPassword = await this.hashingService.hash(
+			this.generatePasswordService.generatePassword(user)
+		);
+
+		await this.dataSource.transaction(async manager => {
+			const { email } = await this.usersService.updatePassword(
+				manager,
+				user.id,
+				unknownPassword
+			);
+			if (email !== user.email) throw new UserEmailChangedError(user.id);
+
+			await this.passwordLinksService.save(manager, user.id, link);
+			await this.record(manager, "password_reset", user.id, performer);
+		});
 	}
 
 	async findAllUsers(): Promise<User[]> {

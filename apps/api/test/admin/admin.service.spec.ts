@@ -1,9 +1,11 @@
 import { Test } from "@nestjs/testing";
 import { DataSource } from "typeorm";
 
+import { UserEmailChangedError } from "../../src/admin/admin.errors";
 import { AdminService } from "../../src/admin/admin.service";
 import { GeneratePasswordService } from "../../src/admin/generate-password.service";
 import { HashingService } from "../../src/common/hashing/hashing.service";
+import { PasswordLinksService } from "../../src/password-links/password-links.service";
 import { SecurityLogService } from "../../src/security-log/security-log.service";
 import { User } from "../../src/users/entities/user.entity";
 import {
@@ -19,6 +21,7 @@ const PERFORMER = {
 	adminId: "b7e4d0c2-1a3f-4e5b-8c6d-9f0a1b2c3d44",
 	origin: { ip: "203.0.113.10", userAgent: "Mozilla/5.0" }
 };
+const LINK = { kind: "reset", token: "token", expiresInHours: 24 } as const;
 const HASHED_PASSWORD = "$2b$12$hashed";
 
 function buildUser(overrides: Partial<User> = {}): User {
@@ -54,6 +57,7 @@ describe("AdminService", () => {
 	let usersService: ReturnType<typeof createUsersServiceMock>;
 	let generatePasswordService: { generatePassword: jest.Mock };
 	let hashingService: { hash: jest.Mock };
+	let passwordLinksService: { draft: jest.Mock; save: jest.Mock };
 	let securityLogService: { record: jest.Mock; erasePerson: jest.Mock };
 	const manager = {};
 
@@ -74,6 +78,10 @@ describe("AdminService", () => {
 			generatePassword: jest.fn().mockReturnValue(GENERATED_PASSWORD)
 		};
 		hashingService = { hash: jest.fn().mockResolvedValue(HASHED_PASSWORD) };
+		passwordLinksService = {
+			draft: jest.fn().mockReturnValue(LINK),
+			save: jest.fn()
+		};
 		securityLogService = { record: jest.fn(), erasePerson: jest.fn() };
 
 		const moduleRef = await Test.createTestingModule({
@@ -85,6 +93,10 @@ describe("AdminService", () => {
 					useValue: generatePasswordService
 				},
 				{ provide: HashingService, useValue: hashingService },
+				{
+					provide: PasswordLinksService,
+					useValue: passwordLinksService
+				},
 				{ provide: SecurityLogService, useValue: securityLogService },
 				{
 					provide: DataSource,
@@ -179,6 +191,66 @@ describe("AdminService", () => {
 			await expect(
 				service.resetPassword(USER_ID, PERFORMER)
 			).rejects.toBe(error);
+		});
+	});
+
+	describe("preparePasswordLink", () => {
+		it("changes nothing: the email still has to be sent", async () => {
+			const user = buildUser();
+			usersService.findById.mockResolvedValue(user);
+
+			await expect(service.preparePasswordLink(USER_ID)).resolves.toEqual(
+				{ user, link: LINK }
+			);
+			expect(usersService.findById).toHaveBeenCalledWith(
+				USER_ID,
+				"active"
+			);
+			expect(usersService.updatePassword).not.toHaveBeenCalled();
+			expect(passwordLinksService.save).not.toHaveBeenCalled();
+		});
+	});
+
+	describe("resetPasswordWithLink", () => {
+		it("replaces the password with an unknown one before saving the link, which the change would revoke", async () => {
+			const user = buildUser();
+			usersService.updatePassword.mockResolvedValue(user);
+
+			await service.resetPasswordWithLink(
+				{ user, link: LINK },
+				PERFORMER
+			);
+
+			expect(usersService.updatePassword).toHaveBeenCalledWith(
+				manager,
+				USER_ID,
+				HASHED_PASSWORD
+			);
+			expect(passwordLinksService.save).toHaveBeenCalledWith(
+				manager,
+				USER_ID,
+				LINK
+			);
+			expect(
+				usersService.updatePassword.mock.invocationCallOrder[0]
+			).toBeLessThan(
+				passwordLinksService.save.mock.invocationCallOrder[0]
+			);
+			expectRecorded({ type: "password_reset" });
+		});
+
+		it("rejects the link when the email changed after it was sent", async () => {
+			usersService.updatePassword.mockResolvedValue(
+				buildUser({ email: "other@arqueo.local" })
+			);
+
+			await expect(
+				service.resetPasswordWithLink(
+					{ user: buildUser(), link: LINK },
+					PERFORMER
+				)
+			).rejects.toBeInstanceOf(UserEmailChangedError);
+			expect(passwordLinksService.save).not.toHaveBeenCalled();
 		});
 	});
 

@@ -3,7 +3,12 @@ import type { Response, Test } from "supertest";
 import { DataSource, QueryRunner } from "typeorm";
 
 import { User } from "../../src/users/entities/user.entity";
-import { api, testApp, useTestApp } from "../helpers/app.helper";
+import {
+	api,
+	testApp,
+	useInstanceWithoutMail,
+	useTestApp
+} from "../helpers/app.helper";
 import {
 	bearer,
 	createUserWithSession,
@@ -97,6 +102,7 @@ async function storedUser(id: string) {
 }
 
 useTestApp();
+useInstanceWithoutMail();
 
 describe("GET /api/v1/users/me", () => {
 	it("returns the profile with exactly the exposed fields", async () => {
