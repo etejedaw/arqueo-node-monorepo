@@ -166,6 +166,28 @@ describe("POST /api/v1/auth/forgot-password", () => {
 		expectValidationError(response, ["email"]);
 	});
 
+	it("finds the account however the email is written", async () => {
+		const ada = await createUser({ email: "ada@arqueo.test" });
+
+		await forgot("  ADA@Arqueo.Test ");
+
+		expect(await linksOf(ada.id)).toHaveLength(1);
+	});
+
+	it.each([
+		["nothing", undefined],
+		["null", null],
+		["a list", ["ada@arqueo.test"]],
+		["an object", { $ne: "" }],
+		["a null byte", "ada\u0000@arqueo.test"],
+		["a huge text", `${"a".repeat(20_000)}@arqueo.test`]
+	])("rejects %s as the email", async (_case, email) => {
+		expectValidationError(await api().post(FORGOT_PATH).send({ email }), [
+			"email"
+		]);
+		expect(testMailbox().mails).toEqual([]);
+	});
+
 	describe("without mail", () => {
 		useInstanceWithoutMail();
 
@@ -272,6 +294,109 @@ describe("POST /api/v1/auth/recover-password", () => {
 		expectValidationError(await recover("token", "corta"), ["password"]);
 		expectValidationError(await recover("", NEW_PASSWORD), ["token"]);
 	});
+
+	it.each([
+		["null", null],
+		["a list", ["token"]],
+		["an object", { $ne: "" }],
+		["a number", 1],
+		["a null byte", "token\u0000"]
+	])("rejects %s as the token", async (_case, token) => {
+		expectValidationError(
+			await api()
+				.post(RECOVER_PATH)
+				.send({ token, password: NEW_PASSWORD }),
+			["token"]
+		);
+	});
+
+	it.each([
+		["cut", (token: string) => token.slice(0, -1)],
+		["with a space", (token: string) => `${token} `],
+		["huge", (token: string) => token.repeat(500)]
+	])(
+		"does not accept a link pasted %s, nor uses it up",
+		async (_case, spoil) => {
+			const token = await requestLink(await createUser());
+
+			expectInvalidLink(await recover(spoil(token)));
+
+			expect((await recover(token)).status).toBe(204);
+		}
+	);
+
+	it("works with a broken cookie left in the browser", async () => {
+		const token = await requestLink(await createUser());
+
+		expect((await recover(token, NEW_PASSWORD, "broken")).status).toBe(204);
+	});
+
+	it("revokes the older link once the newer one is used", async () => {
+		const ada = await createUser();
+		const older = await requestLink(ada);
+		await links().update(
+			{ userId: ada.id },
+			{ createdAt: new Date(Date.now() - 10 * MS_PER_MINUTE) }
+		);
+		const newer = await requestLink(ada);
+		expect(newer).not.toBe(older);
+
+		expect((await recover(newer)).status).toBe(204);
+
+		expectInvalidLink(await recover(older, "Otra-clave-99"));
+	});
+
+	it.each<[string, (id: string, authorization: string) => Promise<Response>]>(
+		[
+			[
+				"deactivates",
+				async (id, authorization) =>
+					await api()
+						.patch(`${USERS_PATH}/${id}/deactivate`)
+						.set("Authorization", authorization)
+			],
+			[
+				"deletes",
+				async (id, authorization) =>
+					await api()
+						.delete(`${USERS_PATH}/${id}`)
+						.set("Authorization", authorization)
+			],
+			[
+				"changes the email of",
+				async (id, authorization) =>
+					await api()
+						.patch(`${USERS_PATH}/${id}`)
+						.set("Authorization", authorization)
+						.send({ email: "other@arqueo.test" })
+			],
+			[
+				"resets",
+				async (id, authorization) =>
+					await api()
+						.post(`${USERS_PATH}/${id}/reset-password`)
+						.set("Authorization", authorization)
+			]
+		]
+	)(
+		"stays consistent while an admin %s the account",
+		async (_case, change) => {
+			const ada = await createUser();
+			const token = await requestLink(ada);
+			const { authorization } = await createUserWithSession({
+				isAdmin: true
+			});
+
+			const [recovery, administration] = await Promise.all([
+				recover(token),
+				change(ada.id, authorization)
+			]);
+
+			expect([200, 204]).toContain(administration.status);
+			if (recovery.status !== 204) expectInvalidLink(recovery);
+			expectInvalidLink(await recover(token, "Otra-clave-99"));
+		}
+	);
 
 	it("lets only one of two simultaneous requests use the link", async () => {
 		const ada = await createUser();
@@ -427,6 +552,42 @@ describe("POST /api/v1/admin/users/:id/reset-password with mail", () => {
 			expectError(await resetAsAdmin(id), 404, "USER_NOT_FOUND");
 
 		expect(testMailbox().mails).toEqual([]);
+	});
+
+	it("leaves one working link when the admin clicks twice", async () => {
+		const ada = await createUser();
+		const { authorization } = await createUserWithSession({
+			isAdmin: true
+		});
+		const reset = async () =>
+			await api()
+				.post(`${USERS_PATH}/${ada.id}/reset-password`)
+				.set("Authorization", authorization);
+
+		const responses = await Promise.all([reset(), reset()]);
+
+		expect(responses.map(({ status }) => status)).toEqual([200, 200]);
+		expect(await linksOf(ada.id)).toHaveLength(1);
+		const statuses: number[] = [];
+		for (const { text } of testMailbox().mails) {
+			const [, token] = LINK_PATTERN.exec(text ?? "") ?? [];
+			statuses.push((await recover(token)).status);
+		}
+		expect(statuses.sort()).toEqual([204, 400]);
+	});
+
+	it("answers that the account does not exist when it is deleted while the email is sent", async () => {
+		const ada = await createUser();
+		const transport = testMailbox();
+		const send = transport.send.bind(transport);
+		jest.spyOn(transport, "send").mockImplementationOnce(async mail => {
+			await usersRepository().delete(ada.id);
+			return await send(mail);
+		});
+
+		expectError(await resetAsAdmin(ada.id), 404, "USER_NOT_FOUND");
+
+		expectInvalidLink(await recover(lastToken()));
 	});
 
 	it("does not leave a link alive in an email that stopped being theirs while it was sent", async () => {
