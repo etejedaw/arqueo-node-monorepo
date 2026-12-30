@@ -17,9 +17,10 @@ const EMAIL = "ada@arqueo.test";
 
 describe("ForgotPassword interaction", () => {
 	let httpTesting: HttpTestingController;
+	let leavePage: () => void;
 
 	async function renderPage() {
-		await render(ForgotPassword, {
+		const { fixture } = await render(ForgotPassword, {
 			providers: [
 				provideRouter([]),
 				provideHttpClient(),
@@ -27,6 +28,7 @@ describe("ForgotPassword interaction", () => {
 			]
 		});
 		httpTesting = TestBed.inject(HttpTestingController);
+		leavePage = () => fixture.destroy();
 		return userEvent.setup();
 	}
 
@@ -97,6 +99,19 @@ describe("ForgotPassword interaction", () => {
 			screen.getByText(/Pídele a quien lo administra/)
 		).toBeInTheDocument();
 		expect(screen.queryByLabelText("Email")).not.toBeInTheDocument();
+	});
+
+	it("ignores the answer once the user left the page", async () => {
+		const user = await renderPage();
+		await user.type(emailField(), `${EMAIL}{Enter}`);
+		const request = httpTesting.expectOne(URL);
+
+		leavePage();
+
+		expect(() =>
+			request.flush(null, { status: 202, statusText: "Accepted" })
+		).not.toThrow();
+		await new Promise(resolve => setTimeout(resolve, 20));
 	});
 
 	it("explains a limit inline until the email changes", async () => {

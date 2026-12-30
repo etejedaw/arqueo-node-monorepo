@@ -180,6 +180,25 @@ describe("RecoverPassword interaction", () => {
 		}
 	);
 
+	it("ignores an invalid link once the user went back to the login", async () => {
+		const user = await renderPage();
+		await user.type(passwordField(), PASSWORD);
+		await user.type(repeatedField(), `${PASSWORD}{Enter}`);
+		const request = httpTesting.expectOne(URL);
+
+		await user.click(
+			screen.getByRole("link", { name: "Volver a iniciar sesión" })
+		);
+		await screen.findByLabelText("Email");
+		request.flush(INVALID_LINK, {
+			status: 400,
+			statusText: "Bad Request"
+		});
+
+		await new Promise(resolve => setTimeout(resolve, 20));
+		expect(TestBed.inject(Router).url).toBe("/login");
+	});
+
 	it("explains a server failure and keeps what was written", async () => {
 		const user = await renderPage();
 

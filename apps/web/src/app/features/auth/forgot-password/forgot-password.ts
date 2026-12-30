@@ -3,6 +3,7 @@ import {
 	ChangeDetectionStrategy,
 	Component,
 	computed,
+	DestroyRef,
 	type ElementRef,
 	inject,
 	Injector,
@@ -51,6 +52,7 @@ const HEADINGS: Readonly<Record<ForgotPasswordStep, string>> = {
 export class ForgotPassword {
 	private readonly auth = inject(AuthService);
 	private readonly injector = inject(Injector);
+	private readonly destroyRef = inject(DestroyRef);
 	private readonly title =
 		viewChild.required<ElementRef<HTMLHeadingElement>>("title");
 	private readonly emailInput =
@@ -103,6 +105,9 @@ export class ForgotPassword {
 	}
 
 	protected goTo(step: ForgotPasswordStep) {
+		if (this.destroyRef.destroyed) {
+			return;
+		}
 		this.isSubmitting.set(false);
 		this.step.set(step);
 		afterNextRender(

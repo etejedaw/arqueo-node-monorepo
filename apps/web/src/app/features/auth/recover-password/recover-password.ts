@@ -3,6 +3,7 @@ import {
 	ChangeDetectionStrategy,
 	Component,
 	computed,
+	DestroyRef,
 	type ElementRef,
 	inject,
 	Injector,
@@ -61,6 +62,7 @@ export class RecoverPassword {
 	private readonly auth = inject(AuthService);
 	private readonly router = inject(Router);
 	private readonly injector = inject(Injector);
+	private readonly destroyRef = inject(DestroyRef);
 	private readonly title =
 		viewChild.required<ElementRef<HTMLHeadingElement>>("title");
 	private readonly passwordInput =
@@ -159,6 +161,9 @@ export class RecoverPassword {
 					state: { [PASSWORD_RECOVERED_STATE]: true }
 				}),
 			error: (error: unknown) => {
+				if (this.destroyRef.destroyed) {
+					return;
+				}
 				this.isSaving.set(false);
 				if (apiErrorCode(error) === INVALID_PASSWORD_LINK) {
 					this.explainInvalidLink(token);
