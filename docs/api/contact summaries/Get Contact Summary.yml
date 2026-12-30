@@ -18,7 +18,7 @@ settings:
 docs: |-
     # Get Contact Summary
 
-    Devuelve las cuentas con un contacto en un mes, también si está desactivado. Todo se calcula al consultar, no se guarda.
+    Devuelve las cuentas con un contacto en un mes, también si está desactivado. Las cuentas se calculan al consultar, no se guardan.
 
     **Auth:** Bearer token
 
@@ -98,7 +98,13 @@ docs: |-
         "subtotal": 90000
       },
       "total": 650000,
-      "closedAt": null
+      "closedAt": null,
+      "lastEmail": {
+        "sentAt": "2026-12-28T15:04:05.000Z",
+        "to": "prici@example.com",
+        "cc": ["ana@example.com"],
+        "hasChanged": false
+      }
     }
     ```
 
@@ -114,6 +120,11 @@ docs: |-
     - Las líneas siguen el orden de las secciones y, dentro, el de las filas.
 
     `closedAt` es el momento en que se cerró el mes, o `null` si está abierto: en uno cerrado los ajustes no se cambian.
+
+    `lastEmail` es el último envío de este resumen con `Send Contact Summary`, o `null` si nunca se envió. Los avisos de una sección no cuentan.
+    - `sentAt` — cuándo se envió.
+    - `to` y `cc` — las direcciones a las que se envió, aunque después haya cambiado el email del contacto. `cc` va vacío si no hubo copias.
+    - `hasChanged` — `true` si desde entonces cambió algo de lo que ve el contacto: su nombre, o la descripción, la fecha, la cuota, el monto o los ítems de una línea o un ajuste. Vuelve a `false` si el cambio se deshace. El orden de las líneas, las secciones, las notas y los pagos no cuentan.
 
     ## Errors
     - `401 UNAUTHORIZED` — falta el header `Authorization`, el esquema no es `Bearer`, el token está mal formado, expiró o se firmó con otro secreto, el usuario del token fue desactivado o borrado, o la sesión del token se cerró. Todos los casos responden igual.
