@@ -25,6 +25,7 @@ import {
 	type AdjustmentEditorResult
 } from "../components/adjustment-editor/adjustment-editor.model";
 import { AdjustmentLine } from "../components/adjustment-line/adjustment-line";
+import { LastEmail } from "../components/last-email/last-email";
 import { LoadFailure } from "../components/load-failure/load-failure";
 import { SendSummaryDialog } from "../components/send-summary-dialog/send-summary-dialog";
 import {
@@ -50,6 +51,7 @@ const SHARE_FAILED_MESSAGE =
 	selector: "app-contact-summary-page",
 	imports: [
 		AdjustmentLine,
+		LastEmail,
 		LoadFailure,
 		MoneyPipe,
 		NgpTooltipTrigger,
@@ -125,7 +127,7 @@ export class ContactSummaryPage {
 				}
 			})
 			.afterClosed.subscribe(result => {
-				if (result?.contactChanged) {
+				if (result?.isOutdated) {
 					this.summary.reload();
 				}
 			});

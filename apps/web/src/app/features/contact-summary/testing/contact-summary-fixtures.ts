@@ -1,6 +1,7 @@
 import {
 	type ContactSummary,
-	type ContactSummaryLine
+	type ContactSummaryLine,
+	type LastSummaryEmail
 } from "../../../core/models";
 
 export const PRICI_ID = "7f1c2f0e-3b5a-4c1d-9e2f-0a1b2c3d4e5f";
@@ -22,11 +23,24 @@ export function lineFixture(
 	};
 }
 
+export function lastEmailFixture(
+	extra: Partial<LastSummaryEmail> = {}
+): LastSummaryEmail {
+	return {
+		sentAt: "2026-12-28T15:00:00.000Z",
+		to: "prici@example.com",
+		cc: [],
+		hasChanged: false,
+		...extra
+	};
+}
+
 export function summaryFixture(
 	extra: Partial<ContactSummary> = {}
 ): ContactSummary {
 	return {
 		closedAt: null,
+		lastEmail: null,
 		contact: {
 			id: PRICI_ID,
 			name: "Prici",

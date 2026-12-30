@@ -23,6 +23,7 @@ import { ContactSummaryPage } from "./contact-summary-page/contact-summary-page"
 import { MonthContactsPage } from "./month-contacts-page/month-contacts-page";
 import { restoreCanvas, stubCanvas } from "./testing/canvas-double";
 import {
+	lastEmailFixture,
 	lineFixture,
 	PRICI_ID,
 	summaryFixture
@@ -117,6 +118,9 @@ describe("Contact summary interaction", () => {
 			url === `${MONTH_URL}/contacts/${PRICI_ID}/summary/email`
 		) {
 			emailsSent += 1;
+			if (stored) {
+				stored.lastEmail = lastEmailFixture({ cc: body.cc });
+			}
 			return req.flush(null, { status: 204, statusText: "No Content" });
 		}
 		if (stored && method === "POST" && url === `${MONTH_URL}/adjustments`) {
@@ -476,6 +480,7 @@ describe("Contact summary interaction", () => {
 		});
 		expect(dialog).toHaveAccessibleDescription(/prici@example\.com/);
 		expect(emailsSent).toBe(0);
+		expect(screen.queryByText(/^Enviado el/)).not.toBeInTheDocument();
 		await user.click(
 			within(dialog).getByRole("button", { name: "Enviar" })
 		);
@@ -486,6 +491,38 @@ describe("Contact summary interaction", () => {
 			).toBeInTheDocument()
 		);
 		expect(emailsSent).toBe(1);
+		await untilVisible(() =>
+			expect(
+				screen.getByText(/^Enviado el .* a prici@example\.com$/)
+			).toBeInTheDocument()
+		);
+	});
+
+	it("tells that the summary changed after it was sent, until it is sent again", async () => {
+		stored = summaryFixture({
+			lastEmail: lastEmailFixture({ hasChanged: true })
+		});
+		const user = await openSummary();
+		expect(
+			screen.getByText("El resumen cambió desde entonces")
+		).toBeInTheDocument();
+
+		await user.click(
+			screen.getByRole("button", { name: "Enviar por correo el resumen" })
+		);
+		const dialog = await screen.findByRole("dialog", {
+			name: "Enviar resumen a Prici"
+		});
+		await user.click(
+			within(dialog).getByRole("button", { name: "Enviar" })
+		);
+
+		await untilVisible(() =>
+			expect(
+				screen.queryByText("El resumen cambió desde entonces")
+			).not.toBeInTheDocument()
+		);
+		expect(screen.getByText(/^Enviado el/)).toBeInTheDocument();
 	});
 
 	it("explains why it cannot email a contact without an address", async () => {

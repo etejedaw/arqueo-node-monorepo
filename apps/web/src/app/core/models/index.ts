@@ -24,7 +24,8 @@ export type {
 	ContactSummaryGroup,
 	ContactSummaryItem,
 	ContactSummaryLine,
-	ContactSummaryTotal
+	ContactSummaryTotal,
+	LastSummaryEmail
 } from "./contact-summary.model";
 export type {
 	Creditor,

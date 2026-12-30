@@ -96,7 +96,7 @@ describe("SendSummaryDialog", () => {
 			"Enviamos el resumen a prici@example.com."
 		);
 		expect(close).toHaveBeenCalledExactlyOnceWith({
-			contactChanged: false
+			isOutdated: true
 		});
 	});
 
@@ -142,7 +142,7 @@ describe("SendSummaryDialog", () => {
 			.click(screen.getByRole("button", { name: "Cancelar" }));
 
 		expect(close).toHaveBeenCalledExactlyOnceWith({
-			contactChanged: false
+			isOutdated: false
 		});
 	});
 
@@ -163,13 +163,13 @@ describe("SendSummaryDialog", () => {
 		[404, "CONTACT_NOT_FOUND"],
 		[409, "CONTACT_WITHOUT_EMAIL"]
 	])(
-		"closes and asks for the current contact after a %i",
+		"closes and asks for the current summary after a %i",
 		async (status, code) => {
 			await userEvent.setup().click(sendButton());
 			fail(status, code);
 
 			expect(close).toHaveBeenCalledExactlyOnceWith({
-				contactChanged: true
+				isOutdated: true
 			});
 		}
 	);

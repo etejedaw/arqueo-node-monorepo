@@ -162,7 +162,7 @@ export class SendSummaryDialog {
 					this.toast.success(
 						`Enviamos el resumen a ${[this.contact.email, ...cc].join(", ")}.`
 					);
-					this.dialogRef.close({ contactChanged: false });
+					this.dialogRef.close({ isOutdated: true });
 				},
 				error: (error: unknown) => {
 					this.isSending.set(false);
@@ -171,7 +171,7 @@ export class SendSummaryDialog {
 						error instanceof HttpErrorResponse &&
 						CONTACT_CHANGED_STATUSES.includes(error.status)
 					) {
-						this.dialogRef.close({ contactChanged: true });
+						this.dialogRef.close({ isOutdated: true });
 					}
 				}
 			});
@@ -181,6 +181,6 @@ export class SendSummaryDialog {
 		if (this.isSending()) {
 			return;
 		}
-		this.dialogRef.close({ contactChanged: false });
+		this.dialogRef.close({ isOutdated: false });
 	}
 }

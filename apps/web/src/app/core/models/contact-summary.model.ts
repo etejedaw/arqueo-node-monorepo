@@ -38,6 +38,13 @@ export interface ContactSummaryGroup<Line> {
 	subtotal: number;
 }
 
+export interface LastSummaryEmail {
+	sentAt: string;
+	to: string;
+	cc: string[];
+	hasChanged: boolean;
+}
+
 export interface ContactSummary {
 	contact: ContactSummaryContact;
 	shared: ContactSummaryGroup<ContactSummaryLine>;
@@ -45,6 +52,7 @@ export interface ContactSummary {
 	adjustments: ContactSummaryGroup<ContactSummaryAdjustment>;
 	total: number;
 	closedAt: string | null;
+	lastEmail: LastSummaryEmail | null;
 }
 
 export interface ContactSummaryTotal {

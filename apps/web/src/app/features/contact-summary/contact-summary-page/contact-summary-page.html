@@ -78,6 +78,9 @@
 				>
 			</ng-template>
 		</div>
+		@if (current.lastEmail; as sent) {
+		<app-last-email [sent]="sent" />
+		}
 	</div>
 </header>
 

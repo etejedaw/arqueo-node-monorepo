@@ -13,5 +13,5 @@ export interface SendSummaryFormModel {
 }
 
 export interface SendSummaryResult {
-	contactChanged: boolean;
+	isOutdated: boolean;
 }
