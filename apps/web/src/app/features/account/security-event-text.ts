@@ -31,6 +31,16 @@ const LOOKS: Readonly<Record<SecurityEventType, SecurityEventLook>> = {
 		icon: "password",
 		tone: "neutral"
 	},
+	password_link_requested: {
+		filterLabel: "Enlaces de contraseña pedidos",
+		icon: "forward_to_inbox",
+		tone: "neutral"
+	},
+	password_recovered: {
+		filterLabel: "Contraseñas recuperadas",
+		icon: "key",
+		tone: "neutral"
+	},
 	session_closed: {
 		filterLabel: "Una sesión cerrada",
 		icon: "logout",
@@ -94,6 +104,8 @@ const OWN_TITLES: Readonly<Record<SecurityEventType, string>> = {
 	login_locked: "Ingreso bloqueado por demasiados intentos",
 	refresh_token_reused: "Alguien pudo haber copiado tu sesión",
 	password_changed: "Cambiaste tu contraseña",
+	password_link_requested: "Se pidió un enlace para recuperar tu contraseña",
+	password_recovered: "Elegiste una contraseña nueva con un enlace",
 	session_closed: "Cerraste una sesión",
 	other_sessions_closed: "Cerraste tus otras sesiones",
 	all_sessions_closed: "Cerraste todas tus sesiones",
@@ -101,7 +113,7 @@ const OWN_TITLES: Readonly<Record<SecurityEventType, string>> = {
 	app_disconnected: "Desconectaste",
 	user_created: "Se creó tu cuenta",
 	user_updated: "Se cambiaron los datos de tu cuenta",
-	password_reset: "Se generó una contraseña nueva para tu cuenta",
+	password_reset: "Se reseteó tu contraseña",
 	user_deactivated: "Se desactivó tu cuenta",
 	user_reactivated: "Se reactivó tu cuenta",
 	user_deleted: "Se borró tu cuenta"
@@ -113,6 +125,8 @@ const AUDITED_TITLES: Readonly<Record<SecurityEventType, string>> = {
 	login_locked: "Ingreso bloqueado por demasiados intentos",
 	refresh_token_reused: "Alguien pudo haber copiado una sesión",
 	password_changed: "Cambio de contraseña",
+	password_link_requested: "Enlace para recuperar la contraseña pedido",
+	password_recovered: "Contraseña nueva elegida con un enlace",
 	session_closed: "Cierre de una sesión",
 	other_sessions_closed: "Cierre de las otras sesiones",
 	all_sessions_closed: "Cierre de todas las sesiones",

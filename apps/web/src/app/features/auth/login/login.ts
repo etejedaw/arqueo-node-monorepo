@@ -9,7 +9,7 @@ import {
 	viewChild
 } from "@angular/core";
 import { email, form, FormField, required } from "@angular/forms/signals";
-import { ActivatedRoute, Router } from "@angular/router";
+import { ActivatedRoute, Router, RouterLink } from "@angular/router";
 
 import { type LoginCredentials } from "../../../core/models";
 import { AuthService } from "../../../core/services/auth";
@@ -22,6 +22,7 @@ import {
 	UiIconButton,
 	UiInput
 } from "../../../shared/ui";
+import { PASSWORD_RECOVERED_STATE } from "../password-recovered-state";
 import { safeReturnUrl } from "./safe-return-url";
 
 const LOGIN_FAILED_MESSAGE =
@@ -35,6 +36,7 @@ function sameCredentials(a: LoginCredentials, b: LoginCredentials): boolean {
 	selector: "app-login",
 	imports: [
 		FormField,
+		RouterLink,
 		UiAlert,
 		UiButton,
 		UiFieldError,
@@ -55,6 +57,10 @@ export class Login {
 	private readonly passwordInput =
 		viewChild.required<ElementRef<HTMLInputElement>>("passwordInput");
 
+	protected readonly wasPasswordRecovered =
+		this.router.currentNavigation()?.extras.state?.[
+			PASSWORD_RECOVERED_STATE
+		] === true;
 	protected readonly isSubmitting = signal(false);
 	protected readonly showPassword = signal(false);
 

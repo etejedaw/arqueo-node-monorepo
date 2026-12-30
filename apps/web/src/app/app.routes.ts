@@ -24,6 +24,22 @@ export const routes: Routes = [
 			import("./features/auth/login/login").then(m => m.Login)
 	},
 	{
+		path: "forgot-password",
+		title: "Recuperar la contraseña · Arqueo",
+		loadComponent: () =>
+			import("./features/auth/forgot-password/forgot-password").then(
+				m => m.ForgotPassword
+			)
+	},
+	{
+		path: "recover-password",
+		title: "Elegir una contraseña nueva · Arqueo",
+		loadComponent: () =>
+			import("./features/auth/recover-password/recover-password").then(
+				m => m.RecoverPassword
+			)
+	},
+	{
 		path: "connect/:uid",
 		title: "Conectar una app · Arqueo",
 		canActivate: [authGuard],

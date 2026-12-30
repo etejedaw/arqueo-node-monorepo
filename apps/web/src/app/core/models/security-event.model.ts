@@ -4,6 +4,8 @@ export type SecurityEventType =
 	| "login_locked"
 	| "refresh_token_reused"
 	| "password_changed"
+	| "password_link_requested"
+	| "password_recovered"
 	| "session_closed"
 	| "other_sessions_closed"
 	| "all_sessions_closed"

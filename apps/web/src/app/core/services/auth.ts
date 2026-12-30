@@ -109,6 +109,25 @@ export class AuthService {
 			.pipe(map(() => undefined));
 	}
 
+	requestPasswordLink(email: string): Observable<void> {
+		return this.http
+			.post<null>(`${environment.apiUrl}/auth/forgot-password`, { email })
+			.pipe(map(() => undefined));
+	}
+
+	recoverPassword(token: string, password: string): Observable<void> {
+		return this.http
+			.post<null>(
+				`${environment.apiUrl}/auth/recover-password`,
+				{ token, password },
+				{ withCredentials: true }
+			)
+			.pipe(
+				map(() => undefined),
+				tap(() => this.forgetSession())
+			);
+	}
+
 	restoreSession(): Observable<User | null> {
 		return this.refresh().pipe(
 			switchMap(() => this.loadUser()),
@@ -129,11 +148,15 @@ export class AuthService {
 	}
 
 	clearSession() {
+		this.forgetSession();
+		this.router.navigate(["/login"]);
+	}
+
+	private forgetSession() {
 		this.closedSessions++;
 		this.accessToken.set(null);
 		this.currentUser.set(null);
 		this.amounts.reset();
-		this.router.navigate(["/login"]);
 	}
 
 	private ifSessionStaysOpen<T>(apply: (value: T) => void) {

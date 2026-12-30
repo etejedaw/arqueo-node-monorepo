@@ -24,7 +24,12 @@
 		<div
 			class="rounded-page border border-line-hover bg-surface p-6 shadow-card sm:p-8"
 		>
-			@if (visibleServerError(); as message) {
+			@if (wasPasswordRecovered) {
+			<ui-alert class="mb-5" tone="success"
+				>Guardamos tu contraseña nueva y cerramos todas tus sesiones.
+				Entra con ella.</ui-alert
+			>
+			} @if (visibleServerError(); as message) {
 			<ui-alert class="mb-5">{{ message }}</ui-alert>
 			}
 
@@ -115,6 +120,12 @@
 					>
 					}
 				</button>
+
+				<a
+					routerLink="/forgot-password"
+					class="-my-2 inline-flex min-h-[44px] items-center self-center text-base text-brand underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+					>¿Olvidaste tu contraseña?</a
+				>
 			</form>
 		</div>
 	</div>

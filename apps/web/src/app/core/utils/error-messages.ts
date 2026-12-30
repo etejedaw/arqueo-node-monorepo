@@ -21,6 +21,7 @@ export const ERROR_MESSAGES: Readonly<Record<string, string>> = {
 	MAIL_SEND_ERROR:
 		"No pudimos enviar el correo. Inténtalo de nuevo más tarde.",
 	INVALID_CREDENTIALS: "El email o la contraseña no son correctos.",
+	INVALID_PASSWORD_LINK: "Este enlace ya no sirve. Pide otro.",
 	INVALID_REFRESH_TOKEN: "Tu sesión expiró. Vuelve a iniciar sesión.",
 	REFRESH_TOKEN_ALREADY_ROTATED:
 		"Tu sesión se renovó en otra pestaña. Inténtalo de nuevo.",
@@ -32,6 +33,8 @@ export const ERROR_MESSAGES: Readonly<Record<string, string>> = {
 	USER_NOT_FOUND: "El usuario no existe.",
 	EMAIL_ALREADY_IN_USE:
 		"Ya hay un usuario con ese email. Puede estar desactivado.",
+	USER_EMAIL_CHANGED:
+		"El email de la cuenta cambió mientras se enviaba el enlace. Inténtalo de nuevo.",
 	LAST_ADMIN: "La instancia no puede quedar sin un administrador activo.",
 	CONTACT_NOT_FOUND: "El contacto no existe o está desactivado.",
 	CONTACT_EMAIL_ALREADY_IN_USE:
