@@ -24,7 +24,7 @@ docs: |-
 
     ## Query
     - `userId` (uuid, opcional) — lo que pasó en la cuenta de ese usuario y lo que hizo en las de otros.
-    - `type` (opcional) — uno de `login_succeeded`, `login_failed`, `login_locked`, `refresh_token_reused`, `password_changed`, `session_closed`, `other_sessions_closed`, `all_sessions_closed`, `app_connected`, `app_disconnected`, `user_created`, `user_updated`, `password_reset`, `user_deactivated`, `user_reactivated`, `user_deleted`.
+    - `type` (opcional) — uno de `login_succeeded`, `login_failed`, `login_locked`, `refresh_token_reused`, `password_changed`, `password_link_requested`, `password_recovered`, `session_closed`, `other_sessions_closed`, `all_sessions_closed`, `app_connected`, `app_disconnected`, `user_created`, `user_updated`, `password_reset`, `user_deactivated`, `user_reactivated`, `user_deleted`.
     - `from`, `to` (opcionales, `YYYY-MM-DD`) — primer y último día, los dos incluidos, en hora de Santiago.
     - `cursor` (uuid, opcional) — el `nextCursor` de la página anterior, con los mismos filtros.
     - `limit` (opcional) — registros por página, de 1 a 100; por defecto, 30.

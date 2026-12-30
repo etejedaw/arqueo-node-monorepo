@@ -10,7 +10,8 @@ export const MAX_PAGE_SIZE = 100;
 export const ANONYMOUS_EVENT_TYPES: readonly SecurityEventType[] = [
 	"login_failed",
 	"login_locked",
-	"refresh_token_reused"
+	"refresh_token_reused",
+	"password_link_requested"
 ];
 
 // Accepts a day like 2026-12-29, and not the year 0000, which Postgres rejects.
