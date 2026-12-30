@@ -74,13 +74,14 @@ Los tokens y su rotación están en [`architecture.md`](architecture.md#autentic
 - **El login vuelve al `returnUrl` solo si es una ruta interna**, para que un enlace armado no lo use para mandar a otro sitio.
 - **La página que autoriza una app (`/connect/:uid`) va fuera del shell y pide sesión.** Muestra los dominios de la app y a dónde se vuelve, porque el nombre lo elige la propia app y podría imitar a otra.
 - **Cambiar la contraseña no cierra la sesión actual**, así que la pantalla no manda al login; cerrar todas las sesiones sí.
+- **Elegir la contraseña con un enlace sí limpia la sesión de ese navegador**, aunque sea de otra cuenta, y lleva al login. La página no sabe de quién es el enlace, así que la regla de los datos personales la revisa solo la API.
 - **`password-policy.ts` repite la política de contraseñas de la API** (`common/passwords/`), para marcar cada regla mientras se escribe. Si cambia una, tiene que cambiar la otra.
 - **Las páginas de error viven dentro del shell autenticado:** un invitado que pide una ruta que no existe pasa primero por el login.
 
 ### Errores
 
 - **Los errores se muestran en español según su `code`**, con el mapa de `core/utils/error-messages.ts`. Un `code` nuevo en la API se agrega al mapa en el mismo cambio; mientras falte, se ve el `message` de la API, en inglés.
-- **Los `409`, `422` y `429` los avisa el interceptor con un toast; las pantallas no los repiten.** Para el resto usan `reportHttpFailure`. El login es la excepción: muestra todos sus errores en su propio aviso, porque fuera del shell no hay toasts.
+- **Los `409`, `422` y `429` los avisa el interceptor con un toast; las pantallas no los repiten.** Para el resto usan `reportHttpFailure`. El login y las páginas para recuperar la contraseña son la excepción: muestran todos sus errores en su propio aviso, porque fuera del shell no hay toasts.
 - **Los `details` de un `422` no se muestran**, porque vienen en inglés: el formulario valida antes con sus propios mensajes.
 - **Un `404` de algo que ya no existe se muestra como "no existe"**: se quita la fila o se muestra el estado vacío. Un `5xx` o un fallo de red muestran un error con reintento, nunca el vacío.
 

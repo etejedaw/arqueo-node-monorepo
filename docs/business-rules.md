@@ -11,14 +11,17 @@ Las decisiones del negocio que no se pueden inferir leyendo el código, con su r
 - **Una persona se identifica por su email**, aunque esté desactivada. Por eso no puede haber dos cuentas con el mismo email, y a quien vuelve se le reactiva la cuenta en vez de crearle otra.
 - **El administrador decide quién entra a su instancia, así que solo él cambia el email de una cuenta.** Si cada uno pudiera cambiar el suyo, podría poner uno que no existe o el de otra persona, y a ella le llegarían cobros ajenos.
 - **Una cuenta se da de baja de dos formas:** desactivarla quita el acceso y se puede revertir; borrarla es definitivo y se lleva todas sus finanzas.
-- **El administrador entrega las contraseñas, no las elige.** Por eso la inicial y la de un reseteo se generan y se le muestran una sola vez, para que se la haga llegar a la persona. A una cuenta desactivada no se le resetea la contraseña: primero se reactiva.
-- **Una contraseña se cambia cuando alguien más pudo conocerla.** Por eso cambiarla cierra las demás sesiones de la cuenta y desconecta sus apps. La sesión que la cambia sigue abierta, porque acaba de demostrar que conoce la contraseña actual; un reseteo del administrador las cierra todas.
+- **El administrador da el acceso, no elige las contraseñas.** Por eso la inicial se genera y se le muestra una sola vez, para que se la haga llegar a la persona. Al resetear una, la anterior deja de servir y a la persona le llega un enlace para elegir otra, que él no ve; solo si la instancia no envía correos se genera y se le muestra como la inicial. A una cuenta desactivada no se le resetea la contraseña: primero se reactiva.
+- **Quien olvidó su contraseña la recupera solo, con un enlace a su email.** Dura 1 hora, y el de un reseteo 24, porque esa persona no lo pidió y puede tardar en verlo. Sirve una sola vez y no inicia sesión.
+- **Pedir un enlace no dice si existe la cuenta**, porque solo el administrador sabe quiénes están en la instancia. Por eso responde siempre lo mismo, y también calla cuando no envía otro porque la cuenta ya pidió uno hace menos de 5 minutos.
+- **Un enlace pendiente deja de servir cuando cambia la contraseña o el email, o se desactiva la cuenta**, y reactivarla no lo revive. Pedir otro no anula los anteriores: si lo hiciera, cualquiera podría anular desde fuera el que mandó el administrador.
+- **Una contraseña se cambia cuando alguien más pudo conocerla.** Por eso cambiarla cierra las demás sesiones de la cuenta y desconecta sus apps. La sesión que la cambia sigue abierta, porque acaba de demostrar que conoce la contraseña actual; un reseteo del administrador y recuperarla con un enlace las cierran todas.
 - **Cada persona ve en qué dispositivos tiene su sesión abierta y puede cerrarlos**, uno, los demás o todos, para cortar el acceso de uno perdido o que no reconoce sin cambiar la contraseña.
 - **Una contraseña no puede contener el nombre ni el email de la persona**, porque es lo primero que alguien probaría. La política rige al crearla o cambiarla, nunca al entrar, para no dejar afuera a quien tiene una antigua.
 
 ## La actividad de seguridad
 
-- **Cada persona puede revisar qué pasó con el acceso a su cuenta, y el administrador, con el de todas.** Por eso se registran los ingresos, los intentos fallidos, los cambios de contraseña, las sesiones y apps que se cierran o conectan y lo que hace un administrador sobre una cuenta, nunca finanzas. Cerrar la propia sesión al salir y renovarla no se registran, porque son rutina y taparían lo que importa.
+- **Cada persona puede revisar qué pasó con el acceso a su cuenta, y el administrador, con el de todas.** Por eso se registran los ingresos, los intentos fallidos, los cambios de contraseña, los enlaces para recuperarla, las sesiones y apps que se cierran o conectan y lo que hace un administrador sobre una cuenta, nunca finanzas. Cerrar la propia sesión al salir y renovarla no se registran, porque son rutina y taparían lo que importa.
 - **Nadie puede editar ni borrar un registro**, tampoco el administrador, porque también cuenta lo que él hizo.
 - **La persona ve que un administrador tocó su cuenta, pero no quién ni desde dónde**, porque la IP y el dispositivo son datos del administrador.
 - **Un intento con un email sin cuenta se guarda con ese email completo y solo lo ve el administrador**, para que reconozca a quien se equivocó al escribirlo o un ataque.
@@ -145,6 +148,6 @@ Las decisiones del negocio que no se pueden inferir leyendo el código, con su r
 No son reglas: simplifican la primera versión y pueden cambiar sin contradecir nada de lo anterior.
 
 - **Arqueo asume Chile.** Los montos son pesos chilenos, enteros y sin otras monedas, y las fechas se cuentan en hora de Santiago.
-- **El administrador ve las contraseñas que genera**, mientras no viajen por correo, así que podría entrar como el usuario.
+- **El administrador ve la contraseña inicial de cada cuenta**, y la de un reseteo si la instancia no envía correos, así que podría entrar como esa persona hasta que la cambie.
 - **Una cuota no se corrige una vez anotada:** no cambia su número ni su total, ni pasa a ser recurrente, y una fila recurrente no pasa a ser cuota. Para corregirla se borra y se anota de nuevo.
 - **El resto de un gasto compartido va completo a una sola persona.**

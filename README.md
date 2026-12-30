@@ -96,7 +96,7 @@ La página del proyecto se publica en Cloudflare Workers con cada push a `main` 
 
 ## Correos
 
-Arqueo envía correos por SMTP, así que sirve cualquier servidor. En producción, sin `SMTP_HOST` la app funciona igual, pero lo que necesita enviar un correo responde un error.
+Arqueo envía correos por SMTP, así que sirve cualquier servidor. En producción, sin `SMTP_HOST` la app funciona igual, pero lo que necesita enviar un correo responde un error. Los enlaces para elegir una contraseña usan `PUBLIC_URL`, así que en producción hay que definirla.
 
 - `SMTP_HOST` y `SMTP_PORT`: el servidor. En producción el puerto por defecto es `587`, que exige STARTTLS; con `465` la conexión va cifrada desde el inicio.
 - `SMTP_USER` y `SMTP_PASSWORD`: van las dos o ninguna.
@@ -115,7 +115,7 @@ La página "Novedades" muestra lo que trae la versión instalada. Una vez al dí
 
 Arqueo trae un servidor MCP en `<PUBLIC_URL>/api/mcp`, para que un asistente como Claude consulte y anote tus finanzas. Se agrega como conector personalizado con esa URL; al conectarlo se abre Arqueo para iniciar sesión y dar el permiso.
 
-`PUBLIC_URL` es la dirección con que se abre Arqueo, sin ruta ni `/` al final (`https://arqueo.example.com`), y en producción exige `https`. Sin ella la app funciona igual, pero no se puede conectar ningún asistente. Conectarlo desde claude.ai exige que la instancia sea accesible desde internet; con Claude Code alcanza con `http://localhost:4200/api/mcp` en desarrollo.
+`PUBLIC_URL` es la dirección con que se abre Arqueo, sin ruta ni `/` al final (`https://arqueo.example.com`), y en producción exige `https`. Sin ella la app funciona igual, pero no se puede conectar ningún asistente y los enlaces de los correos no abren. Conectarlo desde claude.ai exige que la instancia sea accesible desde internet; con Claude Code alcanza con `http://localhost:4200/api/mcp` en desarrollo.
 
 ## Licencia
 
