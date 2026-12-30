@@ -36,6 +36,7 @@ import { GlobalThrottlerGuard } from "./common/throttling/global-throttler.guard
 import { createThrottlerOptions } from "./common/throttling/throttler-options";
 import { ContactSummariesModule } from "./contact-summaries/contact-summaries.module";
 import { ContactsModule } from "./contacts/contacts.module";
+import { EmailLogModule } from "./email-log/email-log.module";
 import { MailModule } from "./mail/mail.module";
 import { McpModule } from "./mcp/mcp.module";
 import { MonthsModule } from "./months/months.module";
@@ -82,7 +83,8 @@ import { UsersModule } from "./users/users.module";
 		MailModule,
 		ReleasesModule,
 		SectionNoticesModule,
-		SecurityLogModule
+		SecurityLogModule,
+		EmailLogModule
 	],
 	controllers: [],
 	providers: [

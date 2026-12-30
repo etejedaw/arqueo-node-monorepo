@@ -212,7 +212,7 @@ describe("Database migrations", () => {
 	});
 
 	describe("foreign keys to contacts", () => {
-		it("wait for the end of the transaction and never cascade, except the pending notices", async () => {
+		it("wait for the end of the transaction and never cascade, except the pending notices and the log of sent emails", async () => {
 			const constraints = await dataSource().query<
 				{ name: string; definition: string }[]
 			>(
@@ -224,15 +224,20 @@ describe("Database migrations", () => {
 
 			expect(constraints.map(({ name }) => name)).toEqual([
 				"fk_contact_adjustments_contact_id",
+				"fk_email_log_contact_id",
 				"fk_expense_splits_contact_id",
 				"fk_section_notices_contact_id",
 				"fk_sections_default_contact_id",
 				"fk_transaction_series_debtor_contact_id",
 				"fk_transactions_contact_id"
 			]);
+			const CASCADING = [
+				"fk_email_log_contact_id",
+				"fk_section_notices_contact_id"
+			];
 			for (const { name, definition } of constraints)
 				expect(definition).toMatch(
-					name === "fk_section_notices_contact_id"
+					CASCADING.includes(name)
 						? /REFERENCES contacts\(id\) ON DELETE CASCADE$/
 						: /REFERENCES contacts\(id\) DEFERRABLE INITIALLY DEFERRED$/
 				);

@@ -19,6 +19,7 @@ import { CreateSecurityEvents1798525000000 } from "../../../src/database/migrati
 import { AddPreviousEmailsToUsers1798527000000 } from "../../../src/database/migrations/1798527000000-AddPreviousEmailsToUsers";
 import { AddSharedByEmailToContacts1798528000000 } from "../../../src/database/migrations/1798528000000-AddSharedByEmailToContacts";
 import { CreatePasswordLinks1798590000000 } from "../../../src/database/migrations/1798590000000-CreatePasswordLinks";
+import { CreateEmailLog1798591000000 } from "../../../src/database/migrations/1798591000000-CreateEmailLog";
 import { SnakeNamingStrategy } from "../../../src/database/snake-naming.strategy";
 
 describe("databaseConfig", () => {
@@ -125,7 +126,8 @@ describe("databaseConfig", () => {
 			CreateSecurityEvents1798525000000,
 			AddPreviousEmailsToUsers1798527000000,
 			AddSharedByEmailToContacts1798528000000,
-			CreatePasswordLinks1798590000000
+			CreatePasswordLinks1798590000000,
+			CreateEmailLog1798591000000
 		]);
 	});
 
