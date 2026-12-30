@@ -37,6 +37,8 @@ export type { UiEyebrowTone } from "./label/ui-eyebrow";
 export { UiEyebrow } from "./label/ui-eyebrow";
 export { UiFieldLabel } from "./label/ui-field-label";
 export { UiMonthYearGrid } from "./month-year-grid/ui-month-year-grid";
+export { UiPasswordRules } from "./password-rules/ui-password-rules";
+export type { PasswordRule } from "./password-rules/ui-password-rules.model";
 export { injectBodyPortal } from "./portal/body-portal";
 export { UiSegmentedControl } from "./segmented-control/ui-segmented-control";
 export type {

@@ -2,11 +2,11 @@ import "@testing-library/jest-dom/vitest";
 
 import { render, screen } from "@testing-library/angular";
 
-import { PasswordRules } from "./password-rules";
+import { UiPasswordRules } from "./ui-password-rules";
 
-describe("PasswordRules", () => {
+describe("UiPasswordRules", () => {
 	it("says in text which rules are met, not only with the icon and the color", async () => {
-		await render(PasswordRules, {
+		await render(UiPasswordRules, {
 			inputs: {
 				rules: [
 					{ label: "Entre 8 y 15 caracteres", isMet: true },

@@ -15,24 +15,19 @@ import { ToastService } from "../../../../core/services/toast";
 import { apiErrorBody } from "../../../../core/utils/api-error";
 import { reportHttpFailure } from "../../../../core/utils/http-failure";
 import {
+	type PasswordRule,
 	UiButton,
 	UiFieldError,
 	UiFieldLabel,
-	UiInput
+	UiInput,
+	UiPasswordRules
 } from "../../../../shared/ui";
 import { shownError } from "../../../../shared/utils/field-error";
 import {
 	containsPersonalData,
-	DIGIT,
-	LOWERCASE_LETTER,
-	PASSWORD_MAX_LENGTH,
-	PASSWORD_MIN_LENGTH,
-	passwordLength,
-	SYMBOL,
-	UPPERCASE_LETTER
-} from "../../password-policy";
-import { PasswordRules } from "../password-rules/password-rules";
-import { type PasswordRule } from "../password-rules/password-rules.model";
+	matchRules,
+	policyRules
+} from "../../../../shared/utils/password-policy";
 import { type PasswordFormModel } from "./password-form.model";
 
 const CURRENT_PASSWORD_INCORRECT = "CURRENT_PASSWORD_INCORRECT";
@@ -48,11 +43,11 @@ const CHANGE_FAILED_MESSAGE =
 	selector: "app-password-form",
 	imports: [
 		FormField,
-		PasswordRules,
 		UiButton,
 		UiFieldError,
 		UiFieldLabel,
-		UiInput
+		UiInput,
+		UiPasswordRules
 	],
 	templateUrl: "./password-form.html",
 	host: { class: "block" },
@@ -82,26 +77,9 @@ export class PasswordForm {
 	protected readonly model = signal<PasswordFormModel>(EMPTY_FORM);
 	protected readonly policyRules = computed<PasswordRule[]>(() => {
 		const { password } = this.model();
-		const length = passwordLength(password);
 		const user = this.user();
 		return [
-			{
-				label: `Entre ${PASSWORD_MIN_LENGTH} y ${PASSWORD_MAX_LENGTH} caracteres`,
-				isMet:
-					length >= PASSWORD_MIN_LENGTH &&
-					length <= PASSWORD_MAX_LENGTH
-			},
-			{
-				label: "Una mayúscula y una minúscula",
-				isMet:
-					UPPERCASE_LETTER.test(password) &&
-					LOWERCASE_LETTER.test(password)
-			},
-			{ label: "Un número", isMet: DIGIT.test(password) },
-			{
-				label: "Un símbolo, como - ! # o ?",
-				isMet: SYMBOL.test(password)
-			},
+			...policyRules(password),
 			{
 				label: "Sin tu nombre ni tu email",
 				isMet:
@@ -110,14 +88,9 @@ export class PasswordForm {
 			}
 		];
 	});
-	protected readonly matchRules = computed<PasswordRule[]>(() => {
+	protected readonly matchRules = computed(() => {
 		const { password, repeated } = this.model();
-		return [
-			{
-				label: "Las dos contraseñas coinciden",
-				isMet: password !== "" && password === repeated
-			}
-		];
+		return matchRules(password, repeated);
 	});
 
 	protected readonly passwordForm = form(this.model, path => {
