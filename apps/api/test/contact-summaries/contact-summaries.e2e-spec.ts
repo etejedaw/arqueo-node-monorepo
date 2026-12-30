@@ -1,7 +1,9 @@
 import { MailError } from "@nestjs/mail";
 import { DataSource } from "typeorm";
 
+import { Contact } from "../../src/contacts/entities/contact.entity";
 import { LoggedEmail } from "../../src/email-log/entities/logged-email.entity";
+import { Transaction } from "../../src/transactions/entities/transaction.entity";
 import { User } from "../../src/users/entities/user.entity";
 import { testApp, testMailbox, useTestApp } from "../helpers/app.helper";
 import {
@@ -579,6 +581,78 @@ describe("the last email of a summary", () => {
 			.delete({ id: userId });
 
 		expect(await loggedEmails().count()).toBe(0);
+	});
+
+	function whileSending(act: () => Promise<unknown>) {
+		const transport = testMailbox();
+		const deliver = transport.send.bind(transport);
+		return jest
+			.spyOn(transport, "send")
+			.mockImplementationOnce(async mail => {
+				await act();
+				return await deliver(mail);
+			});
+	}
+
+	it("says the summary changed when an entry is edited while it is being sent", async () => {
+		const { authorization, contact, row } = await setupSection();
+		const delivery = whileSending(() =>
+			testApp()
+				.get(DataSource)
+				.getRepository(Transaction)
+				.update(row.id, { amount: 800_000 })
+		);
+
+		await email(contact.id, authorization);
+		delivery.mockRestore();
+
+		expect(await lastEmail(contact.id, authorization)).toMatchObject({
+			hasChanged: true
+		});
+	});
+
+	it("keeps the address it went to when the contact changes it while it is being sent", async () => {
+		const { authorization, contact } = await setupSection();
+		const delivery = whileSending(() =>
+			testApp()
+				.get(DataSource)
+				.getRepository(Contact)
+				.update(contact.id, { email: "other@example.com" })
+		);
+
+		await email(contact.id, authorization);
+		delivery.mockRestore();
+
+		expect(await lastEmail(contact.id, authorization)).toMatchObject({
+			to: EMAIL,
+			hasChanged: false
+		});
+	});
+
+	it("still succeeds when the account is deleted while it is being sent", async () => {
+		const { userId, authorization, contact } = await setupSection();
+		const delivery = whileSending(() =>
+			testApp().get(DataSource).getRepository(User).delete({ id: userId })
+		);
+
+		await email(contact.id, authorization);
+		delivery.mockRestore();
+
+		expect(await loggedEmails().count()).toBe(0);
+	});
+
+	it("records both emails when it is sent from two tabs at once", async () => {
+		const { authorization, contact } = await setupSection();
+
+		await Promise.all([
+			email(contact.id, authorization),
+			email(contact.id, authorization)
+		]);
+
+		expect(await loggedEmails().count()).toBe(2);
+		expect(await lastEmail(contact.id, authorization)).toMatchObject({
+			hasChanged: false
+		});
 	});
 
 	it("survives sending twice while the month is deleted", async () => {
