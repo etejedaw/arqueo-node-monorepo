@@ -6,6 +6,7 @@ import {
 } from "@angular/core";
 import { injectDialogRef } from "ng-primitives/dialog";
 
+import { type EmailedPasswordLink } from "../../../../core/models";
 import { ToastService } from "../../../../core/services/toast";
 import { UsersService } from "../../../../core/services/users";
 import { reportHttpFailure } from "../../../../core/utils/http-failure";
@@ -23,7 +24,31 @@ const RESET_FAILED_MESSAGE =
 	selector: "app-reset-password-dialog",
 	imports: [PasswordReveal, UiButton, UiDialog],
 	template: `
-		@if (password(); as password) {
+		@if (emailedLink(); as link) {
+			<ui-dialog
+				heading="Enlace enviado"
+				size="sm"
+				(closed)="close(true)"
+			>
+				<p class="m-0 text-row text-fg">
+					Le enviamos un enlace a
+					<span class="font-medium wrap-anywhere">{{
+						link.emailedTo
+					}}</span>
+					para que elija su contraseña nueva.
+				</p>
+				<p class="m-0 mt-3 text-base text-fg-secondary">
+					Vence en {{ link.expiresInHours }} horas y sirve una sola
+					vez. La contraseña anterior ya no sirve. Si no le llega,
+					puedes resetearla otra vez.
+				</p>
+				<ng-container dialogFooter>
+					<button uiButton type="button" (click)="close(true)">
+						Listo
+					</button>
+				</ng-container>
+			</ui-dialog>
+		} @else if (password(); as password) {
 			<ui-dialog
 				heading="Contraseña nueva"
 				size="sm"
@@ -45,7 +70,11 @@ const RESET_FAILED_MESSAGE =
 				icon="lock_reset"
 				size="sm"
 				[flush]="true"
-				subheading="Su contraseña actual deja de servir, se cierran sus sesiones y se desconectan sus apps. Te mostraremos la nueva una sola vez."
+				[subheading]="
+					'Su contraseña actual deja de servir, se cierran sus sesiones y se desconectan sus apps. Le enviaremos un enlace a ' +
+					user.email +
+					' para que elija otra. Si esta instancia no envía correos, te mostraremos una contraseña nueva una sola vez.'
+				"
 				[dismissible]="!isResetting()"
 				(closed)="dismiss()"
 			>
@@ -88,6 +117,7 @@ export class ResetPasswordDialog {
 	protected readonly user = this.dialogRef.data.user;
 	protected readonly isResetting = signal(false);
 	protected readonly password = signal<string | null>(null);
+	protected readonly emailedLink = signal<EmailedPasswordLink | null>(null);
 
 	protected confirm() {
 		if (this.isResetting()) {
@@ -95,9 +125,13 @@ export class ResetPasswordDialog {
 		}
 		this.isResetting.set(true);
 		this.users.resetPassword(this.user.id).subscribe({
-			next: ({ password }) => {
+			next: reset => {
 				this.isResetting.set(false);
-				this.password.set(password);
+				if ("password" in reset) {
+					this.password.set(reset.password);
+				} else {
+					this.emailedLink.set(reset);
+				}
 			},
 			error: (error: unknown) => {
 				reportHttpFailure(this.toast, error, RESET_FAILED_MESSAGE);

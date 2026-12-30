@@ -16,7 +16,11 @@ import { render, screen, waitFor, within } from "@testing-library/angular";
 import userEvent from "@testing-library/user-event";
 
 import { errorInterceptor } from "../../../core/interceptors/error-interceptor";
-import { type Contact, type UserAccount } from "../../../core/models";
+import {
+	type Contact,
+	type PasswordReset,
+	type UserAccount
+} from "../../../core/models";
 import { AuthService } from "../../../core/services/auth";
 import { UiToastContainer } from "../../../shared/ui";
 import { UsersPage } from "./users-page";
@@ -69,6 +73,7 @@ describe("Users interaction", () => {
 	let users: UserAccount[];
 	let contacts: Contact[];
 	let sent: { method: string; url: string; body: unknown }[];
+	let resetAnswer: PasswordReset;
 	let failures: Record<string, { status: number; code: string }>;
 
 	function answer(req: TestRequest) {
@@ -105,7 +110,7 @@ describe("Users interaction", () => {
 			return req.flush({ id: "u-new", ...body, password: PASSWORD });
 		}
 		if (action === "reset-password") {
-			return req.flush({ password: PASSWORD });
+			return req.flush(resetAnswer);
 		}
 		const target = users.find(user => user.id === id);
 		if (!target) {
@@ -211,6 +216,7 @@ describe("Users interaction", () => {
 		);
 		sent = [];
 		failures = {};
+		resetAnswer = { password: PASSWORD };
 		users = [
 			account("u-pedro", "Pedro", { deletedAt: NOW }),
 			account("u-camila", "Camila"),
@@ -412,6 +418,28 @@ describe("Users interaction", () => {
 		await waitFor(() =>
 			expect(screen.queryByText(PASSWORD)).not.toBeInTheDocument()
 		);
+	});
+
+	it("says where the link was sent and how long it lasts when the instance sends email", async () => {
+		resetAnswer = {
+			emailedTo: "u-camila@correo.cl",
+			expiresInHours: 24
+		};
+		const user = await renderUsers();
+		await choose(user, "Camila", "Resetear contraseña");
+		await user.click(
+			await screen.findByRole("button", { name: "Resetear contraseña" })
+		);
+
+		await untilVisible(() =>
+			expect(
+				screen.getByRole("dialog", { name: "Enlace enviado" })
+			).toBeInTheDocument()
+		);
+		const dialog = screen.getByRole("dialog", { name: "Enlace enviado" });
+		expect(dialog).toHaveTextContent("u-camila@correo.cl");
+		expect(dialog).toHaveTextContent("Vence en 24 horas");
+		expect(dialog).not.toHaveTextContent(PASSWORD);
 	});
 
 	it("deactivates and reactivates, and reports the last admin", async () => {

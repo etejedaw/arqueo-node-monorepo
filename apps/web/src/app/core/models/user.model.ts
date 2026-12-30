@@ -24,6 +24,13 @@ export interface GeneratedPassword {
 	password: string;
 }
 
+export interface EmailedPasswordLink {
+	emailedTo: string;
+	expiresInHours: number;
+}
+
+export type PasswordReset = GeneratedPassword | EmailedPasswordLink;
+
 export interface CreatedUser extends AdministeredUser, GeneratedPassword {}
 
 export type CreateUserBody = Omit<AdministeredUser, "id">;

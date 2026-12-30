@@ -6,7 +6,7 @@ import { environment } from "../../../environments/environment";
 import {
 	type CreatedUser,
 	type CreateUserBody,
-	type GeneratedPassword,
+	type PasswordReset,
 	type UpdateUserBody,
 	type UserAccount
 } from "../models";
@@ -29,7 +29,7 @@ export class UsersService {
 	}
 
 	resetPassword(id: string) {
-		return this.http.post<GeneratedPassword>(
+		return this.http.post<PasswordReset>(
 			`${this.baseUrl}/${id}/reset-password`,
 			null
 		);

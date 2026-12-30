@@ -45,20 +45,21 @@ describe("UsersService", () => {
 		expect(update.request.body).toEqual({ name: "Cami" });
 	});
 
-	it("answers the password that the API generates", () => {
-		let password = "";
-		service
-			.resetPassword("u-1")
-			.subscribe(generated => (password = generated.password));
+	it.each([
+		{ password: "generada" },
+		{ emailedTo: "camila@correo.cl", expiresInHours: 24 }
+	])("resets a password and answers %j", reset => {
+		let answer: unknown;
+		service.resetPassword("u-1").subscribe(value => (answer = value));
 
 		const request = httpTesting.expectOne(
 			"/api/v1/admin/users/u-1/reset-password"
 		);
 		expect(request.request.method).toBe("POST");
 		expect(request.request.body).toBeNull();
-		request.flush({ password: "generada" });
+		request.flush(reset);
 
-		expect(password).toBe("generada");
+		expect(answer).toEqual(reset);
 	});
 
 	it.each([
