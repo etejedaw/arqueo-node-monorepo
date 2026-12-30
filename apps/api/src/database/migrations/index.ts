@@ -19,6 +19,7 @@ import { CreateSessions1798491770341 } from "./1798491770341-CreateSessions";
 import { CreateSecurityEvents1798525000000 } from "./1798525000000-CreateSecurityEvents";
 import { AddPreviousEmailsToUsers1798527000000 } from "./1798527000000-AddPreviousEmailsToUsers";
 import { AddSharedByEmailToContacts1798528000000 } from "./1798528000000-AddSharedByEmailToContacts";
+import { CreatePasswordLinks1798590000000 } from "./1798590000000-CreatePasswordLinks";
 
 export const migrations: (new () => MigrationInterface)[] = [
 	CreateUsersTable1789444724360,
@@ -39,5 +40,6 @@ export const migrations: (new () => MigrationInterface)[] = [
 	CreateSessions1798491770341,
 	CreateSecurityEvents1798525000000,
 	AddPreviousEmailsToUsers1798527000000,
-	AddSharedByEmailToContacts1798528000000
+	AddSharedByEmailToContacts1798528000000,
+	CreatePasswordLinks1798590000000
 ];
