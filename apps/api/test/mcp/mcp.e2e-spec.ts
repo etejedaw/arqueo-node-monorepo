@@ -1,4 +1,5 @@
-import { api, useTestApp } from "../helpers/app.helper";
+import { EmailLogService } from "../../src/email-log/email-log.service";
+import { api, testApp, useTestApp } from "../helpers/app.helper";
 import { createUserWithSession } from "../helpers/auth.helper";
 import {
 	createContact,
@@ -178,6 +179,13 @@ describe("get_contact_summary", () => {
 			defaultContactId: contact.id
 		});
 		await createTransaction(home.id, { amount: 950_000 });
+		await testApp().get(EmailLogService).record(user.id, {
+			contactId: contact.id,
+			periodId: period.id,
+			recipient: "prici@example.com",
+			copies: [],
+			fingerprint: "sent"
+		});
 		const response = await api()
 			.get(
 				`/api/v1/periods/${YEAR}/${MONTH}/contacts/${contact.id}/summary`
@@ -190,8 +198,12 @@ describe("get_contact_summary", () => {
 			contactId: contact.id
 		});
 
-		expect(toolBody(result)).toEqual(response.body);
-		expect(response.body).toMatchObject({ total: 475_000 });
+		const { lastEmail, ...summary } = response.body as {
+			lastEmail: unknown;
+		};
+		expect(lastEmail).toMatchObject({ to: "prici@example.com" });
+		expect(toolBody(result)).toEqual(summary);
+		expect(summary).toMatchObject({ total: 475_000 });
 	});
 
 	it("explains that a contact does not exist", async () => {

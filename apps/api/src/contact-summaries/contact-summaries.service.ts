@@ -1,15 +1,18 @@
-import { Injectable } from "@nestjs/common";
+import { Injectable, Logger } from "@nestjs/common";
 import { DataSource, EntityManager } from "typeorm";
 
 import { AdjustmentsService } from "../adjustments/adjustments.service";
 import { ContactsService } from "../contacts/contacts.service";
+import { EmailLogService } from "../email-log/email-log.service";
 import { PeriodsService } from "../periods/periods.service";
 import { SectionsService } from "../sections/sections.service";
 import { TransactionsService } from "../transactions/transactions.service";
 import { ContactWithoutEmailError } from "./contact-summaries.errors";
+import { fingerprintSummary } from "./helpers/fingerprint-summary.helper";
 import { hasLines, summarizeContact } from "./helpers/summarize-contact.helper";
 import type { ContactMonth } from "./interfaces/contact-month.interface";
 import type { ContactSummary } from "./interfaces/contact-summary.interface";
+import type { EmailedContactSummary } from "./interfaces/emailed-contact-summary.interface";
 import type { MonthContactSummary } from "./interfaces/month-contact-summary.interface";
 import type { PeriodSummary } from "./interfaces/period-summary.interface";
 import type { SendableSummary } from "./interfaces/sendable-summary.interface";
@@ -18,13 +21,16 @@ import type { SummaryPeriod } from "./interfaces/summary-period.interface";
 
 @Injectable()
 export class ContactSummariesService {
+	private readonly logger = new Logger(ContactSummariesService.name);
+
 	constructor(
 		private readonly dataSource: DataSource,
 		private readonly periodsService: PeriodsService,
 		private readonly contactsService: ContactsService,
 		private readonly sectionsService: SectionsService,
 		private readonly transactionsService: TransactionsService,
-		private readonly adjustmentsService: AdjustmentsService
+		private readonly adjustmentsService: AdjustmentsService,
+		private readonly emailLogService: EmailLogService
 	) {}
 
 	async findAll(
@@ -62,22 +68,42 @@ export class ContactSummariesService {
 	): Promise<MonthContactSummary> {
 		return await this.dataSource.transaction(
 			"REPEATABLE READ",
+			async manager =>
+				await this.readOne(manager, userId, year, month, contactId)
+		);
+	}
+
+	async findOneWithLastEmail(
+		userId: string,
+		year: number,
+		month: number,
+		contactId: string
+	): Promise<EmailedContactSummary> {
+		return await this.dataSource.transaction(
+			"REPEATABLE READ",
 			async manager => {
-				const contactMonth = await this.findMonth(
+				const summary = await this.readOne(
 					manager,
 					userId,
 					year,
-					month
+					month,
+					contactId
 				);
-				const contact = await this.contactsService.findOne(
-					userId,
+				const email = await this.emailLogService.findLatest(
+					summary.periodId,
 					contactId,
 					manager
 				);
 
 				return {
-					...summarizeContact(contact, contactMonth),
-					closedAt: contactMonth.closedAt
+					...summary,
+					lastEmail: email && {
+						sentAt: email.createdAt,
+						to: email.recipient,
+						cc: email.copies,
+						hasChanged:
+							email.fingerprint !== fingerprintSummary(summary)
+					}
 				};
 			}
 		);
@@ -116,6 +142,56 @@ export class ContactSummariesService {
 		if (!email) throw new ContactWithoutEmailError();
 
 		return { to: email, summary };
+	}
+
+	async recordEmail(
+		userId: string,
+		{ to, summary }: SendableSummary,
+		copies: string[]
+	): Promise<void> {
+		const { contact, periodId } = summary;
+
+		try {
+			await this.emailLogService.record(userId, {
+				contactId: contact.id,
+				periodId,
+				recipient: to,
+				copies,
+				fingerprint: fingerprintSummary(summary)
+			});
+		} catch (error) {
+			this.logger.error(
+				`Summary of contact ${contact.id} in period ${periodId} was sent but could not be recorded`,
+				error
+			);
+		}
+	}
+
+	private async readOne(
+		manager: EntityManager,
+		userId: string,
+		year: number,
+		month: number,
+		contactId: string
+	): Promise<MonthContactSummary> {
+		const period = await this.periodsService.findOne(
+			userId,
+			year,
+			month,
+			manager
+		);
+		const contactMonth = await this.readPeriod(manager, period);
+		const contact = await this.contactsService.findOne(
+			userId,
+			contactId,
+			manager
+		);
+
+		return {
+			...summarizeContact(contact, contactMonth),
+			periodId: period.id,
+			closedAt: contactMonth.closedAt
+		};
 	}
 
 	private async findMonth(

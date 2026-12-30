@@ -28,9 +28,9 @@ import { ContactSummariesService } from "./contact-summaries.service";
 import { SendSummaryDto } from "./dto/send-summary.dto";
 import { composeSummaryEmail } from "./helpers/compose-summary-email.helper";
 import type { ContactSummary } from "./interfaces/contact-summary.interface";
-import type { MonthContactSummary } from "./interfaces/month-contact-summary.interface";
-import { ContactSummaryResponse } from "./responses/contact-summary.response";
+import type { EmailedContactSummary } from "./interfaces/emailed-contact-summary.interface";
 import { ContactTotalResponse } from "./responses/contact-total.response";
+import { EmailedContactSummaryResponse } from "./responses/emailed-contact-summary.response";
 import { renderSummaryEmail } from "./utils/render-summary-email";
 
 @Controller("periods/:year/:month")
@@ -52,15 +52,15 @@ export class ContactSummariesController {
 	}
 
 	@Auth("periods:read")
-	@Serialize(ContactSummaryResponse)
+	@Serialize(EmailedContactSummaryResponse)
 	@Get("contacts/:contactId/summary")
 	async findOne(
 		@CurrentUser() user: AuthUser,
 		@Param("year", ParseIntPipe) year: number,
 		@Param("month", ParseIntPipe) month: number,
 		@Param("contactId", ParseUUIDPipe) contactId: string
-	): Promise<MonthContactSummary> {
-		return await this.contactSummariesService.findOne(
+	): Promise<EmailedContactSummary> {
+		return await this.contactSummariesService.findOneWithLastEmail(
 			user.id,
 			year,
 			month,
@@ -85,19 +85,28 @@ export class ContactSummariesController {
 		@Param("contactId", ParseUUIDPipe) contactId: string,
 		@Body() { cc }: SendSummaryDto
 	): Promise<void> {
-		const { to, summary } =
-			await this.contactSummariesService.findOneToSend(
-				user.id,
-				year,
-				month,
-				contactId
-			);
-		const email = composeSummaryEmail(summary, { year, month }, user.name);
+		const sendable = await this.contactSummariesService.findOneToSend(
+			user.id,
+			year,
+			month,
+			contactId
+		);
+		const copies = cc ?? [];
+		const email = composeSummaryEmail(
+			sendable.summary,
+			{ year, month },
+			user.name
+		);
 
-		await this.mailService.send(to, {
+		await this.mailService.send(sendable.to, {
 			...renderSummaryEmail(email),
-			cc: cc ?? [],
+			cc: copies,
 			replyTo: { name: user.name, address: user.email }
 		});
+		await this.contactSummariesService.recordEmail(
+			user.id,
+			sendable,
+			copies
+		);
 	}
 }

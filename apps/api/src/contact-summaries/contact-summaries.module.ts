@@ -3,6 +3,7 @@ import { APP_FILTER } from "@nestjs/core";
 
 import { AdjustmentsModule } from "../adjustments/adjustments.module";
 import { ContactsModule } from "../contacts/contacts.module";
+import { EmailLogModule } from "../email-log/email-log.module";
 import { MailModule } from "../mail/mail.module";
 import { PeriodsModule } from "../periods/periods.module";
 import { SectionNoticesModule } from "../section-notices/section-notices.module";
@@ -25,6 +26,7 @@ import { SectionNoticesMailerService } from "./section-notices-mailer.service";
 		AdjustmentsModule,
 		UsersModule,
 		MailModule,
+		EmailLogModule,
 		SectionNoticesModule
 	],
 	controllers: [ContactSummariesController, DebtsController],

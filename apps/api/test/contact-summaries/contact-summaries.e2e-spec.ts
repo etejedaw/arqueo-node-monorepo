@@ -1,6 +1,7 @@
 import { MailError } from "@nestjs/mail";
 import { DataSource } from "typeorm";
 
+import { LoggedEmail } from "../../src/email-log/entities/logged-email.entity";
 import { User } from "../../src/users/entities/user.entity";
 import { testApp, testMailbox, useTestApp } from "../helpers/app.helper";
 import {
@@ -22,6 +23,13 @@ import {
 import { expectError } from "../helpers/http.helper";
 
 const MONTH = 12;
+
+interface LastEmail {
+	sentAt: string;
+	to: string;
+	cc: string[];
+	hasChanged: boolean;
+}
 
 useTestApp();
 
@@ -155,7 +163,8 @@ describe("GET /api/v1/periods/:year/:month/contacts/:contactId/summary", () => {
 				subtotal: 90_000
 			},
 			total: 810_000,
-			closedAt: null
+			closedAt: null,
+			lastEmail: null
 		});
 	});
 
@@ -281,7 +290,8 @@ describe("GET /api/v1/periods/:year/:month/contacts/:contactId/summary", () => {
 			owed: { lines: [], subtotal: 0 },
 			adjustments: { lines: [], subtotal: 0 },
 			total: 0,
-			closedAt: null
+			closedAt: null,
+			lastEmail: null
 		});
 	});
 
@@ -320,6 +330,271 @@ describe("GET /api/v1/periods/:year/:month/contacts/:contactId/summary", () => {
 			400,
 			"BAD_REQUEST"
 		);
+	});
+});
+
+describe("the last email of a summary", () => {
+	const EMAIL = "prici@example.com";
+
+	async function setupSection() {
+		const { userId, authorization, months } = await setupMonths(MONTH);
+		const contact = await createContact(userId, { email: EMAIL });
+		const section = await createSection(months[0].id, {
+			shareValue: 50,
+			defaultContactId: contact.id
+		});
+		const row = await createTransaction(section.id, { amount: 950_000 });
+
+		return {
+			userId,
+			authorization,
+			periodId: months[0].id,
+			contact,
+			section,
+			row
+		};
+	}
+
+	async function email(id: string, authorization: string, cc?: string[]) {
+		const response = await send(
+			"post",
+			`${summaryPath(id)}/email`,
+			authorization,
+			{ cc }
+		);
+		expect(response.status).toBe(204);
+	}
+
+	async function lastEmail(id: string, authorization: string) {
+		const response = await send("get", summaryPath(id), authorization);
+		expect(response.status).toBe(200);
+
+		return (response.body as { lastEmail: LastEmail | null }).lastEmail;
+	}
+
+	function loggedEmails() {
+		return testApp().get(DataSource).getRepository(LoggedEmail);
+	}
+
+	it("is null until it is sent, and then tells when, to whom and the copies", async () => {
+		const { authorization, contact } = await setupSection();
+		expect(await lastEmail(contact.id, authorization)).toBeNull();
+		const before = Date.now();
+
+		await email(contact.id, authorization, ["ana@example.com"]);
+
+		const sent = await lastEmail(contact.id, authorization);
+		expect(sent).toEqual({
+			sentAt: expect.any(String) as string,
+			to: EMAIL,
+			cc: ["ana@example.com"],
+			hasChanged: false
+		});
+		expect(
+			Math.abs(new Date(sent?.sentAt ?? 0).getTime() - before)
+		).toBeLessThan(60_000);
+	});
+
+	it("keeps every email and answers the latest, with the address it went to", async () => {
+		const { authorization, contact } = await setupSection();
+		await email(contact.id, authorization, ["ana@example.com"]);
+		await send("patch", `/contacts/${contact.id}`, authorization, {
+			email: "nueva@example.com"
+		});
+		expect(await lastEmail(contact.id, authorization)).toMatchObject({
+			to: EMAIL,
+			hasChanged: false
+		});
+
+		await email(contact.id, authorization);
+
+		expect(await lastEmail(contact.id, authorization)).toMatchObject({
+			to: "nueva@example.com",
+			cc: []
+		});
+		expect(await loggedEmails().count()).toBe(2);
+	});
+
+	it("says the summary changed, and stops when the change is undone", async () => {
+		const { authorization, contact, row } = await setupSection();
+		await email(contact.id, authorization);
+		const rowPath = monthPath(MONTH, `/transactions/${row.id}`);
+
+		await send("patch", rowPath, authorization, { amount: 900_000 });
+		expect(await lastEmail(contact.id, authorization)).toMatchObject({
+			hasChanged: true
+		});
+
+		await send("patch", rowPath, authorization, { amount: 950_000 });
+		expect(await lastEmail(contact.id, authorization)).toMatchObject({
+			hasChanged: false
+		});
+	});
+
+	it("ignores what the contact does not see", async () => {
+		const { authorization, contact, section, row, periodId } =
+			await setupSection();
+		await email(contact.id, authorization);
+
+		await send(
+			"patch",
+			monthPath(MONTH, `/transactions/${row.id}`),
+			authorization,
+			{ notes: "Pagado en efectivo", isPaid: true }
+		);
+		await send(
+			"patch",
+			monthPath(MONTH, `/sections/${section.id}`),
+			authorization,
+			{ name: "Casa" }
+		);
+		await createTransaction((await createSection(periodId)).id, {
+			amount: 5_000
+		});
+
+		expect(await lastEmail(contact.id, authorization)).toMatchObject({
+			hasChanged: false
+		});
+	});
+
+	it("belongs to one contact and one month", async () => {
+		const { userId, authorization, months } = await setupMonths(11, MONTH);
+		const contact = await createContact(userId, { email: EMAIL });
+		const other = await createContact(userId, { name: "Ana" });
+		await email(contact.id, authorization);
+
+		expect(await lastEmail(other.id, authorization)).toBeNull();
+		const november = await send(
+			"get",
+			summaryPath(contact.id, 11),
+			authorization
+		);
+		expect(november.body).toMatchObject({ lastEmail: null });
+		expect(await loggedEmails().find()).toEqual([
+			expect.objectContaining({
+				contactId: contact.id,
+				periodId: months[1].id
+			})
+		]);
+	});
+
+	it("is not recorded when the mail server rejects it", async () => {
+		const { authorization, contact } = await setupSection();
+		testMailbox().failNext(new MailError("rejected", { permanent: true }));
+
+		expectError(
+			await send(
+				"post",
+				`${summaryPath(contact.id)}/email`,
+				authorization
+			),
+			502,
+			"MAIL_SEND_ERROR"
+		);
+
+		expect(await lastEmail(contact.id, authorization)).toBeNull();
+	});
+
+	it("is recorded in a closed month, without changing it", async () => {
+		const { authorization, contact } = await setupSection();
+		const closed = await send(
+			"patch",
+			monthPath(MONTH, "/close"),
+			authorization
+		);
+
+		await email(contact.id, authorization);
+
+		expect(await lastEmail(contact.id, authorization)).toMatchObject({
+			to: EMAIL
+		});
+		const month = await send("get", monthPath(MONTH), authorization);
+		expect(month.body).toEqual(closed.body);
+	});
+
+	it.each(["contacts", "periods", "users"])(
+		"still answers a success when its row in %s is deleted while it is being sent",
+		async table => {
+			const { userId, authorization, periodId } = await setupSection();
+			const contact = await createContact(userId, {
+				email: "ana@example.com"
+			});
+			const ids: Record<string, string> = {
+				contacts: contact.id,
+				periods: periodId,
+				users: userId
+			};
+			const mailbox = testMailbox();
+			const deliver = mailbox.send.bind(mailbox);
+			const sending = jest
+				.spyOn(mailbox, "send")
+				.mockImplementationOnce(async mail => {
+					await testApp()
+						.get(DataSource)
+						.query(`DELETE FROM ${table} WHERE id = $1`, [
+							ids[table]
+						]);
+					return await deliver(mail);
+				});
+
+			await email(contact.id, authorization);
+
+			sending.mockRestore();
+			testMailbox().assertSent({ to: "ana@example.com" });
+			expect(await loggedEmails().count()).toBe(0);
+		}
+	);
+
+	it("never prevents deleting its contact or its month", async () => {
+		const { userId, authorization } = await setupMonths(11, MONTH);
+		const contact = await createInactiveContact(userId, { email: EMAIL });
+		const kept = await createContact(userId, { email: "ana@example.com" });
+		await email(contact.id, authorization);
+		await email(kept.id, authorization);
+
+		const contactRemoval = await send(
+			"delete",
+			`/contacts/${contact.id}`,
+			authorization
+		);
+		expect(contactRemoval.status).toBe(204);
+		expect(await loggedEmails().count()).toBe(1);
+
+		const monthRemoval = await send(
+			"delete",
+			monthPath(MONTH),
+			authorization
+		);
+		expect(monthRemoval.status).toBe(204);
+		expect(await loggedEmails().count()).toBe(0);
+	});
+
+	it("goes away with the account", async () => {
+		const { userId, authorization, contact } = await setupSection();
+		await email(contact.id, authorization);
+
+		await testApp()
+			.get(DataSource)
+			.getRepository(User)
+			.delete({ id: userId });
+
+		expect(await loggedEmails().count()).toBe(0);
+	});
+
+	it("survives sending twice while the month is deleted", async () => {
+		const { authorization, contact } = await setupSection();
+		const path = `${summaryPath(contact.id)}/email`;
+
+		const [first, second, removal] = await Promise.all([
+			send("post", path, authorization),
+			send("post", path, authorization),
+			send("delete", monthPath(MONTH), authorization)
+		]);
+
+		expect(removal.status).toBe(204);
+		for (const { status } of [first, second])
+			expect([204, 404]).toContain(status);
+		expect(await loggedEmails().count()).toBe(0);
 	});
 });
 

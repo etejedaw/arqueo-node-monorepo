@@ -22,10 +22,11 @@ describe("ContactSummariesController", () => {
 	let controller: ContactSummariesController;
 	const contactSummariesService = {
 		findAll: jest.fn().mockResolvedValue([SUMMARY]),
-		findOne: jest.fn().mockResolvedValue(SUMMARY),
+		findOneWithLastEmail: jest.fn().mockResolvedValue(SUMMARY),
 		findOneToSend: jest
 			.fn()
-			.mockResolvedValue({ to: "prici@example.com", summary: SUMMARY })
+			.mockResolvedValue({ to: "prici@example.com", summary: SUMMARY }),
+		recordEmail: jest.fn()
 	};
 	const mailService = { send: jest.fn() };
 
@@ -65,12 +66,9 @@ describe("ContactSummariesController", () => {
 		await expect(
 			controller.findOne(USER, 2026, 12, CONTACT_ID)
 		).resolves.toBe(SUMMARY);
-		expect(contactSummariesService.findOne).toHaveBeenCalledWith(
-			USER.id,
-			2026,
-			12,
-			CONTACT_ID
-		);
+		expect(
+			contactSummariesService.findOneWithLastEmail
+		).toHaveBeenCalledWith(USER.id, 2026, 12, CONTACT_ID);
 	});
 
 	it("only sends an email from its own endpoint", async () => {
@@ -102,5 +100,23 @@ describe("ContactSummariesController", () => {
 		await expect(
 			controller.sendByEmail(USER, 2026, 12, CONTACT_ID, {})
 		).rejects.toBeInstanceOf(MailSendError);
+		expect(contactSummariesService.recordEmail).not.toHaveBeenCalled();
+	});
+
+	it("records the summary it sent, once the mail server accepted it", async () => {
+		const cc = ["ana@example.com"];
+
+		await controller.sendByEmail(USER, 2026, 12, CONTACT_ID, { cc });
+
+		expect(contactSummariesService.recordEmail).toHaveBeenCalledTimes(1);
+		expect(contactSummariesService.recordEmail).toHaveBeenCalledWith(
+			USER.id,
+			{ to: "prici@example.com", summary: SUMMARY },
+			cc
+		);
+		expect(contactSummariesService.findOneToSend).toHaveBeenCalledTimes(1);
+		expect(mailService.send.mock.invocationCallOrder[0]).toBeLessThan(
+			contactSummariesService.recordEmail.mock.invocationCallOrder[0]
+		);
 	});
 });
