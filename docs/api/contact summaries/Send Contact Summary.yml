@@ -51,7 +51,7 @@ docs: |-
 
     El correo va en HTML y en texto, con el mismo contenido que la imagen que comparte el frontend. El asunto es `Resumen de <mes> <año> con <nombre del usuario>`, y las respuestas del contacto llegan al email del usuario (`Reply-To`).
 
-    El envío queda registrado, también en un mes cerrado, y `Get Contact Summary` lo muestra en `lastEmail`. Si el correo salió pero no se pudo registrar, responde igual `204` y el fallo queda en el log de la API.
+    El envío queda registrado junto con la versión del resumen que se envió, también en un mes cerrado: `Get Contact Summary` lo muestra en `lastEmail` y `Get Summary History`, en el historial. Un resumen igual a uno ya guardado reutiliza su versión. Si el correo salió pero no se pudo registrar, responde igual `204` y el fallo queda en el log de la API.
 
     ## Errors
     - `401 UNAUTHORIZED` — falta el header `Authorization`, el esquema no es `Bearer`, el token está mal formado, expiró o se firmó con otro secreto, el usuario del token fue desactivado o borrado, o la sesión del token se cerró. Todos los casos responden igual.

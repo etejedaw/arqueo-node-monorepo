@@ -18,7 +18,7 @@ settings:
 docs: |-
     # Delete Contact
 
-    Elimina un contacto de forma definitiva. Solo se puede si está desactivado y no se usa en ningún mes ni serie: secciones, filas, repartos, deudores de cuotas y ajustes. Una serie que ya no tiene filas en ningún mes no cuenta como uso: se borra junto con el contacto que era su deudor.
+    Elimina un contacto de forma definitiva. Solo se puede si está desactivado y no se usa en ningún mes ni serie: secciones, filas, repartos, deudores de cuotas, ajustes y pagos de resúmenes. Los envíos y las versiones de sus resúmenes no lo impiden y se borran con él. Una serie que ya no tiene filas en ningún mes no cuenta como uso: se borra junto con el contacto que era su deudor.
 
     **Auth:** Bearer token
 
@@ -38,5 +38,5 @@ docs: |-
     - `400 BAD_REQUEST` — `id` no es un uuid válido.
     - `404 CONTACT_NOT_FOUND` — no existe el contacto, o es de otro usuario.
     - `409 CONTACT_STILL_ACTIVE` — el contacto está activo: primero se desactiva con `Deactivate Contact`.
-    - `409 CONTACT_IN_USE` — el contacto está desactivado, pero se usa en algún mes o serie.
+    - `409 CONTACT_IN_USE` — el contacto está desactivado, pero se usa en algún mes o serie, o tiene pagos de resúmenes.
     - `429 TOO_MANY_REQUESTS` — más de 300 requests por minuto desde la misma IP, sumando todas las rutas. Trae el header `Retry-After` con los segundos que faltan.

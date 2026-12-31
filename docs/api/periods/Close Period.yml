@@ -18,7 +18,7 @@ settings:
 docs: |-
     # Close Period
 
-    Cierra el mes: queda de solo lectura y todo lo que escriba en él responde `409 PERIOD_CLOSED` hasta que se abra. Repetirlo no cambia la fecha de cierre. No recibe body.
+    Cierra el mes: queda de solo lectura y todo lo que escriba en él responde `409 PERIOD_CLOSED` hasta que se abra. La excepción es el historial de los resúmenes: enviarlos, guardar una versión y marcar o deshacer un pago siguen funcionando. Repetirlo no cambia la fecha de cierre. No recibe body.
 
     **Auth:** Bearer token
 

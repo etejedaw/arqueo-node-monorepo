@@ -1,0 +1,81 @@
+info:
+    name: Pay Summary
+    type: http
+    seq: 7
+
+http:
+    method: POST
+    url: "{{BASE_URL}}/periods/{{YEAR}}/{{MONTH}}/contacts/{{CONTACT_ID}}/summary/payments"
+    body:
+        type: json
+        data: |-
+            {
+              "revision": "{{SUMMARY_REVISION}}"
+            }
+    auth: inherit
+
+runtime:
+    scripts:
+        - type: after-response
+          code: |-
+              bru.setVar("SUMMARY_PAYMENT_ID", res.body.id)
+
+settings:
+    encodeUrl: true
+    timeout: 0
+    followRedirects: true
+    maxRedirects: 5
+    forwardAuthorizationHeader: true
+
+docs: |-
+    # Pay Summary
+
+    Marca que el contacto cubrió una versión de su resumen. No es dinero recibido: no suma a los ingresos ni marca filas como pagadas. Funciona también con el mes cerrado y con el contacto desactivado o sin email.
+
+    **Auth:** Bearer token
+
+    El token lo hereda de la carpeta, que usa la variable `{{TOKEN}}` que guarda `Login` en su script `after-response`: hay que loguearse antes.
+
+    Lleva `@Auth("periods:update")`: `JwtAuthGuard` exige sesión y después `PermissionsGuard` exige el permiso `periods:update`. El rol `user` y el rol `admin` lo tienen, a través de `periods:manage`.
+
+    ## Path params
+    - `year` (int) — año del mes, de 2000 a 2100. En la colección es `{{YEAR}}`, que setea `Create Period`.
+    - `month` (int) — mes, de 1 a 12. En la colección es `{{MONTH}}`, que setea `Create Period`.
+    - `contactId` (uuid) — id del contacto. En la colección es `{{CONTACT_ID}}`, que setea `Create Contact`.
+
+    ## Request body
+    ```json
+    {
+      "revision": "{{SUMMARY_REVISION}}"
+    }
+    ```
+
+    - `revision` (string, obligatorio) — la de una versión guardada o la del resumen actual. Si es la actual y todavía no está guardada, la guarda. En la colección es `{{SUMMARY_REVISION}}`, que setea `Get Contact Summary`.
+
+    ## Response 201
+    ```json
+    {
+      "id": "<uuid>",
+      "paidAt": "2026-12-29T10:00:00.000Z",
+      "amount": 8000,
+      "versionNumber": 2
+    }
+    ```
+
+    `amount` lo calcula la API: el total de la versión menos lo ya pagado en ese mes. Es negativo si el total bajó o si el dueño le debe al contacto. Un script `after-response` guarda `id` en la variable `{{SUMMARY_PAYMENT_ID}}`.
+
+    ## Errors
+    - `401 UNAUTHORIZED` — falta el header `Authorization`, el esquema no es `Bearer`, el token está mal formado, expiró o se firmó con otro secreto, el usuario del token fue desactivado o borrado, o la sesión del token se cerró. Todos los casos responden igual.
+    - `403 FORBIDDEN` — el usuario del token no tiene el permiso requerido.
+    - `400 BAD_REQUEST` — `year` o `month` no son enteros escritos en decimal (`abc`, `9.5`, `0x9` o `9e0`).
+    - `400 INVALID_PERIOD` — `year` o `month` están fuera de rango (`year` de 2000 a 2100, `month` de 1 a 12).
+    - `404 PERIOD_NOT_FOUND` — no existe el mes, o es de otro usuario.
+    - `400 BAD_REQUEST` — `contactId` no es un uuid válido.
+    - `404 CONTACT_NOT_FOUND` — no existe el contacto, o es de otro usuario.
+    - `422 SUMMARY_OUT_OF_RANGE` — una línea, un subtotal o el total pasa de ±`Number.MAX_SAFE_INTEGER`, o la diferencia con lo ya pagado.
+    - `409 SUMMARY_CHANGED` — `revision` no es la de una versión guardada ni la del resumen actual.
+    - `409 SUMMARY_ALREADY_PAID` — no queda nada por pagar en esa versión. Dos pagos simultáneos de la misma dan un `201` y un `409`.
+    - `400 BAD_REQUEST` — el body no es JSON válido; lo rechaza el body parser de Express antes de validar el DTO.
+    - `422 VALIDATION_FAILED` — `revision` falta, está vacía o no es un texto, o el body trae otro campo. Responde `details: [{ field, messages }]` con un solo mensaje en inglés por campo.
+    - `415 UNSUPPORTED_MEDIA_TYPE` — el request trae body y su `Content-Type` no es `application/json` (con o sin `charset`).
+    - `429 TOO_MANY_REQUESTS` — más de 300 requests por minuto desde la misma IP, sumando todas las rutas. Trae el header `Retry-After` con los segundos que faltan.

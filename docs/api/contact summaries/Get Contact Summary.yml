@@ -8,6 +8,12 @@ http:
     url: "{{BASE_URL}}/periods/{{YEAR}}/{{MONTH}}/contacts/{{CONTACT_ID}}/summary"
     auth: inherit
 
+runtime:
+    scripts:
+        - type: after-response
+          code: |-
+              bru.setVar("SUMMARY_REVISION", res.body.revision)
+
 settings:
     encodeUrl: true
     timeout: 0
@@ -99,11 +105,14 @@ docs: |-
       },
       "total": 650000,
       "closedAt": null,
+      "payment": { "status": "underpaid", "paid": 350000, "pending": 300000 },
+      "revision": "<sha256>",
       "lastEmail": {
         "sentAt": "2026-12-28T15:04:05.000Z",
         "to": "prici@example.com",
         "cc": ["ana@example.com"],
-        "hasChanged": false
+        "hasChanged": true,
+        "version": { "number": 1, "total": 350000, "revision": "<sha256>" }
       }
     }
     ```
@@ -121,10 +130,18 @@ docs: |-
 
     `closedAt` es el momento en que se cerró el mes, o `null` si está abierto: en uno cerrado los ajustes no se cambian.
 
+    `payment` es cuánto cubrió el contacto de su resumen. No es dinero recibido ni cuenta en el mes.
+    - `paid` — la suma de sus pagos en el mes.
+    - `pending` — `total` menos `paid`; negativo si hay un saldo a favor del contacto.
+    - `status` — `unpaid` sin pagos; con pagos, `paid` si `pending` es 0, `underpaid` si es positivo y `overpaid` si es negativo.
+
+    `revision` identifica el contenido del resumen que ve el contacto: es la misma mientras no cambie. Se manda tal cual a `Save Summary Version` y `Pay Summary`. Un script `after-response` la guarda en la variable `{{SUMMARY_REVISION}}`.
+
     `lastEmail` es el último envío de este resumen con `Send Contact Summary`, o `null` si nunca se envió. Los avisos de una sección no cuentan.
     - `sentAt` — cuándo se envió.
     - `to` y `cc` — las direcciones a las que se envió, aunque después haya cambiado el email del contacto. `cc` va vacío si no hubo copias.
     - `hasChanged` — `true` si desde entonces cambió algo de lo que ve el contacto: su nombre, o la descripción, la fecha, la cuota, el monto o los ítems de una línea o un ajuste. Vuelve a `false` si el cambio se deshace. El orden de las líneas, las secciones, las notas y los pagos no cuentan.
+    - `version` — la versión que se envió, o `null` en los envíos anteriores a que se guardaran versiones.
 
     ## Errors
     - `401 UNAUTHORIZED` — falta el header `Authorization`, el esquema no es `Bearer`, el token está mal formado, expiró o se firmó con otro secreto, el usuario del token fue desactivado o borrado, o la sesión del token se cerró. Todos los casos responden igual.
@@ -134,5 +151,5 @@ docs: |-
     - `404 PERIOD_NOT_FOUND` — no existe el mes, o es de otro usuario.
     - `400 BAD_REQUEST` — `contactId` no es un uuid válido.
     - `404 CONTACT_NOT_FOUND` — no existe el contacto, o es de otro usuario.
-    - `422 SUMMARY_OUT_OF_RANGE` — una línea, un subtotal o el total pasa de ±`Number.MAX_SAFE_INTEGER`.
+    - `422 SUMMARY_OUT_OF_RANGE` — una línea, un subtotal o el total, o la diferencia con lo pagado, pasa de ±`Number.MAX_SAFE_INTEGER`.
     - `429 TOO_MANY_REQUESTS` — más de 300 requests por minuto desde la misma IP, sumando todas las rutas. Trae el header `Retry-After` con los segundos que faltan.

@@ -18,7 +18,7 @@ settings:
 docs: |-
     # Delete Period
 
-    Borra el mes junto con sus secciones, sus filas y sus ajustes. No se puede deshacer. Si el mes tenía la última cuota de una compra, su serie se vuelve a abrir, y la cuota regresa al crear el mes de nuevo.
+    Borra el mes junto con sus secciones, sus filas, sus ajustes y el historial de sus resúmenes (envíos, versiones y pagos). No se puede deshacer. Si el mes tenía la última cuota de una compra, su serie se vuelve a abrir, y la cuota regresa al crear el mes de nuevo.
 
     **Auth:** Bearer token
 

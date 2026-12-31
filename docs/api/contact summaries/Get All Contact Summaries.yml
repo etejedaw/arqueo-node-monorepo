@@ -35,10 +35,16 @@ docs: |-
     [
       {
         "contact": { "id": "<uuid>", "name": "Prici", "email": "prici@example.com", "deletedAt": null },
-        "total": 650000
+        "total": 650000,
+        "payment": { "status": "underpaid", "paid": 350000, "pending": 300000 }
       }
     ]
     ```
+
+    `payment` es cuánto cubrió el contacto de su resumen. No es dinero recibido ni cuenta en el mes.
+    - `paid` — la suma de sus pagos en el mes.
+    - `pending` — `total` menos `paid`; negativo si hay un saldo a favor del contacto.
+    - `status` — `unpaid` sin pagos; con pagos, `paid` si `pending` es 0, `underpaid` si es positivo y `overpaid` si es negativo.
 
     ## Errors
     - `401 UNAUTHORIZED` — falta el header `Authorization`, el esquema no es `Bearer`, el token está mal formado, expiró o se firmó con otro secreto, el usuario del token fue desactivado o borrado, o la sesión del token se cerró. Todos los casos responden igual.
@@ -46,5 +52,5 @@ docs: |-
     - `400 BAD_REQUEST` — `year` o `month` no son enteros escritos en decimal (`abc`, `9.5`, `0x9` o `9e0`).
     - `400 INVALID_PERIOD` — `year` o `month` están fuera de rango (`year` de 2000 a 2100, `month` de 1 a 12).
     - `404 PERIOD_NOT_FOUND` — no existe el mes, o es de otro usuario.
-    - `422 SUMMARY_OUT_OF_RANGE` — una línea, un subtotal o el total pasa de ±`Number.MAX_SAFE_INTEGER`.
+    - `422 SUMMARY_OUT_OF_RANGE` — una línea, un subtotal o el total, o la diferencia con lo pagado, pasa de ±`Number.MAX_SAFE_INTEGER`.
     - `429 TOO_MANY_REQUESTS` — más de 300 requests por minuto desde la misma IP, sumando todas las rutas. Trae el header `Retry-After` con los segundos que faltan.
