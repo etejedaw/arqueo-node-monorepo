@@ -14,7 +14,9 @@
 		<span uiEyebrow>{{ label() }}</span>
 		<div class="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2">
 			<h1
-				class="m-0 max-w-full font-display text-[46px] leading-[0.95] font-semibold tracking-[-0.05em] break-words text-fg md:text-[72px]"
+				#contactName
+				tabindex="-1"
+				class="m-0 max-w-full outline-none font-display text-[46px] leading-[0.95] font-semibold tracking-[-0.05em] break-words text-fg md:text-[72px]"
 			>
 				{{ current.contact.name }}
 			</h1>
@@ -39,6 +41,31 @@
 		<p class="m-0 text-sm text-fg-secondary">
 			Su parte de lo compartido, lo que me debe y los ajustes.
 		</p>
+		@if (current.payment.status !== "unpaid" || choices().length > 0) {
+		<div class="flex flex-wrap items-center gap-x-3 gap-y-2 md:justify-end">
+			<app-payment-state
+				class="text-sm"
+				[payment]="current.payment"
+				[versionNumber]="onlyPaidVersion()"
+			/>
+			@if (choices().length > 0) {
+			<button
+				uiButton
+				variant="secondary"
+				size="sm"
+				type="button"
+				[disabled]="isRefreshing() ? 'soft' : false"
+				[attr.aria-busy]="isRefreshing() || null"
+				(click)="openPayment()"
+			>
+				<span aria-hidden="true" class="material-icons !text-base"
+					>task_alt</span
+				>
+				Marcar como pagado
+			</button>
+			}
+		</div>
+		}
 		<div class="mt-1 flex flex-wrap gap-2 md:justify-end">
 			<button
 				uiButton
@@ -85,7 +112,7 @@
 </header>
 
 <div
-	class="mb-24 grid overflow-hidden rounded-page border border-line-hover bg-surface shadow-card min-[900px]:grid-cols-2"
+	class="grid overflow-hidden rounded-page border border-line-hover bg-surface shadow-card min-[900px]:grid-cols-2"
 >
 	<div
 		class="px-[18px] py-7 sm:px-8 min-[900px]:border-r min-[900px]:border-line min-[900px]:px-12 min-[900px]:py-11"
@@ -179,6 +206,33 @@
 			}
 		</app-summary-group>
 	</div>
+</div>
+
+<div class="mt-8 mb-24">
+	@if (history.hasValue()) { @if (hasHistory()) {
+	<app-history-timeline
+		[history]="history.value()"
+		(opened)="openVersion($event)"
+		(undone)="openUndo($event)"
+	/>
+	} } @else if (history.error()) {
+	<div
+		class="flex flex-wrap items-center justify-between gap-3 rounded-page border border-line-hover bg-surface px-[18px] py-4 sm:px-8"
+	>
+		<p class="m-0 text-row text-fg-secondary" role="status">
+			No pudimos cargar el historial.
+		</p>
+		<button
+			uiButton
+			variant="secondary"
+			type="button"
+			aria-label="Reintentar la carga del historial"
+			(click)="history.reload()"
+		>
+			Reintentar
+		</button>
+	</div>
+	}
 </div>
 } @else if (problem(); as current) {
 <h1 class="sr-only">Resumen por contacto de {{ label().toLowerCase() }}</h1>
