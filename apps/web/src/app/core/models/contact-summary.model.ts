@@ -38,11 +38,26 @@ export interface ContactSummaryGroup<Line> {
 	subtotal: number;
 }
 
+export type SummaryPaymentStatus = "unpaid" | "paid" | "underpaid" | "overpaid";
+
+export interface SummaryPayment {
+	status: SummaryPaymentStatus;
+	paid: number;
+	pending: number;
+}
+
+export interface SummaryVersionRef {
+	number: number;
+	total: number;
+	revision: string;
+}
+
 export interface LastSummaryEmail {
 	sentAt: string;
 	to: string;
 	cc: string[];
 	hasChanged: boolean;
+	version: SummaryVersionRef | null;
 }
 
 export interface ContactSummary {
@@ -53,9 +68,61 @@ export interface ContactSummary {
 	total: number;
 	closedAt: string | null;
 	lastEmail: LastSummaryEmail | null;
+	payment: SummaryPayment;
+	revision: string;
 }
 
 export interface ContactSummaryTotal {
 	contact: ContactSummaryContact;
 	total: number;
+	payment: SummaryPayment;
+}
+
+export interface SummaryHistoryVersion extends SummaryVersionRef {
+	createdAt: string;
+}
+
+export interface SummaryHistoryEmail {
+	id: string;
+	sentAt: string;
+	to: string;
+	cc: string[];
+	versionNumber: number | null;
+}
+
+export interface RecordedSummaryPayment {
+	id: string;
+	paidAt: string;
+	amount: number;
+	versionNumber: number;
+}
+
+export interface SummaryHistoryPayment extends RecordedSummaryPayment {
+	isLatest: boolean;
+}
+
+export interface SummaryHistory {
+	versions: SummaryHistoryVersion[];
+	emails: SummaryHistoryEmail[];
+	payments: SummaryHistoryPayment[];
+}
+
+export type SummaryVersionLine = Omit<
+	ContactSummaryLine,
+	"sectionId" | "sectionName"
+>;
+
+export type SummaryVersionAdjustment = Omit<
+	ContactSummaryAdjustment,
+	"sortOrder"
+>;
+
+export interface SummaryVersion {
+	number: number;
+	total: number;
+	createdAt: string;
+	contactName: string;
+	shared: ContactSummaryGroup<SummaryVersionLine>;
+	owed: ContactSummaryGroup<SummaryVersionLine>;
+	adjustments: ContactSummaryGroup<SummaryVersionAdjustment>;
 }

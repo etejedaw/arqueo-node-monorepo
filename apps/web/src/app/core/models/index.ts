@@ -25,7 +25,18 @@ export type {
 	ContactSummaryItem,
 	ContactSummaryLine,
 	ContactSummaryTotal,
-	LastSummaryEmail
+	LastSummaryEmail,
+	RecordedSummaryPayment,
+	SummaryHistory,
+	SummaryHistoryEmail,
+	SummaryHistoryPayment,
+	SummaryHistoryVersion,
+	SummaryPayment,
+	SummaryPaymentStatus,
+	SummaryVersion,
+	SummaryVersionAdjustment,
+	SummaryVersionLine,
+	SummaryVersionRef
 } from "./contact-summary.model";
 export type {
 	Creditor,
