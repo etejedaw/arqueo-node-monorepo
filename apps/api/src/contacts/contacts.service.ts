@@ -169,6 +169,24 @@ export class ContactsService {
 		return contact;
 	}
 
+	async lockForHistory(
+		manager: EntityManager,
+		userId: string,
+		id: string
+	): Promise<void> {
+		await manager.findOne("User", {
+			where: { id: userId },
+			withDeleted: true,
+			lock: { mode: "for_key_share" }
+		});
+		const contact = await manager.findOne(Contact, {
+			where: { id, ownerUserId: userId },
+			withDeleted: true,
+			lock: { mode: "for_no_key_update" }
+		});
+		if (!contact) throw new ContactNotFoundError(id);
+	}
+
 	private async lockOwnerEmails(
 		manager: EntityManager,
 		userId: string

@@ -79,6 +79,21 @@ export class PeriodsService {
 		return period;
 	}
 
+	async findOneForShare(
+		userId: string,
+		year: number,
+		month: number,
+		manager: EntityManager
+	): Promise<Period> {
+		return await this.lock(
+			userId,
+			year,
+			month,
+			manager,
+			"pessimistic_read"
+		);
+	}
+
 	async assertOpen(periodId: string, manager: EntityManager): Promise<void> {
 		const period = await manager.findOne(Period, {
 			where: { id: periodId },
