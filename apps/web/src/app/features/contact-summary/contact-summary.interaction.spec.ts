@@ -17,16 +17,19 @@ import { render, screen, waitFor, within } from "@testing-library/angular";
 import userEvent from "@testing-library/user-event";
 
 import { provideAppLocale } from "../../core/locale/app-locale";
-import { type ContactSummary } from "../../core/models";
+import { type ContactSummary, type SummaryHistory } from "../../core/models";
 import { UiToastContainer } from "../../shared/ui";
 import { ContactSummaryPage } from "./contact-summary-page/contact-summary-page";
 import { MonthContactsPage } from "./month-contacts-page/month-contacts-page";
 import { restoreCanvas, stubCanvas } from "./testing/canvas-double";
 import {
+	historyFixture,
 	lastEmailFixture,
 	lineFixture,
+	paidHistoryFixture,
 	PRICI_ID,
-	summaryFixture
+	summaryFixture,
+	versionFixture
 } from "./testing/contact-summary-fixtures";
 
 @Component({
@@ -39,6 +42,7 @@ class ContactSummaryHost {}
 
 const MONTH_URL = "/api/v1/periods/2026/12";
 const LIST_PATH = "/months/2026/12/contacts";
+const SUMMARY_URL = `${MONTH_URL}/contacts/${PRICI_ID}/summary`;
 const SUMMARY_PATH = `${LIST_PATH}/${PRICI_ID}`;
 
 describe("Contact summary interaction", () => {
@@ -50,6 +54,12 @@ describe("Contact summary interaction", () => {
 	let deletedIds: string[];
 	let emailsSent: number;
 	let writtenTexts: string[];
+	let history: SummaryHistory;
+	let historyDown: boolean;
+	let savedRevisions: string[];
+	let paidRevisions: string[];
+	let undonePayments: string[];
+	let conflict: string | null;
 
 	beforeEach(() => {
 		stored = summaryFixture();
@@ -58,6 +68,12 @@ describe("Contact summary interaction", () => {
 		sentBodies = [];
 		deletedIds = [];
 		emailsSent = 0;
+		history = historyFixture();
+		historyDown = false;
+		savedRevisions = [];
+		paidRevisions = [];
+		undonePayments = [];
+		conflict = null;
 		({ writtenTexts } = stubCanvas());
 		vi.stubGlobal(
 			"matchMedia",
@@ -102,7 +118,15 @@ describe("Contact summary interaction", () => {
 		}
 		if (method === "GET" && url === `${MONTH_URL}/contact-summaries`) {
 			return req.flush(
-				stored ? [{ contact: stored.contact, total: stored.total }] : []
+				stored
+					? [
+							{
+								contact: stored.contact,
+								total: stored.total,
+								payment: stored.payment
+							}
+						]
+					: []
 			);
 		}
 		if (
@@ -120,6 +144,50 @@ describe("Contact summary interaction", () => {
 			emailsSent += 1;
 			if (stored) {
 				stored.lastEmail = lastEmailFixture({ cc: body.cc });
+			}
+			return req.flush(null, { status: 204, statusText: "No Content" });
+		}
+		if (method === "GET" && url === `${SUMMARY_URL}/history`) {
+			return historyDown
+				? failure(req, 500, "INTERNAL_ERROR")
+				: req.flush(structuredClone(history));
+		}
+		if (method === "GET" && url === `${SUMMARY_URL}/versions/1`) {
+			return req.flush(versionFixture());
+		}
+		if (method === "POST" && url === `${SUMMARY_URL}/versions`) {
+			savedRevisions.push(body.revision);
+			return conflict
+				? failure(req, 409, conflict)
+				: req.flush({
+						number: 1,
+						total: 810000,
+						revision: "rev-current"
+					});
+		}
+		if (method === "POST" && url === `${SUMMARY_URL}/payments`) {
+			paidRevisions.push(body.revision);
+			if (conflict) {
+				return failure(req, 409, conflict);
+			}
+			history = paidHistoryFixture();
+			if (stored) {
+				stored.payment = { status: "paid", paid: 810000, pending: 0 };
+			}
+			return req.flush(history.payments[0]);
+		}
+		if (method === "DELETE" && url.startsWith(`${SUMMARY_URL}/payments/`)) {
+			undonePayments.push(url.split("/payments/")[1]);
+			if (conflict) {
+				return failure(req, 409, conflict);
+			}
+			history.payments = [];
+			if (stored) {
+				stored.payment = {
+					status: "unpaid",
+					paid: 0,
+					pending: stored.total
+				};
 			}
 			return req.flush(null, { status: 204, statusText: "No Content" });
 		}
@@ -406,8 +474,12 @@ describe("Contact summary interaction", () => {
 		);
 		expect(button).toHaveAttribute("aria-busy", "true");
 
+		expect(savedRevisions).toEqual([]);
 		closeMenu();
 		await waitFor(() => expect(button).not.toHaveAttribute("aria-busy"));
+		await untilVisible(() =>
+			expect(savedRevisions).toEqual(["rev-current"])
+		);
 		await user.click(button);
 		await waitFor(() => expect(share).toHaveBeenCalledTimes(2));
 		closeMenu();
@@ -434,6 +506,9 @@ describe("Contact summary interaction", () => {
 			await screen.findByText(/Descargamos la imagen/)
 		).toBeInTheDocument();
 		expect(click).toHaveBeenCalledOnce();
+		await untilVisible(() =>
+			expect(savedRevisions).toEqual(["rev-current"])
+		);
 	});
 
 	it("says nothing when the share menu is closed without sharing", async () => {
@@ -449,6 +524,8 @@ describe("Contact summary interaction", () => {
 		await waitFor(() => expect(button).not.toHaveAttribute("aria-busy"));
 		await new Promise(resolve => setTimeout(resolve, 50));
 
+		answerPending();
+		expect(savedRevisions).toEqual([]);
 		expect(
 			screen.queryByText(/No se pudo compartir|Descargamos/)
 		).not.toBeInTheDocument();
@@ -654,5 +731,298 @@ describe("Contact summary interaction", () => {
 			shared.getAllByText("su parte de una entrada que recibí")
 		).toHaveLength(1);
 		expect(shared.getByText("$315.000")).toBeInTheDocument();
+	});
+
+	function payButton() {
+		return screen.getByRole("button", { name: "Marcar como pagado" });
+	}
+
+	async function openPayDialog(user: ReturnType<typeof userEvent.setup>) {
+		await untilVisible(() =>
+			expect(payButton()).not.toHaveAttribute("aria-disabled")
+		);
+		await user.click(payButton());
+		return within(
+			await screen.findByRole("dialog", { name: "Marcar como pagado" })
+		);
+	}
+
+	it("keeps a shared summary as successful when it could not be saved", async () => {
+		const user = await openSummary();
+		stubSharing(() => Promise.resolve());
+		conflict = "SUMMARY_CHANGED";
+
+		await user.click(
+			screen.getByRole("button", { name: "Compartir resumen" })
+		);
+
+		await untilVisible(() =>
+			expect(
+				screen.getByText(/no quedó guardada en el historial/)
+			).toBeInTheDocument()
+		);
+		expect(
+			screen.queryByText(/No se pudo compartir/)
+		).not.toBeInTheDocument();
+	});
+
+	it.each([
+		["a closed month", { closedAt: "2027-01-02T12:00:00.000Z" }],
+		[
+			"a deactivated contact without email",
+			{
+				contact: {
+					id: PRICI_ID,
+					name: "Prici",
+					email: null,
+					deletedAt: "2026-12-10T12:00:00.000Z"
+				}
+			}
+		]
+	])("marks the current summary as paid in %s", async (_, extra) => {
+		stored = summaryFixture(extra);
+		const user = await openSummary();
+		expect(screen.queryByText(/Pagó|^Pagado$/)).not.toBeInTheDocument();
+		expect(
+			screen.queryByRole("region", { name: "Historial" })
+		).not.toBeInTheDocument();
+
+		const dialog = await openPayDialog(user);
+		expect(dialog.getByText("$810.000")).toBeInTheDocument();
+		expect(dialog.queryByRole("radio")).not.toBeInTheDocument();
+		await user.click(
+			dialog.getByRole("button", { name: "Marcar como pagado" })
+		);
+
+		await untilVisible(() =>
+			expect(screen.getByText("Pagado")).toBeInTheDocument()
+		);
+		expect(paidRevisions).toEqual(["rev-current"]);
+		expect(
+			screen.queryByRole("button", { name: "Marcar como pagado" })
+		).not.toBeInTheDocument();
+		expect(
+			screen.getByRole("region", { name: "Historial" })
+		).toBeInTheDocument();
+		await waitFor(() =>
+			expect(
+				screen.getByRole("heading", { level: 1, name: "Prici" })
+			).toHaveFocus()
+		);
+	});
+
+	it.each([
+		["Versión 1", "rev-1"],
+		["Resumen actual", "rev-current"]
+	])("pays %s when the summary changed since", async (name, revision) => {
+		history = historyFixture({
+			versions: [paidHistoryFixture().versions[1]],
+			emails: [paidHistoryFixture().emails[0]]
+		});
+		stored = summaryFixture({
+			lastEmail: lastEmailFixture({
+				hasChanged: true,
+				version: { number: 1, total: 800000, revision: "rev-1" }
+			})
+		});
+		const user = await openSummary();
+		const dialog = await openPayDialog(user);
+
+		await user.click(dialog.getByRole("radio", { name: new RegExp(name) }));
+		await user.click(
+			dialog.getByRole("button", { name: "Marcar como pagado" })
+		);
+
+		await untilVisible(() => expect(paidRevisions).toEqual([revision]));
+	});
+
+	it("pays a version that was only shared once the summary changed", async () => {
+		const shared = paidHistoryFixture().versions[0];
+		history = historyFixture({ versions: [shared] });
+		const user = await openSummary();
+		const dialog = await openPayDialog(user);
+
+		expect(
+			dialog.getByRole("radio", { name: /^Versión 2 Guardada el/ })
+		).toBeChecked();
+		await user.click(
+			dialog.getByRole("button", { name: "Marcar como pagado" })
+		);
+
+		await untilVisible(() => expect(paidRevisions).toEqual(["rev-2"]));
+	});
+
+	it("waits for the history before offering what to pay", async () => {
+		const user = await open(SUMMARY_PATH);
+		answer(httpTesting.expectOne(SUMMARY_URL));
+		await waitFor(() =>
+			expect(payButton()).toHaveAttribute("aria-disabled", "true")
+		);
+
+		await user.click(payButton());
+		expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+
+		await openPayDialog(user);
+	});
+
+	it("shows what is missing and offers only the current summary once the sent one is paid", async () => {
+		stored = summaryFixture({
+			payment: { status: "underpaid", paid: 800000, pending: 10000 },
+			lastEmail: lastEmailFixture({
+				hasChanged: true,
+				version: { number: 1, total: 800000, revision: "rev-1" }
+			})
+		});
+		history = paidHistoryFixture();
+		history.versions = history.versions.slice(1);
+		const user = await openSummary();
+		await untilVisible(() =>
+			expect(
+				screen.getByText("Pagó $800.000 (versión 1), faltan $10.000")
+			).toBeInTheDocument()
+		);
+
+		const dialog = await openPayDialog(user);
+		expect(dialog.queryByRole("radio")).not.toBeInTheDocument();
+		expect(dialog.getByText("Resumen actual")).toBeInTheDocument();
+		expect(
+			dialog.getByText(/Se registrará la diferencia:\s+\$10\.000\./)
+		).toBeInTheDocument();
+	});
+
+	it.each(["SUMMARY_CHANGED", "SUMMARY_ALREADY_PAID"])(
+		"closes the payment and shows the new summary after %s",
+		async code => {
+			const user = await openSummary();
+			const dialog = await openPayDialog(user);
+			conflict = code;
+			stored = summaryFixture({ total: 820000 });
+			history = paidHistoryFixture();
+
+			await user.click(
+				dialog.getByRole("button", { name: "Marcar como pagado" })
+			);
+
+			await untilVisible(() =>
+				expect(screen.getByText("$820.000")).toBeInTheDocument()
+			);
+			expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+			expect(
+				screen.getByRole("region", { name: "Historial" })
+			).toBeInTheDocument();
+		}
+	);
+
+	async function openPaidSummary() {
+		stored = summaryFixture({
+			payment: { status: "paid", paid: 810000, pending: 0 }
+		});
+		history = paidHistoryFixture();
+		const user = await openSummary();
+		await untilVisible(() =>
+			expect(
+				screen.getByRole("button", { name: "Deshacer pago" })
+			).toBeInTheDocument()
+		);
+		return user;
+	}
+
+	it("undoes the last payment after confirming it", async () => {
+		const user = await openPaidSummary();
+
+		await user.click(screen.getByRole("button", { name: "Deshacer pago" }));
+		const dialog = await screen.findByRole("dialog", {
+			name: "¿Deshacer este pago?"
+		});
+		expect(dialog).toHaveAccessibleDescription(/\$800\.000.*versión 1/);
+		expect(undonePayments).toEqual([]);
+		await user.click(
+			within(dialog).getByRole("button", { name: "Sí, deshacer pago" })
+		);
+
+		await untilVisible(() => expect(payButton()).toBeInTheDocument());
+		expect(undonePayments).toEqual(["p-1"]);
+		expect(screen.queryByText("Pagado")).not.toBeInTheDocument();
+		await waitFor(() =>
+			expect(
+				screen.getByRole("heading", { name: "Historial" })
+			).toHaveFocus()
+		);
+	});
+
+	it("opens what a version said when it was saved", async () => {
+		const user = await openPaidSummary();
+
+		await user.click(
+			screen.getAllByRole("button", { name: "Ver versión 1" })[0]
+		);
+		const dialog = within(
+			await screen.findByRole("dialog", { name: "Versión 1" })
+		);
+		await untilVisible(() =>
+			expect(dialog.getByText("Arriendo guardado")).toBeInTheDocument()
+		);
+		expect(dialog.getByText("$500.000")).toBeInTheDocument();
+	});
+
+	it("keeps the summary when the history fails, and loads it on retry", async () => {
+		historyDown = true;
+		const user = await openSummary();
+		await untilVisible(() =>
+			expect(
+				screen.getByText("No pudimos cargar el historial.")
+			).toBeInTheDocument()
+		);
+		expect(screen.getByText("$810.000")).toBeInTheDocument();
+		expect(payButton()).toBeInTheDocument();
+
+		historyDown = false;
+		history = paidHistoryFixture();
+		await user.click(
+			screen.getByRole("button", {
+				name: "Reintentar la carga del historial"
+			})
+		);
+		await untilVisible(() =>
+			expect(
+				screen.getByRole("region", { name: "Historial" })
+			).toBeInTheDocument()
+		);
+	});
+
+	it.each([
+		["Pagado", { status: "paid" as const, paid: 810000, pending: 0 }],
+		[
+			"Faltan $10.000",
+			{ status: "underpaid" as const, paid: 800000, pending: 10000 }
+		],
+		[
+			"$5.000 a favor",
+			{ status: "overpaid" as const, paid: 815000, pending: -5000 }
+		]
+	])("says %s in the contacts of the month", async (text, payment) => {
+		stored = summaryFixture({ payment });
+		await open(LIST_PATH);
+
+		await untilVisible(() =>
+			expect(
+				within(screen.getByRole("link", { name: /Prici/ })).getByText(
+					text
+				)
+			).toBeInTheDocument()
+		);
+	});
+
+	it("says nothing about payments in the contacts without any", async () => {
+		await open(LIST_PATH);
+
+		await untilVisible(() =>
+			expect(
+				screen.getByRole("link", { name: /Prici/ })
+			).toBeInTheDocument()
+		);
+		expect(
+			screen.queryByText(/Pagado|Faltan|a favor/)
+		).not.toBeInTheDocument();
 	});
 });
