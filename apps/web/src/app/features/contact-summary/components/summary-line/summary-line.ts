@@ -1,6 +1,14 @@
-import { ChangeDetectionStrategy, Component, input } from "@angular/core";
+import {
+	ChangeDetectionStrategy,
+	Component,
+	computed,
+	input
+} from "@angular/core";
 
-import { type ContactSummaryLine } from "../../../../core/models";
+import {
+	type ContactSummaryLine,
+	type SummaryVersionLine
+} from "../../../../core/models";
 import { ItemDatePipe } from "../../../../shared/utils/item-date-pipe";
 import { MoneyPipe } from "../../../../shared/utils/money-pipe";
 
@@ -15,24 +23,19 @@ import { MoneyPipe } from "../../../../shared/utils/money-pipe";
 				<p class="m-0 text-row break-words text-fg">
 					{{ line().description }}
 				</p>
-				<p class="m-0 mt-0.5 text-[13px] break-words text-fg-muted">
+				<p
+					class="m-0 mt-0.5 text-[13px] break-words text-fg-muted empty:hidden"
+				>
 					@if (line().date; as date) {
 						<time class="tabular-nums" [attr.datetime]="date">{{
 							date | itemDate
 						}}</time>
-						<span aria-hidden="true">{{ " · " }}</span>
 					}
-					<span>{{ line().sectionName }}</span>
-					@if (line().installment; as installment) {
-						<span aria-hidden="true">{{ " · " }}</span>
-						<span class="tabular-nums"
-							>cuota {{ installment.number }} de
-							{{ installment.total }}</span
-						>
-					}
-					@if (note()) {
-						<span aria-hidden="true">{{ " · " }}</span>
-						<span>{{ note() }}</span>
+					@for (detail of details(); track $index) {
+						@if (line().date || $index > 0) {
+							<span aria-hidden="true">{{ " · " }}</span>
+						}
+						<span class="tabular-nums">{{ detail }}</span>
 					}
 				</p>
 			</div>
@@ -68,6 +71,18 @@ import { MoneyPipe } from "../../../../shared/utils/money-pipe";
 	changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class SummaryLine {
-	readonly line = input.required<ContactSummaryLine>();
+	readonly line = input.required<ContactSummaryLine | SummaryVersionLine>();
 	readonly note = input("");
+
+	protected readonly details = computed(() => {
+		const line = this.line();
+		const { installment } = line;
+		return [
+			"sectionName" in line ? line.sectionName : "",
+			installment
+				? `cuota ${installment.number} de ${installment.total}`
+				: "",
+			this.note()
+		].filter(Boolean);
+	});
 }

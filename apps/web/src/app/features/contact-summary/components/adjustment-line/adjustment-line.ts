@@ -6,7 +6,7 @@ import {
 	output
 } from "@angular/core";
 
-import { type ContactSummaryAdjustment } from "../../../../core/models";
+import { type SummaryVersionAdjustment } from "../../../../core/models";
 import { injectPrivateMoney } from "../../../../shared/utils/private-money";
 
 @Component({
@@ -57,7 +57,7 @@ import { injectPrivateMoney } from "../../../../shared/utils/private-money";
 export class AdjustmentLine {
 	private readonly money = injectPrivateMoney();
 
-	readonly adjustment = input.required<ContactSummaryAdjustment>();
+	readonly adjustment = input.required<SummaryVersionAdjustment>();
 	readonly editable = input(true);
 	readonly opened = output<void>();
 
