@@ -162,3 +162,6 @@ tmp/
 # Astro and Wrangler
 .astro/
 .wrangler/
+
+apps/api/.docker/postgres/
+apps/api/.docker/postgres-test/
