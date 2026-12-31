@@ -15,6 +15,7 @@ import {
 	monthPath
 } from "../../../shared/utils/month-calendar";
 import { LoadFailure } from "../components/load-failure/load-failure";
+import { PaymentState } from "../components/payment-state/payment-state";
 import { ContactSummaryService } from "../contact-summary";
 import { injectRouteMonth } from "../inject-route-month";
 import { loadProblem } from "../load-problem";
@@ -24,6 +25,7 @@ import { loadProblem } from "../load-problem";
 	imports: [
 		LoadFailure,
 		MoneyPipe,
+		PaymentState,
 		RouterLink,
 		UiEmptyState,
 		UiEyebrow,
