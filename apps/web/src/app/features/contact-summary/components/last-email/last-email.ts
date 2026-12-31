@@ -5,20 +5,8 @@ import {
 	input
 } from "@angular/core";
 
-import { APP_LOCALE } from "../../../../core/locale/app-locale";
 import { type LastSummaryEmail } from "../../../../core/models";
-import { todayInSantiago } from "../../../../shared/utils/month-calendar";
-
-const SHORT_DAY = {
-	timeZone: "America/Santiago",
-	day: "numeric",
-	month: "short"
-} as const;
-const DAY = new Intl.DateTimeFormat(APP_LOCALE, SHORT_DAY);
-const DAY_WITH_YEAR = new Intl.DateTimeFormat(APP_LOCALE, {
-	...SHORT_DAY,
-	year: "numeric"
-});
+import { formatEventDay } from "../../event-day";
 
 @Component({
 	selector: "app-last-email",
@@ -39,11 +27,6 @@ export class LastEmail {
 	protected readonly delivery = computed(() => {
 		const { sentAt, to, cc } = this.sent();
 		const copies = cc.length > 0 ? `, con copia a ${cc.join(", ")}` : "";
-		return `Enviado el ${formatSentDay(new Date(sentAt))} a ${to}${copies}`;
+		return `Enviado el ${formatEventDay(sentAt)} a ${to}${copies}`;
 	});
-}
-
-function formatSentDay(sentAt: Date): string {
-	const isThisYear = todayInSantiago(sentAt).year === todayInSantiago().year;
-	return (isThisYear ? DAY : DAY_WITH_YEAR).format(sentAt);
 }
