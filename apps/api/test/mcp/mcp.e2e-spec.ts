@@ -1,5 +1,4 @@
-import { EmailLogService } from "../../src/email-log/email-log.service";
-import { api, testApp, useTestApp } from "../helpers/app.helper";
+import { api, useTestApp } from "../helpers/app.helper";
 import { createUserWithSession } from "../helpers/auth.helper";
 import {
 	createContact,
@@ -172,25 +171,29 @@ describe("list_contacts", () => {
 describe("get_contact_summary", () => {
 	it("answers the same data as the endpoint", async () => {
 		const { user, authorization } = await connectUser();
-		const contact = await createContact(user.id);
+		const contact = await createContact(user.id, {
+			email: "prici@example.com"
+		});
 		const period = await createPeriod(user.id, YEAR, MONTH);
 		const home = await createSection(period.id, {
 			shareValue: 50,
 			defaultContactId: contact.id
 		});
 		await createTransaction(home.id, { amount: 950_000 });
-		await testApp().get(EmailLogService).record(user.id, {
-			contactId: contact.id,
-			periodId: period.id,
-			recipient: "prici@example.com",
-			copies: [],
-			fingerprint: "sent"
-		});
-		const response = await api()
-			.get(
-				`/api/v1/periods/${YEAR}/${MONTH}/contacts/${contact.id}/summary`
-			)
-			.set("Authorization", authorization);
+		const summaryPath = `/api/v1/periods/${YEAR}/${MONTH}/contacts/${contact.id}/summary`;
+		await api()
+			.post(`${summaryPath}/email`)
+			.set("Authorization", authorization)
+			.expect(204);
+		const readSummary = () =>
+			api().get(summaryPath).set("Authorization", authorization);
+		const sent = (await readSummary()).body as { revision: string };
+		await api()
+			.post(`${summaryPath}/payments`)
+			.set("Authorization", authorization)
+			.send({ revision: sent.revision })
+			.expect(201);
+		const response = await readSummary();
 
 		const result = await callTool("get_contact_summary", {
 			year: YEAR,
@@ -198,9 +201,13 @@ describe("get_contact_summary", () => {
 			contactId: contact.id
 		});
 
-		const { lastEmail, ...summary } = response.body as {
+		const { lastEmail, payment, revision, ...summary } = response.body as {
 			lastEmail: unknown;
+			payment: unknown;
+			revision: string;
 		};
+		expect(revision).toBe(sent.revision);
+		expect(payment).toEqual({ status: "paid", paid: 475_000, pending: 0 });
 		expect(lastEmail).toMatchObject({ to: "prici@example.com" });
 		expect(toolBody(result)).toEqual(summary);
 		expect(summary).toMatchObject({ total: 475_000 });

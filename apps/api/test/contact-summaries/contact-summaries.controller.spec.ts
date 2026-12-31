@@ -5,6 +5,7 @@ import type { AuthUser } from "../../src/auth/interfaces/auth-user.interface";
 import { RouteThrottlerGuard } from "../../src/common/throttling/route-throttler.guard";
 import { ContactSummariesController } from "../../src/contact-summaries/contact-summaries.controller";
 import { ContactSummariesService } from "../../src/contact-summaries/contact-summaries.service";
+import { SummaryHistoryService } from "../../src/contact-summaries/summary-history.service";
 import { MailSendError } from "../../src/mail/mail.errors";
 import { MailService } from "../../src/mail/mail.service";
 import { SUMMARY } from "../helpers/contact-summary.helper";
@@ -25,9 +26,9 @@ describe("ContactSummariesController", () => {
 		findOneWithLastEmail: jest.fn().mockResolvedValue(SUMMARY),
 		findOneToSend: jest
 			.fn()
-			.mockResolvedValue({ to: "prici@example.com", summary: SUMMARY }),
-		recordEmail: jest.fn()
+			.mockResolvedValue({ to: "prici@example.com", summary: SUMMARY })
 	};
+	const summaryHistoryService = { recordEmail: jest.fn() };
 	const mailService = { send: jest.fn() };
 
 	beforeEach(async () => {
@@ -38,6 +39,10 @@ describe("ContactSummariesController", () => {
 				{
 					provide: ContactSummariesService,
 					useValue: contactSummariesService
+				},
+				{
+					provide: SummaryHistoryService,
+					useValue: summaryHistoryService
 				},
 				{ provide: MailService, useValue: mailService }
 			]
@@ -100,7 +105,7 @@ describe("ContactSummariesController", () => {
 		await expect(
 			controller.sendByEmail(USER, 2026, 12, CONTACT_ID, {})
 		).rejects.toBeInstanceOf(MailSendError);
-		expect(contactSummariesService.recordEmail).not.toHaveBeenCalled();
+		expect(summaryHistoryService.recordEmail).not.toHaveBeenCalled();
 	});
 
 	it("records the summary it sent, once the mail server accepted it", async () => {
@@ -108,15 +113,16 @@ describe("ContactSummariesController", () => {
 
 		await controller.sendByEmail(USER, 2026, 12, CONTACT_ID, { cc });
 
-		expect(contactSummariesService.recordEmail).toHaveBeenCalledTimes(1);
-		expect(contactSummariesService.recordEmail).toHaveBeenCalledWith(
+		expect(summaryHistoryService.recordEmail).toHaveBeenCalledTimes(1);
+		expect(summaryHistoryService.recordEmail).toHaveBeenCalledWith(
 			USER.id,
+			{ year: 2026, month: 12 },
 			{ to: "prici@example.com", summary: SUMMARY },
 			cc
 		);
 		expect(contactSummariesService.findOneToSend).toHaveBeenCalledTimes(1);
 		expect(mailService.send.mock.invocationCallOrder[0]).toBeLessThan(
-			contactSummariesService.recordEmail.mock.invocationCallOrder[0]
+			summaryHistoryService.recordEmail.mock.invocationCallOrder[0]
 		);
 	});
 });

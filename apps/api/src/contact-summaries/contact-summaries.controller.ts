@@ -27,16 +27,18 @@ import { MailService } from "../mail/mail.service";
 import { ContactSummariesService } from "./contact-summaries.service";
 import { SendSummaryDto } from "./dto/send-summary.dto";
 import { composeSummaryEmail } from "./helpers/compose-summary-email.helper";
-import type { ContactSummary } from "./interfaces/contact-summary.interface";
+import type { ContactSummaryWithPayment } from "./interfaces/contact-summary-with-payment.interface";
 import type { EmailedContactSummary } from "./interfaces/emailed-contact-summary.interface";
 import { ContactTotalResponse } from "./responses/contact-total.response";
 import { EmailedContactSummaryResponse } from "./responses/emailed-contact-summary.response";
+import { SummaryHistoryService } from "./summary-history.service";
 import { renderSummaryEmail } from "./utils/render-summary-email";
 
 @Controller("periods/:year/:month")
 export class ContactSummariesController {
 	constructor(
 		private readonly contactSummariesService: ContactSummariesService,
+		private readonly summaryHistoryService: SummaryHistoryService,
 		private readonly mailService: MailService
 	) {}
 
@@ -47,7 +49,7 @@ export class ContactSummariesController {
 		@CurrentUser() user: AuthUser,
 		@Param("year", ParseIntPipe) year: number,
 		@Param("month", ParseIntPipe) month: number
-	): Promise<ContactSummary[]> {
+	): Promise<ContactSummaryWithPayment[]> {
 		return await this.contactSummariesService.findAll(user.id, year, month);
 	}
 
@@ -103,8 +105,9 @@ export class ContactSummariesController {
 			cc: copies,
 			replyTo: { name: user.name, address: user.email }
 		});
-		await this.contactSummariesService.recordEmail(
+		await this.summaryHistoryService.recordEmail(
 			user.id,
+			{ year, month },
 			sendable,
 			copies
 		);

@@ -27,8 +27,17 @@ export class DebtNotFoundError extends DomainError {
 	}
 }
 
+export class SummaryChangedError extends DomainError {
+	readonly code = "SUMMARY_CHANGED";
+
+	constructor() {
+		super("The summary changed: reload it and try again");
+	}
+}
+
 export const ContactSummariesErrorsFilter = createErrorsFilter([
 	[ContactSummaryOutOfRangeError, HttpStatus.UNPROCESSABLE_ENTITY],
 	[ContactWithoutEmailError, HttpStatus.CONFLICT],
+	[SummaryChangedError, HttpStatus.CONFLICT],
 	[DebtNotFoundError, HttpStatus.NOT_FOUND]
 ]);

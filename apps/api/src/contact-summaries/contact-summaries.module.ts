@@ -8,6 +8,7 @@ import { MailModule } from "../mail/mail.module";
 import { PeriodsModule } from "../periods/periods.module";
 import { SectionNoticesModule } from "../section-notices/section-notices.module";
 import { SectionsModule } from "../sections/sections.module";
+import { SummaryVersionsModule } from "../summary-versions/summary-versions.module";
 import { TransactionsModule } from "../transactions/transactions.module";
 import { UsersModule } from "../users/users.module";
 import { ContactSummariesController } from "./contact-summaries.controller";
@@ -16,6 +17,8 @@ import { ContactSummariesService } from "./contact-summaries.service";
 import { DebtsController } from "./debts.controller";
 import { DebtsService } from "./debts.service";
 import { SectionNoticesMailerService } from "./section-notices-mailer.service";
+import { SummaryHistoryController } from "./summary-history.controller";
+import { SummaryHistoryService } from "./summary-history.service";
 
 @Module({
 	imports: [
@@ -27,13 +30,19 @@ import { SectionNoticesMailerService } from "./section-notices-mailer.service";
 		UsersModule,
 		MailModule,
 		EmailLogModule,
-		SectionNoticesModule
+		SectionNoticesModule,
+		SummaryVersionsModule
 	],
-	controllers: [ContactSummariesController, DebtsController],
+	controllers: [
+		ContactSummariesController,
+		DebtsController,
+		SummaryHistoryController
+	],
 	providers: [
 		ContactSummariesService,
 		DebtsService,
 		SectionNoticesMailerService,
+		SummaryHistoryService,
 		{ provide: APP_FILTER, useClass: ContactSummariesErrorsFilter }
 	],
 	exports: [ContactSummariesService]

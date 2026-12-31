@@ -4,7 +4,8 @@ import {
 	ContactSummariesErrorsFilter,
 	ContactSummaryOutOfRangeError,
 	ContactWithoutEmailError,
-	DebtNotFoundError
+	DebtNotFoundError,
+	SummaryChangedError
 } from "../../src/contact-summaries/contact-summaries.errors";
 
 describe("contact-summaries errors", () => {
@@ -63,6 +64,26 @@ describe("contact-summaries errors", () => {
 			statusCode: 404,
 			code: "DEBT_NOT_FOUND",
 			message: "There is nothing to show for that person or month"
+		});
+	});
+
+	it("answers SUMMARY_CHANGED with status 409", () => {
+		const json = jest.fn();
+		const status = jest.fn(() => ({ json }));
+		const host = {
+			switchToHttp: () => ({ getResponse: () => ({ status }) })
+		} as unknown as ArgumentsHost;
+
+		new ContactSummariesErrorsFilter().catch(
+			new SummaryChangedError(),
+			host
+		);
+
+		expect(status).toHaveBeenCalledWith(409);
+		expect(json).toHaveBeenCalledWith({
+			statusCode: 409,
+			code: "SUMMARY_CHANGED",
+			message: "The summary changed: reload it and try again"
 		});
 	});
 });

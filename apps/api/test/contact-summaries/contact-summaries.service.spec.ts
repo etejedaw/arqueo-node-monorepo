@@ -1,4 +1,3 @@
-import { Logger } from "@nestjs/common";
 import { Test } from "@nestjs/testing";
 import { DataSource } from "typeorm";
 
@@ -12,6 +11,8 @@ import { EmailLogService } from "../../src/email-log/email-log.service";
 import { PeriodNotFoundError } from "../../src/periods/periods.errors";
 import { PeriodsService } from "../../src/periods/periods.service";
 import { SectionsService } from "../../src/sections/sections.service";
+import { SummaryPaymentsService } from "../../src/summary-versions/summary-payments.service";
+import { SummaryVersionsService } from "../../src/summary-versions/summary-versions.service";
 import { TransactionsService } from "../../src/transactions/transactions.service";
 
 const USER_ID = "3f1c2a9e-6b1d-4c3e-9a7f-2d5e8b0c4a11";
@@ -60,7 +61,10 @@ describe("ContactSummariesService", () => {
 	const sectionsService = { findAllByPeriod: jest.fn() };
 	const transactionsService = { findAllByPeriod: jest.fn() };
 	const adjustmentsService = { findAllByPeriod: jest.fn() };
-	const emailLogService = { record: jest.fn(), findLatest: jest.fn() };
+	const emailLogService = { findLatest: jest.fn() };
+	const summaryVersionsService = { findById: jest.fn() };
+	const summaryPaymentsService = { findStates: jest.fn() };
+	const UNPAID = { status: "unpaid", paid: 0, pending: 600 };
 
 	beforeEach(async () => {
 		jest.clearAllMocks();
@@ -70,6 +74,7 @@ describe("ContactSummariesService", () => {
 		sectionsService.findAllByPeriod.mockResolvedValue([SECTION]);
 		transactionsService.findAllByPeriod.mockResolvedValue([ROW]);
 		adjustmentsService.findAllByPeriod.mockResolvedValue([ADJUSTMENT]);
+		summaryPaymentsService.findStates.mockResolvedValue([UNPAID, UNPAID]);
 		const moduleRef = await Test.createTestingModule({
 			providers: [
 				ContactSummariesService,
@@ -79,7 +84,15 @@ describe("ContactSummariesService", () => {
 				{ provide: SectionsService, useValue: sectionsService },
 				{ provide: TransactionsService, useValue: transactionsService },
 				{ provide: AdjustmentsService, useValue: adjustmentsService },
-				{ provide: EmailLogService, useValue: emailLogService }
+				{ provide: EmailLogService, useValue: emailLogService },
+				{
+					provide: SummaryVersionsService,
+					useValue: summaryVersionsService
+				},
+				{
+					provide: SummaryPaymentsService,
+					useValue: summaryPaymentsService
+				}
 			]
 		}).compile();
 
@@ -116,6 +129,18 @@ describe("ContactSummariesService", () => {
 				[ANA.id, 50],
 				[PRICI.id, 600]
 			]);
+			expect(summaries.map(({ payment }) => payment)).toEqual([
+				UNPAID,
+				UNPAID
+			]);
+			expect(summaryPaymentsService.findStates).toHaveBeenCalledWith(
+				manager,
+				PERIOD.id,
+				[
+					{ contactId: ANA.id, total: 50 },
+					{ contactId: PRICI.id, total: 600 }
+				]
+			);
 			expect(contactsService.findAll).toHaveBeenCalledWith(
 				USER_ID,
 				"all",
@@ -165,6 +190,12 @@ describe("ContactSummariesService", () => {
 			dataSource.transaction.mockClear();
 			emailLogService.findLatest.mockResolvedValue({
 				...SENT,
+				versionId: "version-1",
+				fingerprint: fingerprintSummary(summary)
+			});
+			summaryVersionsService.findById.mockResolvedValue({
+				number: 1,
+				total: 600,
 				fingerprint: fingerprintSummary(summary)
 			});
 
@@ -179,8 +210,21 @@ describe("ContactSummariesService", () => {
 				sentAt: SENT.createdAt,
 				to: SENT.recipient,
 				cc: SENT.copies,
-				hasChanged: false
+				hasChanged: false,
+				version: {
+					number: 1,
+					total: 600,
+					revision: fingerprintSummary(summary)
+				}
 			});
+			expect(unchanged).toMatchObject({
+				payment: UNPAID,
+				revision: fingerprintSummary(summary)
+			});
+			expect(summaryVersionsService.findById).toHaveBeenCalledWith(
+				manager,
+				"version-1"
+			);
 			expect(emailLogService.findLatest).toHaveBeenCalledWith(
 				PERIOD.id,
 				PRICI.id,
@@ -200,51 +244,30 @@ describe("ContactSummariesService", () => {
 			expect(changed.lastEmail?.hasChanged).toBe(true);
 		});
 
+		it("answers no version for an email sent before versions existed", async () => {
+			emailLogService.findLatest.mockResolvedValue({
+				...SENT,
+				versionId: null,
+				fingerprint: "old"
+			});
+
+			const { lastEmail } = await service.findOneWithLastEmail(
+				USER_ID,
+				2026,
+				12,
+				PRICI.id
+			);
+
+			expect(lastEmail?.version).toBeNull();
+			expect(summaryVersionsService.findById).not.toHaveBeenCalled();
+		});
+
 		it("answers null when it was never sent", async () => {
 			emailLogService.findLatest.mockResolvedValue(null);
 
 			await expect(
 				service.findOneWithLastEmail(USER_ID, 2026, 12, PRICI.id)
 			).resolves.toMatchObject({ total: 600, lastEmail: null });
-		});
-	});
-
-	describe("recordEmail", () => {
-		const TO = "prici@example.com";
-
-		it("records the fingerprint of the same summary, without reading it again", async () => {
-			const summary = await service.findOne(USER_ID, 2026, 12, PRICI.id);
-			dataSource.transaction.mockClear();
-
-			await service.recordEmail(USER_ID, { to: TO, summary }, []);
-
-			expect(emailLogService.record).toHaveBeenCalledWith(USER_ID, {
-				contactId: PRICI.id,
-				periodId: PERIOD.id,
-				recipient: TO,
-				copies: [],
-				fingerprint: fingerprintSummary(summary)
-			});
-			expect(dataSource.transaction).not.toHaveBeenCalled();
-		});
-
-		it("only logs a failure, because the email cannot be undone", async () => {
-			const logged = jest
-				.spyOn(Logger.prototype, "error")
-				.mockImplementation();
-			const failure = new Error("gone");
-			emailLogService.record.mockRejectedValueOnce(failure);
-			const summary = await service.findOne(USER_ID, 2026, 12, PRICI.id);
-
-			await expect(
-				service.recordEmail(USER_ID, { to: TO, summary }, [])
-			).resolves.toBeUndefined();
-
-			expect(logged).toHaveBeenCalledWith(
-				expect.stringContaining("could not be recorded"),
-				failure
-			);
-			logged.mockRestore();
 		});
 	});
 

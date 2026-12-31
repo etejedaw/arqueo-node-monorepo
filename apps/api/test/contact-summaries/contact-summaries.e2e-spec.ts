@@ -166,6 +166,8 @@ describe("GET /api/v1/periods/:year/:month/contacts/:contactId/summary", () => {
 			},
 			total: 810_000,
 			closedAt: null,
+			payment: { status: "unpaid", paid: 0, pending: 810_000 },
+			revision: expect.stringMatching(/^[0-9a-f]{64}$/) as string,
 			lastEmail: null
 		});
 	});
@@ -293,6 +295,8 @@ describe("GET /api/v1/periods/:year/:month/contacts/:contactId/summary", () => {
 			adjustments: { lines: [], subtotal: 0 },
 			total: 0,
 			closedAt: null,
+			payment: { status: "unpaid", paid: 0, pending: 0 },
+			revision: expect.any(String) as string,
 			lastEmail: null
 		});
 	});
@@ -390,7 +394,12 @@ describe("the last email of a summary", () => {
 			sentAt: expect.any(String) as string,
 			to: EMAIL,
 			cc: ["ana@example.com"],
-			hasChanged: false
+			hasChanged: false,
+			version: {
+				number: 1,
+				total: 475_000,
+				revision: expect.any(String) as string
+			}
 		});
 		expect(
 			Math.abs(new Date(sent?.sentAt ?? 0).getTime() - before)
@@ -703,7 +712,8 @@ describe("GET /api/v1/periods/:year/:month/contact-summaries", () => {
 					email: null,
 					deletedAt: null
 				},
-				total: 0
+				total: 0,
+				payment: { status: "unpaid", paid: 0, pending: 0 }
 			},
 			{
 				contact: {
@@ -712,7 +722,8 @@ describe("GET /api/v1/periods/:year/:month/contact-summaries", () => {
 					email: null,
 					deletedAt: expect.any(String) as string
 				},
-				total: 300
+				total: 300,
+				payment: { status: "unpaid", paid: 0, pending: 300 }
 			},
 			{
 				contact: {
@@ -721,7 +732,8 @@ describe("GET /api/v1/periods/:year/:month/contact-summaries", () => {
 					email: null,
 					deletedAt: null
 				},
-				total: 500
+				total: 500,
+				payment: { status: "unpaid", paid: 0, pending: 500 }
 			}
 		]);
 	});

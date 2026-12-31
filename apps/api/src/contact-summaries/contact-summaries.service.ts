@@ -1,4 +1,4 @@
-import { Injectable, Logger } from "@nestjs/common";
+import { Injectable } from "@nestjs/common";
 import { DataSource, EntityManager } from "typeorm";
 
 import { AdjustmentsService } from "../adjustments/adjustments.service";
@@ -6,12 +6,15 @@ import { ContactsService } from "../contacts/contacts.service";
 import { EmailLogService } from "../email-log/email-log.service";
 import { PeriodsService } from "../periods/periods.service";
 import { SectionsService } from "../sections/sections.service";
+import { SummaryPaymentsService } from "../summary-versions/summary-payments.service";
+import { SummaryVersionsService } from "../summary-versions/summary-versions.service";
 import { TransactionsService } from "../transactions/transactions.service";
 import { ContactWithoutEmailError } from "./contact-summaries.errors";
 import { fingerprintSummary } from "./helpers/fingerprint-summary.helper";
 import { hasLines, summarizeContact } from "./helpers/summarize-contact.helper";
 import type { ContactMonth } from "./interfaces/contact-month.interface";
 import type { ContactSummary } from "./interfaces/contact-summary.interface";
+import type { ContactSummaryWithPayment } from "./interfaces/contact-summary-with-payment.interface";
 import type { EmailedContactSummary } from "./interfaces/emailed-contact-summary.interface";
 import type { MonthContactSummary } from "./interfaces/month-contact-summary.interface";
 import type { PeriodSummary } from "./interfaces/period-summary.interface";
@@ -21,8 +24,6 @@ import type { SummaryPeriod } from "./interfaces/summary-period.interface";
 
 @Injectable()
 export class ContactSummariesService {
-	private readonly logger = new Logger(ContactSummariesService.name);
-
 	constructor(
 		private readonly dataSource: DataSource,
 		private readonly periodsService: PeriodsService,
@@ -30,32 +31,45 @@ export class ContactSummariesService {
 		private readonly sectionsService: SectionsService,
 		private readonly transactionsService: TransactionsService,
 		private readonly adjustmentsService: AdjustmentsService,
-		private readonly emailLogService: EmailLogService
+		private readonly emailLogService: EmailLogService,
+		private readonly summaryVersionsService: SummaryVersionsService,
+		private readonly summaryPaymentsService: SummaryPaymentsService
 	) {}
 
 	async findAll(
 		userId: string,
 		year: number,
 		month: number
-	): Promise<ContactSummary[]> {
+	): Promise<ContactSummaryWithPayment[]> {
 		return await this.dataSource.transaction(
 			"REPEATABLE READ",
 			async manager => {
-				const contactMonth = await this.findMonth(
-					manager,
+				const period = await this.periodsService.findOne(
 					userId,
 					year,
-					month
+					month,
+					manager
 				);
+				const contactMonth = await this.readPeriod(manager, period);
 				const contacts = await this.contactsService.findAll(
 					userId,
 					"all",
 					manager
 				);
 
-				return contacts
+				const summaries = contacts
 					.map(contact => summarizeContact(contact, contactMonth))
 					.filter(summary => hasLines(summary));
+				const payments = await this.summaryPaymentsService.findStates(
+					manager,
+					period.id,
+					summaries.map(totalOf)
+				);
+
+				return summaries.map((summary, index) => ({
+					...summary,
+					payment: payments[index]
+				}));
 			}
 		);
 	}
@@ -95,14 +109,33 @@ export class ContactSummariesService {
 					manager
 				);
 
+				const version = email?.versionId
+					? await this.summaryVersionsService.findById(
+							manager,
+							email.versionId
+						)
+					: null;
+				const [payment] = await this.summaryPaymentsService.findStates(
+					manager,
+					summary.periodId,
+					[totalOf(summary)]
+				);
+				const revision = fingerprintSummary(summary);
+
 				return {
 					...summary,
+					payment,
+					revision,
 					lastEmail: email && {
 						sentAt: email.createdAt,
 						to: email.recipient,
 						cc: email.copies,
-						hasChanged:
-							email.fingerprint !== fingerprintSummary(summary)
+						hasChanged: email.fingerprint !== revision,
+						version: version && {
+							number: version.number,
+							total: version.total,
+							revision: version.fingerprint
+						}
 					}
 				};
 			}
@@ -144,29 +177,6 @@ export class ContactSummariesService {
 		return { to: email, summary };
 	}
 
-	async recordEmail(
-		userId: string,
-		{ to, summary }: SendableSummary,
-		copies: string[]
-	): Promise<void> {
-		const { contact, periodId } = summary;
-
-		try {
-			await this.emailLogService.record(userId, {
-				contactId: contact.id,
-				periodId,
-				recipient: to,
-				copies,
-				fingerprint: fingerprintSummary(summary)
-			});
-		} catch (error) {
-			this.logger.error(
-				`Summary of contact ${contact.id} in period ${periodId} was sent but could not be recorded`,
-				error
-			);
-		}
-	}
-
 	private async readOne(
 		manager: EntityManager,
 		userId: string,
@@ -194,22 +204,6 @@ export class ContactSummariesService {
 		};
 	}
 
-	private async findMonth(
-		manager: EntityManager,
-		userId: string,
-		year: number,
-		month: number
-	): Promise<ContactMonth> {
-		const period = await this.periodsService.findOne(
-			userId,
-			year,
-			month,
-			manager
-		);
-
-		return await this.readPeriod(manager, period);
-	}
-
 	private async readPeriod(
 		manager: EntityManager,
 		{ id, closedAt }: SummaryPeriod
@@ -224,4 +218,8 @@ export class ContactSummariesService {
 			)
 		};
 	}
+}
+
+function totalOf({ contact, total }: ContactSummary) {
+	return { contactId: contact.id, total };
 }
