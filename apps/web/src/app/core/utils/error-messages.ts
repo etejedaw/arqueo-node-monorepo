@@ -59,6 +59,12 @@ export const ERROR_MESSAGES: Readonly<Record<string, string>> = {
 	INVALID_SHARE: "La parte no es válida para ese tipo de reparto.",
 	SUMMARY_OUT_OF_RANGE:
 		"Un total del resumen del mes está fuera del rango permitido.",
+	SUMMARY_CHANGED:
+		"El resumen cambió. Revisa cómo quedó e inténtalo de nuevo.",
+	SUMMARY_ALREADY_PAID: "Ese resumen ya está pagado.",
+	SUMMARY_VERSION_NOT_FOUND: "Esa versión del resumen ya no existe.",
+	PAYMENT_NOT_LATEST: "Solo se puede deshacer el último pago.",
+	PAYMENT_NOT_FOUND: "Ese pago ya no existe.",
 	TRANSACTION_NOT_FOUND: "El asiento ya no existe.",
 	TRANSACTION_ITEM_NOT_FOUND: "El ítem ya no existe.",
 	TRANSACTION_AMOUNT_FROM_ITEMS:
