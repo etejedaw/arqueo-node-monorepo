@@ -46,6 +46,7 @@ import { ReleasesModule } from "./releases/releases.module";
 import { SectionNoticesModule } from "./section-notices/section-notices.module";
 import { SectionsModule } from "./sections/sections.module";
 import { SecurityLogModule } from "./security-log/security-log.module";
+import { SummaryVersionsModule } from "./summary-versions/summary-versions.module";
 import { TransactionsModule } from "./transactions/transactions.module";
 import { UsersModule } from "./users/users.module";
 
@@ -84,7 +85,8 @@ import { UsersModule } from "./users/users.module";
 		ReleasesModule,
 		SectionNoticesModule,
 		SecurityLogModule,
-		EmailLogModule
+		EmailLogModule,
+		SummaryVersionsModule
 	],
 	controllers: [],
 	providers: [

@@ -1,0 +1,1 @@
+export const MAX_VERSION_NUMBER = 2_147_483_647;

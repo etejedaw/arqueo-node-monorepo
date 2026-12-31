@@ -1,7 +1,10 @@
 import { DataSource } from "typeorm";
 
 import { migrations } from "../../src/database/migrations";
+import { CreateSummaryVersions1798756356061 } from "../../src/database/migrations/1798756356061-CreateSummaryVersions";
 import { testApp, useTestApp } from "../helpers/app.helper";
+import { createUserWithSession } from "../helpers/auth.helper";
+import { createContact, createPeriod } from "../helpers/factories.helper";
 
 const MIGRATIONS_TABLE = "migrations";
 
@@ -212,7 +215,7 @@ describe("Database migrations", () => {
 	});
 
 	describe("foreign keys to contacts", () => {
-		it("wait for the end of the transaction and never cascade, except the pending notices and the log of sent emails", async () => {
+		it("wait for the end of the transaction and never cascade, except the pending notices, the log of sent emails and the versions of a summary", async () => {
 			const constraints = await dataSource().query<
 				{ name: string; definition: string }[]
 			>(
@@ -228,12 +231,15 @@ describe("Database migrations", () => {
 				"fk_expense_splits_contact_id",
 				"fk_section_notices_contact_id",
 				"fk_sections_default_contact_id",
+				"fk_summary_payments_contact_id",
+				"fk_summary_versions_contact_id",
 				"fk_transaction_series_debtor_contact_id",
 				"fk_transactions_contact_id"
 			]);
 			const CASCADING = [
 				"fk_email_log_contact_id",
-				"fk_section_notices_contact_id"
+				"fk_section_notices_contact_id",
+				"fk_summary_versions_contact_id"
 			];
 			for (const { name, definition } of constraints)
 				expect(definition).toMatch(
@@ -241,6 +247,82 @@ describe("Database migrations", () => {
 						? /REFERENCES contacts\(id\) ON DELETE CASCADE$/
 						: /REFERENCES contacts\(id\) DEFERRABLE INITIALLY DEFERRED$/
 				);
+		});
+	});
+
+	describe("summary_versions and summary_payments", () => {
+		it("have their primary keys, uniques and foreign keys", async () => {
+			expect(await constraintsOf("summary_versions")).toEqual([
+				{
+					name: "fk_summary_versions_contact_id",
+					definition:
+						"FOREIGN KEY (contact_id) REFERENCES contacts(id) ON DELETE CASCADE"
+				},
+				{
+					name: "fk_summary_versions_period_id",
+					definition:
+						"FOREIGN KEY (period_id) REFERENCES periods(id) ON DELETE CASCADE"
+				},
+				{ name: "pk_summary_versions", definition: "PRIMARY KEY (id)" },
+				{
+					name: "uq_summary_versions_period_id_contact_id_fingerprint",
+					definition: "UNIQUE (period_id, contact_id, fingerprint)"
+				},
+				{
+					name: "uq_summary_versions_period_id_contact_id_number",
+					definition: "UNIQUE (period_id, contact_id, number)"
+				}
+			]);
+			expect(await constraintsOf("summary_payments")).toEqual([
+				{
+					name: "fk_summary_payments_contact_id",
+					definition:
+						"FOREIGN KEY (contact_id) REFERENCES contacts(id) DEFERRABLE INITIALLY DEFERRED"
+				},
+				{
+					name: "fk_summary_payments_period_id",
+					definition:
+						"FOREIGN KEY (period_id) REFERENCES periods(id) ON DELETE CASCADE"
+				},
+				{
+					name: "fk_summary_payments_version_id",
+					definition:
+						"FOREIGN KEY (version_id) REFERENCES summary_versions(id) DEFERRABLE INITIALLY DEFERRED"
+				},
+				{ name: "pk_summary_payments", definition: "PRIMARY KEY (id)" }
+			]);
+		});
+
+		it("can be reverted and applied again, keeping the emails already sent", async () => {
+			const migration = new CreateSummaryVersions1798756356061();
+			const { user } = await createUserWithSession();
+			const period = await createPeriod(user.id, 2026, 12);
+			const contact = await createContact(user.id);
+			const queryRunner = dataSource().createQueryRunner();
+			await queryRunner.startTransaction();
+			try {
+				await migration.down(queryRunner);
+				await queryRunner.query(
+					`INSERT INTO email_log (period_id, contact_id, recipient, copies, fingerprint) VALUES ($1, $2, 'prici@example.com', '{}', 'old')`,
+					[period.id, contact.id]
+				);
+				const tables = (await queryRunner.query(
+					`SELECT to_regclass('summary_versions') AS versions, to_regclass('summary_payments') AS payments`
+				)) as unknown;
+				expect(tables).toEqual([{ versions: null, payments: null }]);
+
+				await migration.up(queryRunner);
+
+				const emails = (await queryRunner.query(
+					`SELECT fingerprint, version_id FROM email_log`
+				)) as unknown;
+				expect(emails).toEqual([
+					{ fingerprint: "old", version_id: null }
+				]);
+			} finally {
+				await queryRunner.rollbackTransaction();
+				await queryRunner.release();
+			}
 		});
 	});
 

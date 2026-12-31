@@ -28,6 +28,14 @@ export class LoggedEmail {
 	@JoinColumn()
 	contact: unknown;
 
+	@Index()
+	@Column({ type: "uuid", nullable: true })
+	versionId: string | null;
+
+	@ManyToOne("SummaryVersion", { onDelete: "CASCADE", nullable: true })
+	@JoinColumn()
+	version: unknown;
+
 	@Column({ type: "text" }) recipient: string;
 	@Column({ type: "text", array: true }) copies: string[];
 	@Column({ type: "text" }) fingerprint: string;

@@ -20,6 +20,7 @@ import { AddPreviousEmailsToUsers1798527000000 } from "../../../src/database/mig
 import { AddSharedByEmailToContacts1798528000000 } from "../../../src/database/migrations/1798528000000-AddSharedByEmailToContacts";
 import { CreatePasswordLinks1798590000000 } from "../../../src/database/migrations/1798590000000-CreatePasswordLinks";
 import { CreateEmailLog1798591000000 } from "../../../src/database/migrations/1798591000000-CreateEmailLog";
+import { CreateSummaryVersions1798756356061 } from "../../../src/database/migrations/1798756356061-CreateSummaryVersions";
 import { SnakeNamingStrategy } from "../../../src/database/snake-naming.strategy";
 
 describe("databaseConfig", () => {
@@ -127,7 +128,8 @@ describe("databaseConfig", () => {
 			AddPreviousEmailsToUsers1798527000000,
 			AddSharedByEmailToContacts1798528000000,
 			CreatePasswordLinks1798590000000,
-			CreateEmailLog1798591000000
+			CreateEmailLog1798591000000,
+			CreateSummaryVersions1798756356061
 		]);
 	});
 
