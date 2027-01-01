@@ -8,6 +8,7 @@ import {
 import { render, screen } from "@testing-library/angular";
 import userEvent from "@testing-library/user-event";
 
+import { environment } from "../../../environments/environment";
 import { DISMISSED_VERSION_STORAGE_KEY } from "../../core/services/updates";
 import { ReleaseNotice } from "./release-notice";
 
@@ -52,7 +53,7 @@ describe("ReleaseNotice", () => {
 		);
 		expect(
 			screen.getByRole("link", { name: /Ver qué trae/ })
-		).toHaveAttribute("href", "https://arqueo.web.etejeda.dev/changelog/");
+		).toHaveAttribute("href", `${environment.projectSiteUrl}changelog/`);
 	});
 
 	it("shows nothing when the instance is up to date", async () => {

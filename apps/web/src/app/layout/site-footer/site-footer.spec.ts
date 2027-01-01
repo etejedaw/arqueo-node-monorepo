@@ -2,6 +2,7 @@ import "@testing-library/jest-dom/vitest";
 
 import { render, screen } from "@testing-library/angular";
 
+import { environment } from "../../../environments/environment";
 import { SiteFooter } from "./site-footer";
 
 describe("SiteFooter", () => {
@@ -10,7 +11,7 @@ describe("SiteFooter", () => {
 
 		expect(
 			screen.getByRole("link", { name: /arqueo\.web/ })
-		).toHaveAttribute("href", "https://arqueo.web.etejeda.dev/");
+		).toHaveAttribute("href", environment.projectSiteUrl);
 		expect(
 			screen.getByRole("link", { name: /Esteban Tejeda/ })
 		).toHaveAttribute("href", "https://www.etejeda.dev/");
